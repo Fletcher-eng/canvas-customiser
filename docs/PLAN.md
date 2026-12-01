@@ -261,3 +261,23 @@ Still needed: `outline.js` on the dashboard home page, and `probeAll.js` on a pa
 * The outline tool stopped at depth 14, which cut the tab content off. It now goes to depth 30 and folds generated class hashes (`css-1yv5rps-view` becomes `css*-view`).
 
 Needed next: on the new dashboard with the Dashboard tab open and loaded, run `outline.js` and `probeAll.js`. Screenshots of both tabs would settle the layout question fastest. Also a page with a visible text editor.
+
+## 15. Plan v3: new dashboard only, widgets first
+
+Author decision: only the new dashboard matters. The old dashboard is out of scope. If the extension ever meets it, features skip cleanly instead of breaking.
+
+What changes:
+* Course cards become our own widget, drawn from the API. One call to `/api/v1/courses` already returns colour, nickname, grades and the hidden grades flag. So they do not depend on Canvas card markup at all.
+* Canvas's own dashboard widgets are left alone by default. Hiding or restyling them uses `data-testid` hooks and arrives with dark mode. The Dashboard tab outline is now optional.
+* The widget overlay (a fixed layer that ignores the mouse except on widgets) does not need any Canvas markup, so it works on every page.
+
+New phase order (each phase still ends with a stop, a size report and a test list):
+0. Plan
+1. Core engine: colour roles, injector, storage, settings, safe mode, selector health check, custom domains
+2. Widgets: overlay, widget registry, edit mode, a thin API client, first widgets (clock, notes, course cards, to do, countdown) and one pet
+3. Themes and dark mode
+4. Grade tools: GPA scales, what if, target grade, trend
+4B. Calendar feeds, including Google Classroom
+5. Layout and navigation
+6. Power tools, including userScripts
+7. Hardening, Chromium browser checks, Firefox build, store text

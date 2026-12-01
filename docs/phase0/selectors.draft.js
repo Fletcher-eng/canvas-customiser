@@ -53,7 +53,7 @@
     // The old container id is missing where 12 cards were seen, so cards are detected directly.
     // The new dashboard has a "switch to old dashboard" button, so both layouts can exist for one student.
     layouts: {
-      classic: { detect: "dashCard" },
+      classic: { detect: "dashCard", note: "Not supported by choice. The author only uses the new dashboard. Features skip cleanly here." },
       // The 2026 Learner Dashboard. Markup unknown until we have an outline of the page.
       learner: { detect: "dashTabs", note: "New dashboard. Its Dashboard tab content is still unseen." },
     },
