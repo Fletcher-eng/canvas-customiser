@@ -1,0 +1,159 @@
+# Plan: a free, light Canvas customiser (working name Easel)
+
+Status: Phase 0, waiting for approval. No source code exists yet. Drafts live in `docs/phase0/`.
+
+## 1. Purpose
+
+Single purpose statement (store ready draft):
+"Lets a student change how Canvas LMS looks and is organised in their own browser: themes, dark mode, a better dashboard and to do list, and a local grade calculator. Everything runs and stays on the device."
+
+Not goals: admin tools, anything for teachers, accounts, sync servers, AI features, ads, trackers, paid tiers, anything that touches quiz content.
+
+## 2. What I verified, and what I could not
+
+Confirmed from public sources:
+* Canvas brand variables exist with the `--ic-brand-` prefix (for example `--ic-brand-primary`) plus `--ic-link-color`. The docs describe them as hooks for custom CSS authors. Names differ a little between schools and releases.
+* `chrome.storage.sync`: 8,192 bytes per item, about 100 KB total, 512 items, 120 writes per minute, 1,800 per hour.
+* `chrome.userScripts`: needs Chrome 120 or later. From Chrome 138 each extension has an "Allow User Scripts" switch on its details page, off by default for new installs. When it is off, `chrome.userScripts` is undefined, so detect with try and catch around `getScripts()`. Scripts are cleared on extension update, so register them again in `onInstalled` when the reason is `update`.
+* Firefox: `userScripts` is an optional only permission there. Listing both `service_worker` and `scripts` under `background` works from Firefox 121 and from Chrome 121.
+* Canvas REST: Link headers must be treated as opaque, default 10 items per page, `rel="last"` can be missing, so stop when there is no `next`. Throttling uses a leaky bucket with `X-Rate-Limit-Remaining` and `X-Request-Cost`. Over the limit returns 403 (some docs say 429), so handle both. `include[]=total_scores` adds score fields and returns nothing useful when a course hides final grades. Grading period fields need `include[]=current_grading_period_scores`.
+* The new student dashboard is the "Learner Dashboard". Student only roles, opt in as a feature option, generally available April 2026, but schools switch it on at different dates.
+* I found no official web dark mode (the mobile apps have one), so the extension supplies it.
+* `.ic-DashboardCard` and `#DashboardCard_Container` appear in public community posts.
+
+Not confirmed, treated as unverified until you check them:
+* Whether Canvas's own stylesheets actually read the `--ic-brand-*` variables, or whether colours are baked into the compiled CSS. This matters a lot (see section 3).
+* `#right-side` and every other id in the selector file.
+* Whether cookie authenticated API responses start with a `while(1);` prefix. I will strip it defensively.
+* The exact shape of `users/self/colors`, `missing_submissions`, and the maximum `per_page` (forums say 100).
+* The Learner Dashboard markup.
+* Whether Chrome lets `userScripts` sit in `optional_permissions`. Tested in Phase 6.
+
+Two corrections to the brief:
+1. Minimum Chrome is 121, not 120. Chrome 120 refuses a manifest that has `background.scripts`.
+2. Brand variables are best used as an input (read the school colours to seed a theme) and as a bonus output. Do not rely on overriding them alone.
+
+## 3. Approaches considered
+
+Theming:
+* A. Override `--ic-brand-*` only. Smallest, but only works if Canvas reads them everywhere. Likely too weak.
+* B. Our own 16 colour roles, one generated stylesheet driven by a mapping table of selectors, with brand variables as seed and bonus. Slightly more upkeep, but dark mode needs it anyway. **My pick.**
+* C. A CSS `filter: invert()` hack. Tiny, but ruins images, breaks contrast and cannot do custom palettes. Rejected.
+
+Code layout:
+* A. Vanilla classic scripts that share one `CO` namespace, listed in the manifest. No bundler, nothing to break, easy to read. **My pick.**
+* B. ES modules plus a bundler. Nicer imports, but adds a toolchain and content scripts cannot be modules in the manifest.
+A tiny Node script (`tools/build.mjs`, zero dependencies, dev only) copies `src/` into `dist/chrome` and `dist/firefox`, adjusts the manifest, zips, and prints sizes. Unit tests use Node's built in `node:test`.
+
+## 4. How it works
+
+Load order:
+1. `document_start`: tiny static `base.css`, then the engine reads one cached key (`themeCache`) and adopts a stylesheet before first paint. If a flash is ever measured, plan B mirrors the cached CSS into page `localStorage` for a synchronous read.
+2. Full settings load. If they differ from the cache, the stylesheet is rebuilt and the cache refreshed.
+3. `document_idle`: health check, then features, each guarded by the route, the layout detector, the settings and safe mode.
+4. `storage.onChanged` rebuilds the stylesheet live, so a colour change applies with no reload.
+
+Stylesheet injection: `document.adoptedStyleSheets` with a `<style>` element fallback (tested on Firefox in Phase 7).
+
+Colour roles (16): bg, surface, surfaceRaised, text, textMuted, border, link, accent, onAccent, nav, onNav, header, button, onButton, danger, success.
+
+Safe mode: one flag in `storage.local`. When on, the early script injects nothing and no feature starts. Reachable from the popup (which works even if the page looks broken), a keyboard command, and a `?easel_safe=1` URL switch. Errors in a feature disable only that feature after three failures in a minute.
+
+Selector health check: every feature lists the elements it needs per layout (in the selector file). On the right page the check runs `querySelector` for each. Missing required element means the feature skips itself, and the popup shows "unsupported on this page, selector X not found" with a copy button that makes a short text report. Nothing is sent anywhere.
+
+Custom domains:
+1. Settings: you type your school host, I validate it as a plain hostname.
+2. On your click only, `permissions.request` for that one origin (declared as `optional_host_permissions` `https://*/*`, so nothing runs anywhere until you grant a specific host).
+3. The background registers a content script for that host with `scripting.registerContentScripts`.
+4. The content script confirms the page is really Canvas (feature detection) and otherwise does nothing.
+5. `permissions.onRemoved` unregisters the script and removes the host from settings. On every startup the background reconciles granted permissions with registered scripts.
+
+Canvas API client (`api/canvasApi.js`): one request at a time through a queue. `Accept: application/json+canvas-string-ids` so large ids survive. Follow `Link` `next` only when it stays on the same origin. Small delay between calls. Read `X-Rate-Limit-Remaining` and slow down when low. On 403 or 429 back off with jitter, honour `Retry-After`, give up after 3 tries. Responses cached in `storage.session` with short lifetimes. Only GET requests, so there are no CSRF tokens and nothing to store.
+
+Grades: hidden grades show as "Hidden", never 0 percent. Only student enrollments count. If a course has grading periods, show the current period unless you choose "all periods". Phase 4 compares our numbers to what Canvas shows, row by row, on your account.
+
+## 5. Storage and settings
+
+* `storage.local` (default home for everything): settings, themes, profiles, notes, to do state, bookmarks, theme cache, backups, health results.
+* `storage.sync`: off by default. If you turn on "sync across my devices", only settings and themes go there, one key per theme, writes debounced, with an automatic fallback to local if a quota error appears. Grades, notes and images never go to sync.
+* `storage.session`: API cache.
+* IndexedDB: background images (compressed to WebP) and downloaded font files.
+* Settings carry `schemaVersion`. Migrations are small ordered functions, run once, with an automatic backup first (last 3 kept). Unknown keys are preserved.
+* Export is one JSON file. Import is validated against the schema, shows a summary of what will change, and backs up first. Every setting has its own reset.
+* Shared theme files hold data only: colours must match strict hex, rgb or hsl patterns, images must be https or local, and no CSS text. Custom CSS lives in its own editor and is exported separately with a warning, so a theme someone sends you cannot leak data.
+* Notes use a small safe Markdown renderer that escapes HTML first and allows only http and https links.
+
+## 6. Academic integrity and safety rules (enforced in code, not just policy)
+
+* Routes marked `neverTouch` (quiz taking pages) get no scripts, no theme and no custom CSS by default. A later opt in may allow the plain colour theme only. Never any DOM feature.
+* No reading or changing quiz questions or answers, nothing that hides content, nothing for proctoring or lockdown tools.
+* Custom JavaScript is off by default and off on quiz pages, runs only through `chrome.userScripts`, never fetches or evaluates remote code.
+* No analytics, no remote code, no tokens (cookie session only), grade data stays on the device.
+* Network calls: Canvas itself (same origin), and font files only if you pick a Google font.
+
+Fonts: when you pick a Google font, the extension asks for permission to two font hosts, downloads the font file once, stores it, and loads it with the `FontFace` API from the stored bytes, so it works offline and school content security rules cannot block it. Background image by URL may be blocked by a school's rules, so the upload route (stored locally) is the main one.
+
+## 7. Folder tree (names avoid hyphens on purpose)
+
+```
+canvas-organiser/
+  LICENSE            MIT (already present)
+  README.md  PRIVACY.md
+  docs/
+    PLAN.md  PERMISSIONS.md  STORE_LISTING.md  TEST_CHECKLIST.md
+    phase0/          manifest.draft.json  selectors.draft.js  probe.js
+  tools/
+    build.mjs        copy, adjust manifest per browser, zip, print sizes
+  tests/
+    unit/            colour math, migrations, grade maths, fuzzy search (node:test)
+    fixtures/        saved Canvas style pages (names and grades scrubbed)
+    mockCanvas/      tiny local server for API behaviour and rate limits
+  src/
+    manifest.json
+    css/base.css
+    config/
+      selectors.js   ONE file for every selector, route, brand variable and paint rule
+      schema.js      defaults, validators, migrations
+    core/
+      ns.js  storage.js  route.js  tokens.js  themes.js
+      injector.js  safeMode.js  health.js  boot.js
+    api/canvasApi.js
+    features/
+      layout.js  dashboard.js  todo.js  grades.js  search.js  privacy.js
+    background/serviceWorker.js    domains, userScripts registration, commands
+    popup/        popup.html  popup.js  popup.css
+    options/      options.html  options.js  options.css
+                  editors.js  stockThemes.json  gpaScales.json
+    icons/
+```
+
+## 8. Size budget (estimates, measured every phase)
+
+* Hard limits: package under 1 MB, core scripts under 150 KB, vanilla JS, no frameworks.
+* Planned: core about 35 KB, API client 8 KB, dashboard and to do about 40 KB, grades 25 KB, search 8 KB, options and editors about 70 KB, popup 8 KB, stock themes 20 KB, icons about 20 KB. Roughly 250 to 300 KB in total.
+
+## 9. Phases, done criteria, how I test
+
+0. This plan. You approve or change it.
+1. Core engine. Done: a colour change applies live, no flash, works on your custom domain, survives reload.
+2. Themes and dark mode. Done: dark mode on dashboard, course, assignment, grades and inbox, including iframes.
+3. Dashboard. Done: cards, notes, to do list on classic and new layouts, or degrade cleanly.
+4. Grades and API. Done: numbers match Canvas, pagination and rate limits handled.
+5. Layout and navigation.
+6. Power tools, including the userScripts setup flow.
+7. Hardening: test checklist, size audit, accessibility pass, Firefox build, store text, README.
+
+What I can test here: Chromium with the extension loaded against local fixture pages served on a fake `*.instructure.com` host, a mock Canvas API (pagination, 403 throttling, hidden grades, multiple enrollments), and unit tests. What only you can confirm: real Canvas markup, real grades, your school domain, the browser permission prompt, the Chrome 138 userScripts switch, and Firefox on real hardware.
+
+## 10. Permissions and why (Web Store draft)
+
+* `storage`: saves your settings, themes and notes on your device.
+* `scripting`: registers the content script for the school domain you add.
+* `optional_permissions: userScripts`: only if you turn on the custom JavaScript editor.
+* `optional_host_permissions: https://*/*`: lets you grant access to your own school domain, one host at a time, plus two font hosts if you pick a Google font. Nothing runs on any site until you grant that host.
+* Content script match `https://*.instructure.com/*`: the default Canvas hosts.
+* Not requested: tabs, history, cookies, webRequest, identity, downloads, notifications, alarms, clipboard, geolocation.
+
+## 11. Open questions
+
+See the end of the Phase 0 reply for the numbered list with my default for each.
