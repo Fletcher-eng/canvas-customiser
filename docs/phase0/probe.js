@@ -11,6 +11,9 @@
 
   // Report which kind of page this is, not the address itself.
   const route = (S.routes.find((r) => new RegExp(r.test).test(location.pathname)) || {}).id || "unknown";
+  // The shape of the address only: ids masked, cut after three parts, never the school domain.
+  const parts = location.pathname.replace(/\d{3,}/g, "N").split("/").filter(Boolean);
+  const path = "/" + parts.slice(0, 3).join("/") + (parts.length > 3 ? "/..." : "");
 
   const elements = Object.entries(S.elements)
     .filter(([, e]) => e.css)
@@ -64,7 +67,7 @@
   console.table(brand);
   console.table(api);
 
-  const report = JSON.stringify({ route, day: new Date().toISOString().slice(0, 10), elements, brand, api });
+  const report = JSON.stringify({ route, path, day: new Date().toISOString().slice(0, 10), elements, brand, api });
   // copy() is a DevTools helper. If it is missing, print the text so it can be copied by hand.
   if (typeof copy === "function") {
     copy(report);

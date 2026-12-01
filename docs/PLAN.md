@@ -251,3 +251,13 @@ Round 1 already covered the new dashboard, so `probeAll.js` does not need repeat
 `#grades_summary` exists, so the grades page route and table are verified. All frame selectors, brand variables and API behaviour matched the earlier rounds. `#footer` is now missing on three page types, so it is treated as gone. React areas such as the assignment view do not appear here, as expected.
 
 Still needed: `outline.js` on the dashboard home page, and `probeAll.js` on a page with a text editor (a discussion reply box, never a quiz page).
+
+### Round 4: new dashboard outline, and a course page
+* The home page is the new dashboard. Its hooks: `h1[data-testid=dashboard-heading]`, a button `[data-testid=switch-to-old-dashboard-button]`, a tab strip `[data-testid=dashboard-tabs]` with tabs `#tab-dashboard` and `#tab-courses`, panels `#dashboard` and `#courses` (role tabpanel), and `[data-testid=courses-tab-content]`. The old `.ic-DashboardCard` cards were not on it.
+* The Dashboard panel was empty in the capture and the Courses panel was filled. So the Courses tab was probably open, and panels likely render only while active.
+* The new dashboard has a "switch to old dashboard" button, so the old layout still exists as a toggle. That means round 1 (12 `.ic-DashboardCard`, no container ids) was most likely the OLD dashboard. This reverses my correction after round 2. It stays unconfirmed until we capture the new dashboard with its Dashboard tab open.
+* Both layouts need support, and detection is by feature: `dashTabs` means the new one, `dashCard` means cards.
+* The first probe paste came from a course page that matches none of my routes and had no editor, so it adds nothing new. The probe now also prints a masked address shape (ids hidden, cut after three parts).
+* The outline tool stopped at depth 14, which cut the tab content off. It now goes to depth 30 and folds generated class hashes (`css-1yv5rps-view` becomes `css*-view`).
+
+Needed next: on the new dashboard with the Dashboard tab open and loaded, run `outline.js` and `probeAll.js`. Screenshots of both tabs would settle the layout question fastest. Also a page with a visible text editor.

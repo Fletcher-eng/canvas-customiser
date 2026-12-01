@@ -6,11 +6,12 @@
  * It records NO text, links, images, aria labels or form values.
  * Runs of three or more digits are replaced with N, so course ids never appear.
  * Repeated siblings (like 12 identical cards) are folded into one line with a count.
+ * Generated class names like css-1yv5rps-view become css*-view, because the hash changes every build.
  */
 (() => {
-  const MAX_DEPTH = 14;
-  const MAX_LINES = 600;
-  const MAX_CHARS = 45000;
+  const MAX_DEPTH = 30;
+  const MAX_LINES = 800;
+  const MAX_CHARS = 50000;
   // We list these tags but never look inside them.
   const OPAQUE = new Set(["script", "style", "svg", "iframe", "canvas", "video", "noscript", "img"]);
 
@@ -21,7 +22,7 @@
     const id = el.id ? "#" + mask(el.id).slice(0, 60) : "";
     const cls = typeof el.className === "string"
       ? el.className.trim().split(/\s+/).filter(Boolean).slice(0, 5)
-          .map((c) => "." + mask(c).slice(0, 50)).join("")
+          .map((c) => "." + mask(c).replace(/^css-[A-Za-z0-9]{4,8}-/, "css*-").slice(0, 50)).join("")
       : "";
     const testId = el.getAttribute("data-testid");
     const role = el.getAttribute("role");

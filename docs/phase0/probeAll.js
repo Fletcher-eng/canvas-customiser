@@ -17,11 +17,11 @@
  *                Every feature that needs it must fail soft.
  * source: where the selector came from, so we know how far to trust it.
  *
- * Probe run 1: the author's own dashboard, which is the new layout, 2026-12-01.
+ * Probe run 1: a dashboard showing 12 course cards, 2026-12-01. Layout unconfirmed, probably the OLD dashboard.
  * Probe run 2: assignment page, 2026-12-01, with a structure outline.
  * Probe run 3: grades page, 2026-12-01.
- * Still to do: a structure outline of the dashboard home page, a page with the rich text editor.
- * The old classic dashboard cannot be tested by the author, so any rule written only for it stays untested.
+ * Probe run 4: a course page, plus an outline of the new dashboard home page with its Courses tab open.
+ * Still to do: the new dashboard's Dashboard tab, and a page with the rich text editor.
  */
 (function () {
   const CO = (globalThis.CO = globalThis.CO || {});
@@ -56,12 +56,12 @@
     },
 
     // Dashboard layouts, found by feature detection (never by Canvas version numbers).
-    // The old container id is missing on the author's dashboard (which is the new layout), so cards are detected
-    // directly. The cards still exist in the new layout. Whether a true classic page still exists is untested.
+    // The old container id is missing where 12 cards were seen, so cards are detected directly.
+    // The new dashboard has a "switch to old dashboard" button, so both layouts can exist for one student.
     layouts: {
       classic: { detect: "dashCard" },
       // The 2026 Learner Dashboard. Markup unknown until we have an outline of the page.
-      learner: { detect: null, note: "Needs a markup outline from the author's dashboard" },
+      learner: { detect: "dashTabs", note: "New dashboard. Its Dashboard tab content is still unseen." },
     },
 
     elements: {
@@ -108,7 +108,14 @@
       rceFrame:      { css: "iframe.tox-edit-area__iframe",    status: "unverified", note: "needs a page with an editor", source: "author memory" },
 
       // Learner Dashboard placeholder. css stays null until we have real markup.
-      learnerRoot:   { css: null, status: "unverified", source: "needs markup outline" },
+      dashHeading:   { css: "[data-testid=\"dashboard-heading\"]",             status: "verified", checked: "2026-12-01", source: "outline" },
+      switchToOld:   { css: "[data-testid=\"switch-to-old-dashboard-button\"]", status: "verified", checked: "2026-12-01", source: "outline" },
+      dashTabs:      { css: "[data-testid=\"dashboard-tabs\"]",                 status: "verified", checked: "2026-12-01", source: "outline" },
+      tabDashboard:  { css: "#tab-dashboard",                                    status: "verified", checked: "2026-12-01", source: "outline" },
+      tabCourses:    { css: "#tab-courses",                                      status: "verified", checked: "2026-12-01", source: "outline" },
+      panelDashboard:{ css: "#dashboard[role=\"tabpanel\"]",                     status: "verified", checked: "2026-12-01", note: "was empty when captured, probably not rendered while its tab is inactive", source: "outline" },
+      panelCourses:  { css: "#courses[role=\"tabpanel\"]",                       status: "verified", checked: "2026-12-01", source: "outline" },
+      coursesTabContent: { css: "[data-testid=\"courses-tab-content\"]",         status: "verified", checked: "2026-12-01", source: "outline" },
     },
 
     // Which elements each feature needs, per layout. This drives the health check:
@@ -148,6 +155,9 @@
 
   // Report which kind of page this is, not the address itself.
   const route = (S.routes.find((r) => new RegExp(r.test).test(location.pathname)) || {}).id || "unknown";
+  // The shape of the address only: ids masked, cut after three parts, never the school domain.
+  const parts = location.pathname.replace(/\d{3,}/g, "N").split("/").filter(Boolean);
+  const path = "/" + parts.slice(0, 3).join("/") + (parts.length > 3 ? "/..." : "");
 
   const elements = Object.entries(S.elements)
     .filter(([, e]) => e.css)
@@ -201,7 +211,7 @@
   console.table(brand);
   console.table(api);
 
-  const report = JSON.stringify({ route, day: new Date().toISOString().slice(0, 10), elements, brand, api });
+  const report = JSON.stringify({ route, path, day: new Date().toISOString().slice(0, 10), elements, brand, api });
   // copy() is a DevTools helper. If it is missing, print the text so it can be copied by hand.
   if (typeof copy === "function") {
     copy(report);
