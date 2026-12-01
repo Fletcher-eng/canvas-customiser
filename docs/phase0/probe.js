@@ -1,69 +1,76 @@
 /*
  * probe.js: a one off diagnostic for Phase 0. It is NOT part of the extension.
+ * Do not use this file directly. Use probeAll.js, which is selectors.draft.js plus this file.
  *
- * How to use (about 5 minutes, on your own Canvas, logged in):
- *   1. Open the page you want to check (start with the dashboard).
- *   2. Open DevTools, Console tab.
- *   3. Paste the whole of selectors.draft.js, press Enter.
- *   4. Paste this whole file, press Enter.
- *   5. Copy the tables it prints and send them to me. Repeat on a course page and the grades page.
- *
- * It is read only. It looks at the DOM and makes two GET requests to your own Canvas.
- * It prints field NAMES and header names only, never your grades, names or course ids.
+ * It is read only. It looks at the page and makes two GET requests to your own Canvas.
+ * It reports field NAMES only. It never reports your grades, names, course ids or school address.
  */
 (async () => {
   const S = globalThis.CO && globalThis.CO.selectors;
-  if (!S) return console.error("Paste selectors.draft.js first.");
+  if (!S) return console.error("The selector list was not pasted first.");
 
-  console.log("Page path:", location.pathname);
+  // Report which kind of page this is, not the address itself.
+  const route = (S.routes.find((r) => new RegExp(r.test).test(location.pathname)) || {}).id || "unknown";
 
-  console.table(
-    Object.entries(S.elements)
-      .filter(([, e]) => e.css)
-      .map(([key, e]) => ({ key, selector: e.css, found: document.querySelectorAll(e.css).length }))
-  );
+  const elements = Object.entries(S.elements)
+    .filter(([, e]) => e.css)
+    .map(([key, e]) => ({ key, selector: e.css, found: document.querySelectorAll(e.css).length }));
 
   // getPropertyValue works even when the stylesheet is cross origin, so no CORS trouble here.
   const cs = getComputedStyle(document.documentElement);
-  console.table(
-    Object.entries(S.brandVars).map(([key, v]) => ({
-      key,
-      name: v.name,
-      value: cs.getPropertyValue(v.name).trim() || "(not set)",
-    }))
-  );
+  const brand = Object.entries(S.brandVars).map(([key, v]) => ({
+    key,
+    name: v.name,
+    value: cs.getPropertyValue(v.name).trim() || "(not set)",
+  }));
 
   // One request at a time, like the real client will do.
   async function peek(path) {
-    const res = await fetch(path, {
-      credentials: "same-origin",
-      headers: { Accept: "application/json+canvas-string-ids" },
-    });
-    const text = await res.text();
-    const hasPrefix = /^while\(1\);/.test(text);
-    let shape = "not JSON";
     try {
-      const json = JSON.parse(text.replace(/^while\(1\);/, ""));
-      const first = Array.isArray(json) ? json[0] : json;
-      shape = (Array.isArray(json) ? "array of " + json.length + "; " : "") +
-        "keys: " + Object.keys(first || {}).join(", ");
-      const enr = first && first.enrollments && first.enrollments[0];
-      if (enr) shape += " | enrollment keys: " + Object.keys(enr).join(", ");
-    } catch (e) {}
-    return {
-      path,
-      status: res.status,
-      hasWhile1Prefix: hasPrefix,
-      rateRemaining: res.headers.get("X-Rate-Limit-Remaining"),
-      requestCost: res.headers.get("X-Request-Cost"),
-      linkRels: (res.headers.get("Link") || "")
-        .split(",").map((s) => (s.match(/rel="([^"]+)"/) || [])[1]).filter(Boolean).join(" "),
-      shape,
-    };
+      const res = await fetch(path, {
+        credentials: "same-origin",
+        headers: { Accept: "application/json+canvas-string-ids" },
+      });
+      const text = await res.text();
+      let shape = "not JSON";
+      try {
+        const json = JSON.parse(text.replace(/^while\(1\);/, ""));
+        const first = Array.isArray(json) ? json[0] : json;
+        shape = (Array.isArray(json) ? "array of " + json.length + "; " : "") +
+          "keys: " + Object.keys(first || {}).join(", ");
+        const enr = first && first.enrollments && first.enrollments[0];
+        if (enr) shape += " | enrollment keys: " + Object.keys(enr).join(", ");
+      } catch (e) {}
+      return {
+        path: path.split("?")[0],
+        status: res.status,
+        hasWhile1Prefix: /^while\(1\);/.test(text),
+        rateRemaining: res.headers.get("X-Rate-Limit-Remaining"),
+        requestCost: res.headers.get("X-Request-Cost"),
+        linkRels: (res.headers.get("Link") || "")
+          .split(",").map((s) => (s.match(/rel="([^"]+)"/) || [])[1]).filter(Boolean).join(" "),
+        shape,
+      };
+    } catch (err) {
+      return { path: path.split("?")[0], error: String(err) };
+    }
   }
 
-  const rows = [];
-  rows.push(await peek("/api/v1/users/self/colors"));
-  rows.push(await peek("/api/v1/courses?per_page=2&include[]=total_scores&enrollment_state=active"));
-  console.table(rows);
+  const api = [];
+  api.push(await peek("/api/v1/users/self/colors"));
+  api.push(await peek("/api/v1/courses?per_page=2&include[]=total_scores&enrollment_state=active"));
+
+  console.table(elements);
+  console.table(brand);
+  console.table(api);
+
+  const report = JSON.stringify({ route, day: new Date().toISOString().slice(0, 10), elements, brand, api });
+  // copy() is a DevTools helper. If it is missing, print the text so it can be copied by hand.
+  if (typeof copy === "function") {
+    copy(report);
+    console.log("DONE. The report is copied. Paste it into the chat with Ctrl+V (Cmd+V on Mac).");
+  } else {
+    console.log(report);
+    console.log("DONE. Copy the long line above and paste it into the chat.");
+  }
 })();

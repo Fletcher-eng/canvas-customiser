@@ -1,6 +1,6 @@
 # Plan: a free, light Canvas customiser (working name Easel)
 
-Status: Phase 0, waiting for approval. No source code exists yet. Drafts live in `docs/phase0/`.
+Status: Phase 0, plan v2. Adds widgets, edit mode, pets, calendar feeds and other Chromium browsers (section 12). Waiting for a go from the author. No source code exists yet. Drafts live in `docs/phase0/`.
 
 ## 1. Purpose
 
@@ -120,6 +120,12 @@ canvas-organiser/
     api/canvasApi.js
     features/
       layout.js  dashboard.js  todo.js  grades.js  search.js  privacy.js
+    widgets/         loaded only when used (section 12)
+      overlay.js  editMode.js  registry.js  pets.js
+      types/  clock.js  countdown.js  notes.js  timer.js  todoView.js  gradesView.js
+              quickLinks.js  agenda.js  rings.js  image.js
+    integrations/    off by default, each one opt in (section 12)
+      icsFeeds.js    calendar feeds: Google Classroom, Google Calendar, Outlook, others
     background/serviceWorker.js    domains, userScripts registration, commands
     popup/        popup.html  popup.js  popup.css
     options/      options.html  options.js  options.css
@@ -138,10 +144,12 @@ canvas-organiser/
 1. Core engine. Done: a colour change applies live, no flash, works on your custom domain, survives reload.
 2. Themes and dark mode. Done: dark mode on dashboard, course, assignment, grades and inbox, including iframes.
 3. Dashboard. Done: cards, notes, to do list on classic and new layouts, or degrade cleanly.
+3B. Widgets, edit mode and pets (new). Done: add, move, resize and remove widgets in edit mode, a pet walks around, layouts are saved per profile, nothing shows on quiz pages.
 4. Grades and API. Done: numbers match Canvas, pagination and rate limits handled.
+4B. Calendar feeds (new). Done: a Google Classroom or Google Calendar feed shows its due dates in the to do list and agenda widget, with the network log showing exactly what was fetched.
 5. Layout and navigation.
 6. Power tools, including the userScripts setup flow.
-7. Hardening: test checklist, size audit, accessibility pass, Firefox build, store text, README.
+7. Hardening: test checklist, size audit, accessibility pass, Chromium browser notes, Firefox build, store text, README.
 
 What I can test here: Chromium with the extension loaded against local fixture pages served on a fake `*.instructure.com` host, a mock Canvas API (pagination, 403 throttling, hidden grades, multiple enrollments), and unit tests. What only you can confirm: real Canvas markup, real grades, your school domain, the browser permission prompt, the Chrome 138 userScripts switch, and Firefox on real hardware.
 
@@ -154,6 +162,44 @@ What I can test here: Chromium with the extension loaded against local fixture p
 * Content script match `https://*.instructure.com/*`: the default Canvas hosts.
 * Not requested: tabs, history, cookies, webRequest, identity, downloads, notifications, alarms, clipboard, geolocation.
 
-## 11. Open questions
+## 11. Decisions so far
 
-See the end of the Phase 0 reply for the numbered list with my default for each.
+Author accepted every default: name Easel, `*.instructure.com` works automatically, local storage with optional sync, quiz pages skipped completely, fonts downloaded once on pick, dev tooling in Node.
+Author uses Chrome today and may move to another Chromium browser. Author wants calendar and Google Classroom sync, deep customisation, widgets, pets and an edit mode.
+
+## 12. Plan v2 additions
+
+### Other Chromium browsers
+Use only standard Chromium MV3 APIs, so one build runs in Chrome, Edge, Brave, Vivaldi, Opera and Arc. `storage.sync` follows each browser's own account sync, and not every browser carries extension data, so sync is a bonus and the export file is the dependable backup. The userScripts switch lives on each browser's own extensions page (for example `brave://extensions`). I can only test Chromium here, so each browser gets a short checklist for you in Phase 7.
+
+### How to run the probe (about 3 minutes)
+1. Log in to your Canvas and open the page (start with the dashboard).
+2. Press Ctrl+Shift+J (Windows or Linux) or Cmd+Option+J (Mac). The Console opens.
+3. Type `allow pasting` and press Enter. Chrome asks for this on purpose, so strangers cannot trick you into pasting code. Only paste code you trust, and you can read this file first.
+4. Open `docs/phase0/probeAll.js`, copy the whole file, paste it into the Console, press Enter.
+5. Wait a few seconds for "DONE", then paste (Ctrl+V) into the chat. Repeat on a course page and the grades page.
+The report holds the page type, which selectors exist, the brand colour values, and API field names. It does not hold your name, grades, course ids or school address.
+
+### Calendar feeds, including Google Classroom (recommended approach)
+* Google Classroom puts assignment due dates on a Google Calendar. Google Calendar gives each calendar a private iCal link. You paste that link into Easel and it reads the due dates. The same module works with Outlook, Apple, school calendars and any other iCal link.
+* No Google sign in, no Google Cloud project, no tokens, works in every Chromium browser. It gives due dates and titles, not grades or turned in status.
+* Each feed host needs your permission once (an optional host permission, requested on your click). The private link is stored on your device only.
+* Optional later: real Google sign in with the Classroom API for turned in status. It needs a Google Cloud project and consent screen that you would own, and the easy sign in route only works in Chrome, so it is not in the plan unless you ask.
+* New rule: network calls happen only for things you switch on (fonts, calendar feeds). A "Network log" page in settings lists every outside request, with time and host, so the privacy claim stays checkable.
+
+### Widgets, edit mode and pets
+* One overlay layer: a fixed full window container that ignores the mouse except on widgets. It does not depend on Canvas markup, so it works on the classic and the new dashboard. If Canvas changes, the widgets still work.
+* A widget is plain data: id, type, position, size, settings. Built in types: clock, countdown (deadlines, exams), notes, focus timer, to do view, grades view, quick links and bookmarks, agenda (from feeds), progress rings, image or GIF frame, pet.
+* Packs: a JSON file can bundle widgets, themes and layouts for sharing. Packs hold data only, never code, so importing one cannot run anything. Advanced users who want new widget types write them in the custom JavaScript editor (Phase 6), at their own risk.
+* Edit mode: a pencil button toggles it. A grid appears, widgets can be dragged, resized, duplicated and deleted, an add palette lists every type, and a side panel edits the selected widget (colours, fonts, opacity, size). Layouts are saved per profile and per course. Escape or the pencil leaves edit mode.
+* Stretch goal, later: pick any element on the page and restyle it. Stored as an override that the health check watches for staleness.
+* Pets: original simple art made for this project (a cat, a dog, a blob and a bird to start), drawn as SVG and CSS. They idle, walk along the bottom of the window, sleep, follow the cursor if you choose, and react when clicked. Size, speed and name are settings. You can load your own sprite sheet (stored locally, your copyright responsibility). Pets use one capped animation loop, pause when the tab is hidden or idle, honour reduced motion, and never appear on quiz pages.
+* "Libraries": I read this as a library of themes and widgets (bundled stock items plus importable packs). If you meant JavaScript libraries such as React or Chart.js, that breaks the no frameworks rule, so I would write the few charts needed in plain SVG.
+
+### Budgets with the new scope
+* Always loaded core stays under 150 KB. Widgets, edit mode, pets and calendar feeds are lazy modules loaded only when switched on, planned at about 60 to 90 KB together. Whole package still targets well under 1 MB.
+
+### Questions still open
+1. Which extension did you mean by "that one" with widgets, pets and edit mode? A name or a screenshot is enough. I only take feature ideas from it, never code or art.
+2. Are calendar feeds (above) the right way to do Google Classroom, or do you want real Google sign in?
+3. Which other services is "other stuff"? (Google Calendar, Outlook, Notion, Todoist, something else?)
