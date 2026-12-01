@@ -13,7 +13,8 @@
  *
  * Probe run 1: the author's own dashboard, which is the new layout, 2026-12-01.
  * Probe run 2: assignment page, 2026-12-01, with a structure outline.
- * Still to do: a structure outline of the dashboard home page, the grades page, a page with the rich text editor.
+ * Probe run 3: grades page, 2026-12-01.
+ * Still to do: a structure outline of the dashboard home page, a page with the rich text editor.
  * The old classic dashboard cannot be tested by the author, so any rule written only for it stays untested.
  */
 (function () {
@@ -29,7 +30,7 @@
       { id: "dashboard", test: "^/?$",                          status: "verified", checked: "2026-12-01", source: "probe" },
       { id: "courseHome", test: "^/courses/\\d+/?$",            status: "unverified", source: "author memory" },
       { id: "assignment", test: "^/courses/\\d+/assignments/\\d+", status: "verified", checked: "2026-12-01", source: "probe" },
-      { id: "grades",     test: "^/(courses/\\d+/)?grades",      status: "unverified", source: "author memory" },
+      { id: "grades",     test: "^/(courses/\\d+/)?grades",      status: "verified", checked: "2026-12-01", source: "probe" },
       { id: "inbox",      test: "^/conversations",               status: "unverified", source: "author memory" },
       { id: "calendar",   test: "^/calendar",                    status: "unverified", source: "author memory" },
     ],
@@ -66,7 +67,7 @@
       courseNav:     { css: "#left-side",                      status: "verified", checked: "2026-12-01", source: "probe, assignment page" },
       content:       { css: "#content",                        status: "verified", checked: "2026-12-01", source: "probe" },
       rightSide:     { css: "#right-side",                     status: "verified", checked: "2026-12-01", source: "probe" },
-      footer:        { css: "#footer",                         status: "missing", checked: "2026-12-01", note: "0 matches on the dashboard and on an assignment page. Probably gone.", source: "author memory" },
+      footer:        { css: "#footer",                         status: "missing", checked: "2026-12-01", note: "0 matches on the dashboard, an assignment page and the grades page. Gone.", source: "author memory" },
 
       // Layout frame, seen in the assignment page outline (ids are stable, unlike the css-hash classes)
       mobileHeader:  { css: "#mobile-header",                  status: "verified", checked: "2026-12-01", source: "outline" },
@@ -94,7 +95,7 @@
       dashCardTitle: { css: ".ic-DashboardCard__header-title", status: "verified", checked: "2026-12-01", source: "probe (12 found)" },
 
       // Grades page
-      gradesTable:   { css: "#grades_summary",                 status: "unverified", note: "needs a grades page probe", source: "author memory" },
+      gradesTable:   { css: "#grades_summary",                 status: "verified", checked: "2026-12-01", source: "probe, grades page" },
 
       // Rich text editor (TinyMCE). Its content lives in a same origin iframe.
       rce:           { css: ".tox-tinymce",                    status: "unverified", note: "needs a page with an editor", source: "author memory" },

@@ -246,3 +246,8 @@ Still needed: run `outline.js` on the NEW dashboard (the home page), then probeA
 
 ### Correction after round 2
 Round 1 already covered the new dashboard, so `probeAll.js` does not need repeating there. The outline that arrived was from an assignment page, not the home page. Still needed: `outline.js` on the home page (the address has nothing after the school domain). The classic layout is not something the author can show us, so classic support stays in the plan as untested and must degrade cleanly.
+
+### Round 3 results: grades page
+`#grades_summary` exists, so the grades page route and table are verified. All frame selectors, brand variables and API behaviour matched the earlier rounds. `#footer` is now missing on three page types, so it is treated as gone. React areas such as the assignment view do not appear here, as expected.
+
+Still needed: `outline.js` on the dashboard home page, and `probeAll.js` on a page with a text editor (a discussion reply box, never a quiz page).
