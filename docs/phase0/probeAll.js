@@ -11,11 +11,13 @@
  * the fix should be a data edit in this file, never a hunt through feature code.
  *
  * status
- *   "verified"   you confirmed it in DevTools on your own Canvas (put the date in `checked`)
- *   "unverified" not confirmed yet. Every feature that needs it must fail soft.
+ *   "verified"   found by the probe on the author's own Canvas (date in `checked`)
+ *   "missing"    the probe looked on the page where it should exist and found nothing. Do not use.
+ *   "unverified" not checked yet, usually because the probe has not run on that page type.
+ *                Every feature that needs it must fail soft.
  * source: where the selector came from, so we know how far to trust it.
  *
- * Nothing here is marked verified yet. Run docs/phase0/probe.js to check them in one go.
+ * Probe run 1: dashboard, 2026-12-01. Course page and grades page still to do.
  */
 (function () {
   const CO = (globalThis.CO = globalThis.CO || {});
@@ -27,7 +29,7 @@
     // neverTouch pages get no scripts, no custom CSS and no theme from us (academic integrity).
     routes: [
       { id: "quizTake",  test: "^/courses/\\d+/quizzes/\\d+/(take|questions)", neverTouch: true, status: "unverified", source: "author memory" },
-      { id: "dashboard", test: "^/?$",                          status: "unverified", source: "author memory" },
+      { id: "dashboard", test: "^/?$",                          status: "verified", checked: "2026-12-01", source: "probe" },
       { id: "courseHome", test: "^/courses/\\d+/?$",            status: "unverified", source: "author memory" },
       { id: "assignment", test: "^/courses/\\d+/assignments/\\d+", status: "unverified", source: "author memory" },
       { id: "grades",     test: "^/(courses/\\d+/)?grades",      status: "unverified", source: "author memory" },
@@ -36,62 +38,64 @@
     ],
 
     // Canvas brand variables. We READ these to seed themes from the school colours.
-    // Public docs only promise they exist for custom CSS, not that Canvas itself reads them,
-    // so a theme must never depend on overriding them alone.
+    // All seven exist on the author's Canvas. Still, a theme must never depend on overriding
+    // them alone, because nobody has shown that Canvas's own stylesheets read them.
+    // Values come back in mixed case (#00AFD7 and #00afd7), so always normalise before comparing.
     brandVars: {
-      primary:        { name: "--ic-brand-primary",                    status: "unverified", source: "Instructure docs, community posts" },
-      linkColor:      { name: "--ic-link-color",                       status: "unverified", source: "community posts" },
-      fontDark:       { name: "--ic-brand-font-color-dark",            status: "unverified", source: "author memory" },
-      buttonPrimary:  { name: "--ic-brand-button--primary-bgd",        status: "unverified", source: "author memory" },
-      buttonPrimaryText: { name: "--ic-brand-button--primary-text",    status: "unverified", source: "author memory" },
-      globalNavBg:    { name: "--ic-brand-global-nav-bgd",             status: "unverified", source: "author memory" },
-      globalNavText:  { name: "--ic-brand-global-nav-menu-item__text-color", status: "unverified", source: "author memory" },
+      primary:        { name: "--ic-brand-primary",                    status: "verified", checked: "2026-12-01", source: "probe" },
+      linkColor:      { name: "--ic-link-color",                       status: "verified", checked: "2026-12-01", source: "probe" },
+      fontDark:       { name: "--ic-brand-font-color-dark",            status: "verified", checked: "2026-12-01", source: "probe" },
+      buttonPrimary:  { name: "--ic-brand-button--primary-bgd",        status: "verified", checked: "2026-12-01", source: "probe" },
+      buttonPrimaryText: { name: "--ic-brand-button--primary-text",    status: "verified", checked: "2026-12-01", source: "probe" },
+      globalNavBg:    { name: "--ic-brand-global-nav-bgd",             status: "verified", checked: "2026-12-01", source: "probe" },
+      globalNavText:  { name: "--ic-brand-global-nav-menu-item__text-color", status: "verified", checked: "2026-12-01", source: "probe" },
     },
 
     // Dashboard layouts, found by feature detection (never by Canvas version numbers).
+    // The old container id was not found on the author's Canvas, so classic is detected by the cards.
     layouts: {
-      classic: { detect: "dashCardList" },
-      // The 2026 Learner Dashboard. Markup unknown until you send a saved copy of the page.
-      learner: { detect: null, note: "Needs a saved copy of the page from the user" },
+      classic: { detect: "dashCard" },
+      // The 2026 Learner Dashboard. Markup unknown until we have an outline of the page.
+      learner: { detect: null, note: "Needs a markup outline from the author's dashboard" },
     },
 
     elements: {
       // Shell (all pages)
-      page:          { css: "body",                           status: "unverified", source: "standard HTML" },
-      app:           { css: "#application",                   status: "unverified", source: "author memory" },
-      globalNav:     { css: "#header.ic-app-header",           status: "unverified", source: "author memory" },
-      globalNavLogo: { css: ".ic-app-header__logomark-container", status: "unverified", source: "author memory" },
-      courseNav:     { css: "#left-side",                      status: "unverified", source: "author memory" },
-      content:       { css: "#content",                        status: "unverified", source: "author memory" },
-      rightSide:     { css: "#right-side",                     status: "unverified", source: "user brief" },
-      footer:        { css: "#footer",                         status: "unverified", source: "author memory" },
+      page:          { css: "body",                           status: "verified", checked: "2026-12-01", source: "probe" },
+      app:           { css: "#application",                   status: "verified", checked: "2026-12-01", source: "probe" },
+      globalNav:     { css: "#header.ic-app-header",           status: "verified", checked: "2026-12-01", source: "probe" },
+      globalNavLogo: { css: ".ic-app-header__logomark-container", status: "verified", checked: "2026-12-01", source: "probe" },
+      courseNav:     { css: "#left-side",                      status: "unverified", note: "not on the dashboard, needs a course page probe", source: "author memory" },
+      content:       { css: "#content",                        status: "verified", checked: "2026-12-01", source: "probe" },
+      rightSide:     { css: "#right-side",                     status: "verified", checked: "2026-12-01", source: "probe" },
+      footer:        { css: "#footer",                         status: "unverified", note: "0 matches on the dashboard, may not exist", source: "author memory" },
 
-      // Classic dashboard
-      dashHeader:    { css: "#dashboard_header_container",     status: "unverified", source: "author memory" },
-      dashCardList:  { css: "#DashboardCard_Container",        status: "unverified", source: "user brief, community posts" },
-      dashCard:      { css: ".ic-DashboardCard",                status: "unverified", source: "user brief, community posts" },
-      dashCardHero:  { css: ".ic-DashboardCard__header_hero",  status: "unverified", source: "community posts" },
-      dashCardTitle: { css: ".ic-DashboardCard__header-title", status: "unverified", source: "author memory" },
+      // Dashboard
+      dashHeader:    { css: "#dashboard_header_container",     status: "missing", checked: "2026-12-01", note: "0 matches on the dashboard", source: "author memory" },
+      dashCardList:  { css: "#DashboardCard_Container",        status: "missing", checked: "2026-12-01", note: "0 matches. Find the list as the parent of the first dashCard instead.", source: "user brief, community posts" },
+      dashCard:      { css: ".ic-DashboardCard",                status: "verified", checked: "2026-12-01", source: "probe (12 found)" },
+      dashCardHero:  { css: ".ic-DashboardCard__header_hero",  status: "verified", checked: "2026-12-01", source: "probe (12 found)" },
+      dashCardTitle: { css: ".ic-DashboardCard__header-title", status: "verified", checked: "2026-12-01", source: "probe (12 found)" },
 
       // Grades page
-      gradesTable:   { css: "#grades_summary",                 status: "unverified", source: "author memory" },
+      gradesTable:   { css: "#grades_summary",                 status: "unverified", note: "needs a grades page probe", source: "author memory" },
 
       // Rich text editor (TinyMCE). Its content lives in a same origin iframe.
-      rce:           { css: ".tox-tinymce",                    status: "unverified", source: "author memory" },
-      rceFrame:      { css: "iframe.tox-edit-area__iframe",    status: "unverified", source: "author memory" },
+      rce:           { css: ".tox-tinymce",                    status: "unverified", note: "needs a page with an editor", source: "author memory" },
+      rceFrame:      { css: "iframe.tox-edit-area__iframe",    status: "unverified", note: "needs a page with an editor", source: "author memory" },
 
       // Learner Dashboard placeholder. css stays null until we have real markup.
-      learnerRoot:   { css: null, status: "unverified", source: "needs saved page" },
+      learnerRoot:   { css: null, status: "unverified", source: "needs markup outline" },
     },
 
     // Which elements each feature needs, per layout. This drives the health check:
     // if a needed element is missing on its page, the feature is skipped and reported.
     features: {
       theme:       { layout: "any",     needs: ["page"] },
-      cardColours: { layout: "classic", needs: ["dashCardList", "dashCard", "dashCardHero"] },
+      cardColours: { layout: "classic", needs: ["dashCard", "dashCardHero"] },
       cardGrades:  { layout: "classic", needs: ["dashCard", "dashCardTitle"] },
-      notes:       { layout: "classic", needs: ["rightSide"] },
-      todo:        { layout: "classic", needs: ["rightSide"] },
+      notes:       { layout: "any",     needs: ["rightSide"] },
+      todo:        { layout: "any",     needs: ["rightSide"] },
       sidebarTidy: { layout: "any",     needs: ["globalNav"] },
       gradesPage:  { layout: "any",     needs: ["gradesTable"] },
     },
@@ -104,7 +108,6 @@
       { role: "text",      props: ["color"],            targets: ["page", "content", "dashCardTitle"] },
       { role: "nav",       props: ["background-color"], targets: ["globalNav"] },
       { role: "onNav",     props: ["color"],            targets: ["globalNav"] },
-      { role: "header",    props: ["background-color"], targets: ["dashHeader"] },
     ],
   };
 })();

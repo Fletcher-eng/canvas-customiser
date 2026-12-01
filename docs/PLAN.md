@@ -203,3 +203,22 @@ The report holds the page type, which selectors exist, the brand colour values, 
 1. Which extension did you mean by "that one" with widgets, pets and edit mode? A name or a screenshot is enough. I only take feature ideas from it, never code or art.
 2. Are calendar feeds (above) the right way to do Google Classroom, or do you want real Google sign in?
 3. Which other services is "other stuff"? (Google Calendar, Outlook, Notion, Todoist, something else?)
+
+## 13. Probe results, dashboard page, 2026-12-01
+
+Selectors on the dashboard:
+* Found: `body`, `#application`, `#header.ic-app-header`, the logo container, `#content`, `#right-side`, and 12 course cards each with `.ic-DashboardCard__header_hero` and `.ic-DashboardCard__header-title`.
+* Not found: `#DashboardCard_Container` and `#dashboard_header_container`. Both now count as missing, so the dashboard is detected by the cards and the card list is found as the parent of the first card. This is exactly why every selector needed checking.
+* Not checkable here (they belong to other pages): `#left-side`, `#grades_summary`, the rich text editor. `#footer` returned 0 on the dashboard.
+
+Brand variables: all seven names exist on this Canvas. Values come back in mixed case, so they are normalised before use.
+
+API on this Canvas:
+* No `while(1);` prefix. I still strip it, because it costs one line.
+* Rate limit bucket starts at 700 and each of these calls cost about 0.05 to 0.16, so there is plenty of room. Header values are decimal strings and must be parsed as numbers.
+* `Link` headers include `current`, `next`, `first` and `last`. Still stop when `next` is absent.
+* `users/self/colors` returns an object with a `custom_colors` key.
+* Course objects already carry `course_color`, `friendly_name` (likely the nickname), `hide_final_grades`, `workflow_state` and `enrollments`.
+* With `include[]=total_scores`, each enrollment carries `computed_current_score`, `computed_final_score`, `computed_current_grade`, `computed_final_grade` and `computed_current_letter_grade`. So grades on cards need just one paginated call to `/courses`, with no per course calls.
+
+Still to check: a course page, the grades page, and a markup outline of the dashboard (to learn whether this is the classic or the new layout).
