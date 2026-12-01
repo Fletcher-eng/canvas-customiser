@@ -1,0 +1,175 @@
+/*
+ * storage.js: the only code that writes settings. Everything goes through one
+ * store so backups, validation and the "newer version" lock cannot be skipped.
+ */
+(function () {
+  const CO = (globalThis.CO = globalThis.CO || {});
+
+  const MAX_IMPORT = 262144;
+  const MAX_BACKUPS = 3;
+  const BLOCKED = new Set(["__proto__", "constructor", "prototype"]);
+
+  function hasBlockedKey(value, depth = 0) {
+    if (depth > 20 || value === null || typeof value !== "object") return false;
+    for (const key of Object.keys(value)) {
+      if (BLOCKED.has(key) || hasBlockedKey(value[key], depth + 1)) return true;
+    }
+    return false;
+  }
+
+  function createSettingsStore(area, opts = {}) {
+    const schema = opts.schema || CO.schema;
+    const now = opts.now || (() => Date.now());
+    const delay = opts.delay === undefined ? 300 : opts.delay;
+    const timers = opts.timers || globalThis;
+    const KEY = CO.KEYS.settings;
+    let lastStatus = null;
+
+    // async wrappers turn a synchronous throw from an invalidated extension
+    // context into a rejected promise the caller can handle.
+    async function readRaw(key) {
+      const got = await area.get([key]);
+      return got ? got[key] : undefined;
+    }
+    async function write(obj) {
+      await area.set(obj);
+    }
+
+    async function pushBackup(schemaVersion, data) {
+      if (data === undefined) return;
+      const list = await readRaw(CO.KEYS.backups);
+      const backups = Array.isArray(list) ? list : [];
+      backups.unshift({ ts: now(), schemaVersion, data });
+      await write({ [CO.KEYS.backups]: backups.slice(0, MAX_BACKUPS) });
+    }
+
+    function versionOf(raw) {
+      return raw && typeof raw === "object" && Number.isInteger(raw.schemaVersion) ? raw.schemaVersion : 0;
+    }
+
+    async function load() {
+      const raw = await readRaw(KEY);
+      if (raw === undefined) {
+        lastStatus = "defaulted";
+        return { settings: schema.defaults(), status: "defaulted", errors: [] };
+      }
+      const m = schema.migrate(raw);
+      if (m.invalid) {
+        lastStatus = "invalid";
+        return { settings: schema.defaults(), status: "invalid", errors: ["settings"] };
+      }
+      if (m.tooNew) {
+        lastStatus = "tooNew";
+        return { settings: schema.defaults(), status: "tooNew", errors: ["schemaVersion"] };
+      }
+      const v = schema.validate(m.value);
+      if (m.changed) {
+        await pushBackup(m.from, raw);
+        await write({ [KEY]: v.value });
+      }
+      lastStatus = "ok";
+      return { settings: v.value, status: "ok", errors: v.errors };
+    }
+
+    async function save(settings) {
+      if (lastStatus === "tooNew") {
+        throw new Error("Your saved settings come from a newer version of Easel. Import a settings file or reset everything first.");
+      }
+      const v = schema.validate(settings);
+      if (!v.ok) throw new Error("These settings are not valid: " + v.errors.join(", "));
+      await write({ [KEY]: v.value });
+    }
+
+    let waiting = [];
+    const flushSoon = CO.debounce((settings) => {
+      const batch = waiting;
+      waiting = [];
+      save(settings).then(
+        () => batch.forEach((w) => w.resolve()),
+        (err) => batch.forEach((w) => w.reject(err)),
+      );
+    }, delay, timers);
+
+    function saveSoon(settings) {
+      return new Promise((resolve, reject) => {
+        waiting.push({ resolve, reject });
+        flushSoon(settings);
+      });
+    }
+
+    async function reset(path) {
+      const raw = await readRaw(KEY);
+      const { settings } = await load();
+      const next = schema.resetPath(settings, path);
+      await save(next);
+      await pushBackup(versionOf(raw), raw);
+      return schema.validate(next).value;
+    }
+
+    async function resetAll() {
+      const raw = await readRaw(KEY);
+      await pushBackup(versionOf(raw), raw);
+      const next = schema.defaults();
+      await write({ [KEY]: next });
+      lastStatus = "ok";
+      return next;
+    }
+
+    async function exportJson() {
+      const { settings } = await load();
+      return JSON.stringify({
+        app: "easel",
+        exportVersion: 1,
+        schemaVersion: settings.schemaVersion,
+        exportedAt: new Date(now()).toISOString(),
+        settings,
+      }, null, 2);
+    }
+
+    function fail(...errors) {
+      return { ok: false, errors, changed: [] };
+    }
+
+    async function importJson(text) {
+      if (typeof text !== "string") return fail("The file could not be read.");
+      if (text.length > MAX_IMPORT) return fail("The file is too big to be an Easel settings file.");
+      let parsed;
+      try {
+        parsed = JSON.parse(text);
+      } catch (_) {
+        return fail("The file is not an Easel settings file.");
+      }
+      if (parsed === null || typeof parsed !== "object" || Array.isArray(parsed)) {
+        return fail("The file is not an Easel settings file.");
+      }
+      if (hasBlockedKey(parsed)) return fail("The file has a key that is not allowed.");
+      if (parsed.app !== "easel") return fail("The file is not an Easel settings file.");
+      if (typeof parsed.exportVersion !== "number") return fail("The file is missing its export version.");
+      const m = schema.migrate(parsed.settings);
+      if (m.invalid) return fail("The file has no settings in it.");
+      if (m.tooNew) return fail("The file comes from a newer version of Easel.");
+      const v = schema.validate(m.value);
+      if (!v.ok) return fail(...v.errors.map((e) => "Not valid: " + e));
+
+      const raw = await readRaw(KEY);
+      const before = schema.validate(schema.migrate(raw).value).value;
+      await pushBackup(versionOf(raw), raw);
+      await write({ [KEY]: v.value });
+      lastStatus = "ok";
+      const keys = new Set([...Object.keys(before), ...Object.keys(v.value)]);
+      const changed = [...keys].filter((k) => JSON.stringify(before[k]) !== JSON.stringify(v.value[k]));
+      return { ok: true, errors: [], changed };
+    }
+
+    return { load, save, saveSoon, reset, resetAll, exportJson, importJson };
+  }
+
+  let singleton = null;
+  function getStore() {
+    if (!singleton) singleton = createSettingsStore(CO.ext.storage.local);
+    return singleton;
+  }
+
+  CO.createSettingsStore = createSettingsStore;
+  CO.getStore = getStore;
+})();

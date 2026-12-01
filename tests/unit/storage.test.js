@@ -1,0 +1,201 @@
+"use strict";
+const test = require("node:test");
+const assert = require("node:assert/strict");
+const { loadCO, plain } = require("../helpers/load.js");
+
+const CO = loadCO(["core/ns.js", "core/colour.js", "config/selectors.js", "core/tokens.js", "config/schema.js", "core/storage.js"]);
+
+function fakeArea(initial = {}) {
+  const data = JSON.parse(JSON.stringify(initial));
+  const area = {
+    data,
+    sets: [],
+    async get(keys) {
+      const out = {};
+      for (const k of [].concat(keys)) if (k in data) out[k] = JSON.parse(JSON.stringify(data[k]));
+      return out;
+    },
+    async set(obj) {
+      area.sets.push(JSON.parse(JSON.stringify(obj)));
+      Object.assign(data, JSON.parse(JSON.stringify(obj)));
+    },
+    async remove(keys) { for (const k of [].concat(keys)) delete data[k]; },
+  };
+  return area;
+}
+
+function fakeTimers() {
+  let next = 1;
+  const pending = new Map();
+  return {
+    setTimeout(fn) { const id = next++; pending.set(id, fn); return id; },
+    clearTimeout(id) { pending.delete(id); },
+    runAll() { const fns = [...pending.values()]; pending.clear(); fns.forEach((f) => f()); },
+  };
+}
+
+function store(area, extra = {}) {
+  return CO.createSettingsStore(area, { now: () => 1700000000000, timers: fakeTimers(), ...extra });
+}
+
+test("empty storage gives defaults and writes nothing", async () => {
+  const area = fakeArea();
+  const r = await store(area).load();
+  assert.equal(r.status, "defaulted");
+  assert.deepEqual(plain(r.settings), plain(CO.schema.defaults()));
+  assert.equal(area.sets.length, 0);
+});
+
+test("valid stored settings load as ok", async () => {
+  const s = CO.schema.defaults();
+  s.theme.colours.bg = "#112233";
+  const area = fakeArea({ settings: s });
+  const r = await store(area).load();
+  assert.equal(r.status, "ok");
+  assert.equal(r.settings.theme.colours.bg, "#112233");
+  assert.equal(area.sets.length, 0);
+});
+
+test("legacy settings migrate with a backup first, keeping three", async () => {
+  const legacy = { theme: { colours: { bg: "#fff" } } };
+  const area = fakeArea({ settings: legacy });
+  const st = store(area);
+  const r = await st.load();
+  assert.equal(r.status, "ok");
+  assert.deepEqual(plain(area.data.backups[0].data), legacy);
+  assert.equal(area.data.backups[0].schemaVersion, 0);
+  assert.equal(area.data.settings.schemaVersion, 1);
+  assert.equal(area.data.settings.theme.colours.bg, "#ffffff");
+  for (let i = 0; i < 3; i++) {
+    area.data.settings = { theme: { colours: { bg: "#00000" + i } } };
+    await st.load();
+  }
+  assert.equal(area.data.backups.length, 3);
+  assert.equal(area.data.backups[0].data.theme.colours.bg, "#000002");
+});
+
+test("settings from a newer version are left alone", async () => {
+  const area = fakeArea({ settings: { schemaVersion: 99, x: 1 } });
+  const st = store(area);
+  const r = await st.load();
+  assert.equal(r.status, "tooNew");
+  assert.deepEqual(plain(r.settings), plain(CO.schema.defaults()));
+  assert.equal(area.sets.length, 0);
+  await assert.rejects(st.save(CO.schema.defaults()), /import|reset/i);
+  assert.equal(area.sets.length, 0);
+  const after = await st.resetAll();
+  assert.deepEqual(plain(after), plain(CO.schema.defaults()));
+  assert.equal(area.data.settings.schemaVersion, 1);
+  assert.equal(area.data.backups[0].data.schemaVersion, 99);
+});
+
+test("corrupt stored settings give invalid and no write", async () => {
+  for (const bad of ["garbage", [1, 2]]) {
+    const area = fakeArea({ settings: bad });
+    const r = await store(area).load();
+    assert.equal(r.status, "invalid");
+    assert.equal(area.sets.length, 0);
+  }
+});
+
+test("saveSoon coalesces rapid calls into one write", async () => {
+  const area = fakeArea();
+  const timers = fakeTimers();
+  const st = store(area, { timers });
+  const promises = [];
+  for (let i = 1; i <= 5; i++) {
+    const s = CO.schema.defaults();
+    s.theme.colours.bg = "#00000" + i;
+    promises.push(st.saveSoon(s));
+  }
+  assert.equal(area.sets.length, 0);
+  timers.runAll();
+  await Promise.all(promises);
+  assert.equal(area.sets.length, 1);
+  assert.equal(area.sets[0].settings.theme.colours.bg, "#000005");
+});
+
+test("save rejects invalid settings", async () => {
+  const area = fakeArea();
+  const s = CO.schema.defaults();
+  s.theme.colours.bg = "nope";
+  await assert.rejects(store(area).save(s));
+  assert.equal(area.sets.length, 0);
+});
+
+test("reset one path backs up and restores the default", async () => {
+  const s = CO.schema.defaults();
+  s.theme.colours.accent = "#123456";
+  s.theme.colours.bg = "#654321";
+  const area = fakeArea({ settings: s });
+  const next = await store(area).reset("theme.colours.accent");
+  assert.equal(next.theme.colours.accent, null);
+  assert.equal(next.theme.colours.bg, "#654321");
+  assert.equal(area.data.settings.theme.colours.accent, null);
+  assert.equal(area.data.backups[0].data.theme.colours.accent, "#123456");
+});
+
+test("export has the expected shape and nothing private", async () => {
+  const s = CO.schema.defaults();
+  s.theme.colours.bg = "#112233";
+  const area = fakeArea({ settings: s, safeMode: true, themeCache: { v: 1, css: "x" }, health: {}, backups: [] });
+  const out = JSON.parse(await store(area).exportJson());
+  assert.equal(out.app, "easel");
+  assert.equal(out.exportVersion, 1);
+  assert.equal(out.schemaVersion, 1);
+  assert.equal(out.exportedAt, new Date(1700000000000).toISOString());
+  assert.equal(out.settings.theme.colours.bg, "#112233");
+  const text = JSON.stringify(out);
+  for (const k of ["safeMode", "themeCache", "health", "backups"]) assert.ok(!text.includes(k), k);
+});
+
+test("import restores an export and reports changed sections", async () => {
+  const s = CO.schema.defaults();
+  s.theme.colours.bg = "#112233";
+  const area = fakeArea({ settings: s });
+  const st = store(area);
+  const file = await st.exportJson();
+  const changed = CO.schema.defaults();
+  changed.theme.colours.bg = "#999999";
+  await st.save(changed);
+  const r = await st.importJson(file);
+  assert.equal(r.ok, true, r.errors.join());
+  assert.deepEqual(plain(r.changed), ["theme"]);
+  assert.equal(area.data.settings.theme.colours.bg, "#112233");
+  assert.equal(area.data.backups[0].data.theme.colours.bg, "#999999");
+});
+
+test("import rejects hostile or broken files without writing", async () => {
+  const good = JSON.stringify({ app: "easel", exportVersion: 1, schemaVersion: 1, settings: CO.schema.defaults() });
+  const cases = [
+    good.replace('"bg":null', '"bg":"red;}body{display:none"'),
+    '{"app":"easel","exportVersion":1,"settings":{"__proto__":{"polluted":true}}}',
+    '{"__proto__":{"app":"easel"},"app":"easel","exportVersion":1,"settings":{}}',
+    " ".repeat(300000),
+    '{"app":"other"}',
+    good.replace('"app":"easel"', '"app":"other"'),
+    good.replace('"exportVersion":1', '"exportVersion":"1"'),
+    "hello",
+    JSON.stringify({ app: "easel", exportVersion: 1, settings: { schemaVersion: 99 } }),
+  ];
+  assert.ok(cases[0].includes("display:none"));
+  for (const text of cases) {
+    const area = fakeArea();
+    const r = await store(area).importJson(text);
+    assert.equal(r.ok, false, text.slice(0, 60));
+    assert.ok(r.errors.length > 0);
+    assert.equal(area.sets.length, 0, text.slice(0, 60));
+  }
+  assert.equal(({}).polluted, undefined);
+});
+
+test("a throwing area becomes a rejected promise", async () => {
+  const area = {
+    get() { throw new Error("Extension context invalidated."); },
+    set() { throw new Error("Extension context invalidated."); },
+    remove() { throw new Error("Extension context invalidated."); },
+  };
+  const st = store(area);
+  await assert.rejects(st.load(), /invalidated/);
+  await assert.rejects(st.save(CO.schema.defaults()), /invalidated/);
+});
