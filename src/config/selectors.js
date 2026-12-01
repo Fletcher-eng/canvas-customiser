@@ -1,0 +1,145 @@
+/*
+ * selectors.js: every Canvas selector, route and brand variable used by Easel.
+ * It supersedes docs/phase0/selectors.draft.js, which stays as a record.
+ *
+ * This is the ONLY place Canvas markup is described. When Canvas ships a redesign,
+ * the fix should be a data edit in this file, never a hunt through feature code.
+ *
+ * status
+ *   "verified"   found by the probe on the author's own Canvas (date in `checked`)
+ *   "missing"    the probe looked on the page where it should exist and found nothing. Do not use.
+ *   "unverified" not checked yet, usually because the probe has not run on that page type.
+ *                Every feature that needs it must fail soft.
+ * source: where the selector came from, so we know how far to trust it.
+ *
+ * Probe run 1: a dashboard showing 12 course cards, 2026-12-01. Layout unconfirmed, probably the OLD dashboard.
+ * Probe run 2: assignment page, 2026-12-01, with a structure outline.
+ * Probe run 3: grades page, 2026-12-01.
+ * Probe run 4: a course page, plus an outline of the new dashboard home page with its Courses tab open.
+ * Still to do: the new dashboard's Dashboard tab, and a page with the rich text editor.
+ */
+(function () {
+  const CO = (globalThis.CO = globalThis.CO || {});
+
+  CO.selectors = {
+    schema: 1,
+
+    // Pages recognised from location.pathname. First match wins.
+    // neverTouch pages get no scripts, no custom CSS and no theme from us (academic integrity).
+    routes: [
+      { id: "quizTake",  test: "^/courses/\\d+/quizzes/\\d+/(take|questions)", neverTouch: true, status: "unverified", source: "author memory" },
+      { id: "dashboard", test: "^/?$",                          status: "verified", checked: "2026-12-01", source: "probe" },
+      { id: "courseHome", test: "^/courses/\\d+/?$",            status: "unverified", source: "author memory" },
+      { id: "assignment", test: "^/courses/\\d+/assignments/\\d+", status: "verified", checked: "2026-12-01", source: "probe" },
+      { id: "grades",     test: "^/(courses/\\d+/)?grades",      status: "verified", checked: "2026-12-01", source: "probe" },
+      { id: "inbox",      test: "^/conversations",               status: "unverified", source: "author memory" },
+      { id: "calendar",   test: "^/calendar",                    status: "unverified", source: "author memory" },
+    ],
+
+    // Canvas brand variables. We READ these to seed themes from the school colours.
+    // All seven exist on the author's Canvas. Still, a theme must never depend on overriding
+    // them alone, because nobody has shown that Canvas's own stylesheets read them.
+    // Values come back in mixed case (#00AFD7 and #00afd7), so always normalise before comparing.
+    brandVars: {
+      primary:        { name: "--ic-brand-primary",                    status: "verified", checked: "2026-12-01", source: "probe" },
+      linkColor:      { name: "--ic-link-color",                       status: "verified", checked: "2026-12-01", source: "probe" },
+      fontDark:       { name: "--ic-brand-font-color-dark",            status: "verified", checked: "2026-12-01", source: "probe" },
+      buttonPrimary:  { name: "--ic-brand-button--primary-bgd",        status: "verified", checked: "2026-12-01", source: "probe" },
+      buttonPrimaryText: { name: "--ic-brand-button--primary-text",    status: "verified", checked: "2026-12-01", source: "probe" },
+      globalNavBg:    { name: "--ic-brand-global-nav-bgd",             status: "verified", checked: "2026-12-01", source: "probe" },
+      globalNavText:  { name: "--ic-brand-global-nav-menu-item__text-color", status: "verified", checked: "2026-12-01", source: "probe" },
+    },
+
+    // Dashboard layouts, found by feature detection (never by Canvas version numbers).
+    // The old container id is missing where 12 cards were seen, so cards are detected directly.
+    // The new dashboard has a "switch to old dashboard" button, so both layouts can exist for one student.
+    layouts: {
+      classic: { detect: "dashCard", note: "Not supported by choice. The author only uses the new dashboard. Features skip cleanly here." },
+      // The 2026 Learner Dashboard. Markup unknown until we have an outline of the page.
+      learner: { detect: "dashTabs", note: "New dashboard. Its Dashboard tab content is still unseen." },
+    },
+
+    elements: {
+      // Shell (all pages)
+      page:          { css: "body",                           status: "verified", checked: "2026-12-01", source: "probe" },
+      app:           { css: "#application",                   status: "verified", checked: "2026-12-01", source: "probe" },
+      globalNav:     { css: "#header.ic-app-header",           status: "verified", checked: "2026-12-01", source: "probe" },
+      globalNavLogo: { css: ".ic-app-header__logomark-container", status: "verified", checked: "2026-12-01", source: "probe" },
+      courseNav:     { css: "#left-side",                      status: "verified", checked: "2026-12-01", source: "probe, assignment page" },
+      content:       { css: "#content",                        status: "verified", checked: "2026-12-01", source: "probe" },
+      rightSide:     { css: "#right-side",                     status: "verified", checked: "2026-12-01", source: "probe" },
+      footer:        { css: "#footer",                         status: "missing", checked: "2026-12-01", note: "0 matches on the dashboard, an assignment page and the grades page. Gone.", source: "author memory" },
+
+      // Layout frame, seen in the assignment page outline (ids are stable, unlike the css-hash classes)
+      mobileHeader:  { css: "#mobile-header",                  status: "verified", checked: "2026-12-01", source: "outline" },
+      globalNavList: { css: "#menu.ic-app-header__menu-list",   status: "verified", checked: "2026-12-01", source: "outline" },
+      wrapper:       { css: "#wrapper.ic-Layout-wrapper",      status: "verified", checked: "2026-12-01", source: "outline" },
+      breadcrumbs:   { css: "#breadcrumbs",                    status: "verified", checked: "2026-12-01", source: "outline" },
+      courseMenuToggle: { css: "#courseMenuToggle",            status: "verified", checked: "2026-12-01", source: "outline" },
+      sectionTabs:   { css: "#section-tabs",                   status: "verified", checked: "2026-12-01", source: "outline" },
+      mainColumns:   { css: "#main.ic-Layout-columns",         status: "verified", checked: "2026-12-01", source: "outline" },
+      contentWrapper:{ css: "#content-wrapper",                status: "verified", checked: "2026-12-01", source: "outline" },
+      rightSideWrap: { css: "#right-side-wrapper",             status: "verified", checked: "2026-12-01", source: "outline" },
+
+      // Parts of Canvas built with React. Their class names are generated (css-<hash>-<component>)
+      // and change between builds, so we never match the hash. data-testid values are the better hook.
+      assignmentView: { css: "[data-testid=\"assignments-2-student-view\"]", status: "verified", checked: "2026-12-01", source: "outline" },
+      reactPortals:  { css: "#react-router-portals, #StudentTray__Container", status: "verified", checked: "2026-12-01", note: "trays and popups mount here, dark mode must cover them", source: "outline" },
+      // Canvas's own hidden helper frames. Never theme, never inject into these.
+      internalFrames:{ css: "iframe#post_message_forwarding, iframe#instructure_ajax_error_result", status: "verified", checked: "2026-12-01", source: "outline" },
+
+      // Dashboard
+      dashHeader:    { css: "#dashboard_header_container",     status: "missing", checked: "2026-12-01", note: "0 matches on the dashboard", source: "author memory" },
+      dashCardList:  { css: "#DashboardCard_Container",        status: "missing", checked: "2026-12-01", note: "0 matches. Find the list as the parent of the first dashCard instead.", source: "user brief, community posts" },
+      dashCard:      { css: ".ic-DashboardCard",                status: "verified", checked: "2026-12-01", source: "probe (12 found)" },
+      dashCardHero:  { css: ".ic-DashboardCard__header_hero",  status: "verified", checked: "2026-12-01", source: "probe (12 found)" },
+      dashCardTitle: { css: ".ic-DashboardCard__header-title", status: "verified", checked: "2026-12-01", source: "probe (12 found)" },
+
+      // Grades page
+      gradesTable:   { css: "#grades_summary",                 status: "verified", checked: "2026-12-01", source: "probe, grades page" },
+
+      // Rich text editor (TinyMCE). Its content lives in a same origin iframe.
+      rce:           { css: ".tox-tinymce",                    status: "unverified", note: "needs a page with an editor", source: "author memory" },
+      rceFrame:      { css: "iframe.tox-edit-area__iframe",    status: "unverified", note: "needs a page with an editor", source: "author memory" },
+
+      // Learner Dashboard hooks, taken from the outline of its Courses tab.
+      dashHeading:   { css: "[data-testid=\"dashboard-heading\"]",             status: "verified", checked: "2026-12-01", source: "outline" },
+      switchToOld:   { css: "[data-testid=\"switch-to-old-dashboard-button\"]", status: "verified", checked: "2026-12-01", source: "outline" },
+      dashTabs:      { css: "[data-testid=\"dashboard-tabs\"]",                 status: "verified", checked: "2026-12-01", source: "outline" },
+      tabDashboard:  { css: "#tab-dashboard",                                    status: "verified", checked: "2026-12-01", source: "outline" },
+      tabCourses:    { css: "#tab-courses",                                      status: "verified", checked: "2026-12-01", source: "outline" },
+      panelDashboard:{ css: "#dashboard[role=\"tabpanel\"]",                     status: "verified", checked: "2026-12-01", note: "was empty when captured, probably not rendered while its tab is inactive", source: "outline" },
+      panelCourses:  { css: "#courses[role=\"tabpanel\"]",                       status: "verified", checked: "2026-12-01", source: "outline" },
+      coursesTabContent: { css: "[data-testid=\"courses-tab-content\"]",         status: "verified", checked: "2026-12-01", source: "outline" },
+
+      // Paint targets derived from the outlines but never probed on their own.
+      // They are the first thing to eyeball when colours look wrong.
+      globalNavLinks: { css: "#menu .ic-app-header__menu-list-link, #menu .menu-item__text", status: "unverified", source: "derived from outline, eyeball in browser" },
+      globalNavIcons: { css: "#menu svg", status: "unverified", source: "derived from outline, eyeball in browser" },
+      // Buttons are links in Canvas too, so they are excluded here to keep button colours intact.
+      contentLinks:   { css: "#content a:not([class*=\"Button\"]):not([class*=\"baseButton\"]):not(.btn)", status: "unverified", source: "derived from outline, eyeball in browser" },
+    },
+
+    // Which elements each feature needs, per page and layout. This drives the health check:
+    // if a needed element is missing on its page, the feature is skipped and reported.
+    // pages holds route ids, or "*" for every page.
+    features: {
+      theme:         { pages: ["*"],         layout: "any",     needs: ["page"] },
+      shell:         { pages: ["*"],         layout: "any",     needs: ["app", "globalNav", "content"] },
+      gradesPage:    { pages: ["grades"],    layout: "any",     needs: ["gradesTable"] },
+      dashboardTabs: { pages: ["dashboard"], layout: "learner", needs: ["dashTabs"] },
+    },
+
+    // The mapping layer. Each rule paints one colour role onto element keys above.
+    // A Canvas change should only ever need an edit here. The generated stylesheet is built from this.
+    paint: [
+      { role: "bg",            props: ["background-color"], targets: ["page", "app", "wrapper"] },
+      { role: "surface",       props: ["background-color"], targets: ["contentWrapper", "content"] },
+      { role: "surfaceRaised", props: ["background-color"], targets: ["courseNav", "rightSide"] },
+      { role: "text",          props: ["color"],            targets: ["content", "courseNav", "rightSide"] },
+      { role: "link",          props: ["color"],            targets: ["contentLinks"] },
+      { role: "nav",           props: ["background-color"], targets: ["globalNav", "mobileHeader"] },
+      { role: "onNav",         props: ["color", "fill"],    targets: ["globalNavLinks", "globalNavIcons"] },
+    ],
+  };
+})();
