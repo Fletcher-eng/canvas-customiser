@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Easel</title>
+  <link rel="stylesheet" href="popup.css">
+</head>
+<body>
+  <main>
+    <h1>Easel</h1>
+
+    <div class="row">
+      <label for="safeMode">Safe mode</label>
+      <input type="checkbox" role="switch" id="safeMode" aria-describedby="safeHelp">
+    </div>
+    <p id="safeHelp" class="help">Turns Easel off on every page until you switch it back.</p>
+
+    <button type="button" id="openSettings">Open settings</button>
+
+    <h2>Page health</h2>
+    <ul id="health" aria-live="polite"></ul>
+  </main>
+  <script src="../core/ns.js"></script>
+  <script src="../core/safeMode.js"></script>
+  <script src="popup.js"></script>
+</body>
+</html>

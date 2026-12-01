@@ -1,0 +1,84 @@
+:root {
+  color-scheme: light dark;
+  --fg: #273540;
+  --bg: #ffffff;
+  --muted: #5c6770;
+  --line: #c7cdd1;
+  --focus: #0374b5;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --fg: #f1f3f4;
+    --bg: #1f2428;
+    --muted: #b6bec4;
+    --line: #4a535a;
+    --focus: #7cc4ff;
+  }
+}
+
+body {
+  margin: 0;
+  min-width: 280px;
+  max-width: 320px;
+  font: 14px/1.4 system-ui, sans-serif;
+  color: var(--fg);
+  background: var(--bg);
+}
+
+main {
+  padding: 12px 16px 16px;
+}
+
+h1 {
+  font-size: 18px;
+  margin: 0 0 12px;
+}
+
+h2 {
+  font-size: 15px;
+  margin: 16px 0 6px;
+}
+
+.row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.help {
+  margin: 4px 0 12px;
+  color: var(--muted);
+  font-size: 12px;
+}
+
+input[type="checkbox"] {
+  width: 20px;
+  height: 20px;
+}
+
+button {
+  font: inherit;
+  padding: 6px 12px;
+}
+
+:focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: 2px;
+}
+
+ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+li {
+  padding: 4px 0;
+  border-bottom: 1px solid var(--line);
+}
+
+.state {
+  font-weight: 600;
+}
