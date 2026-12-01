@@ -1,1 +1,14 @@
-# canvas-organiser
+# canvas-organiser (Easel)
+
+Easel is a free, light browser extension that lets a student change how Canvas LMS looks in their own browser.
+It runs in Chrome and other Chromium browsers, needs no account, and nothing leaves your device.
+Phase 1 is the core engine: colours, safe mode, a page health check and custom school domains.
+
+## Commands
+
+* `npm test` runs the unit tests.
+* `npm run test:int` runs the browser tests in Chromium.
+* `npm run build` builds the extension into `dist/chrome`.
+* `npm run build:test` builds the test version into `dist/chromeTest`.
+
+There are no dependencies to install. See `docs/PHASE1_REPORT.md` for how to load and try it.
