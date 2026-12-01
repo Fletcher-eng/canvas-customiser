@@ -17,7 +17,9 @@
  *                Every feature that needs it must fail soft.
  * source: where the selector came from, so we know how far to trust it.
  *
- * Probe run 1: dashboard, 2026-12-01. Course page and grades page still to do.
+ * Probe run 1: dashboard (classic layout), 2026-12-01.
+ * Probe run 2: assignment page, 2026-12-01, with a structure outline.
+ * Still to do: the NEW dashboard layout, the grades page, a page with the rich text editor.
  */
 (function () {
   const CO = (globalThis.CO = globalThis.CO || {});
@@ -31,7 +33,7 @@
       { id: "quizTake",  test: "^/courses/\\d+/quizzes/\\d+/(take|questions)", neverTouch: true, status: "unverified", source: "author memory" },
       { id: "dashboard", test: "^/?$",                          status: "verified", checked: "2026-12-01", source: "probe" },
       { id: "courseHome", test: "^/courses/\\d+/?$",            status: "unverified", source: "author memory" },
-      { id: "assignment", test: "^/courses/\\d+/assignments/\\d+", status: "unverified", source: "author memory" },
+      { id: "assignment", test: "^/courses/\\d+/assignments/\\d+", status: "verified", checked: "2026-12-01", source: "probe" },
       { id: "grades",     test: "^/(courses/\\d+/)?grades",      status: "unverified", source: "author memory" },
       { id: "inbox",      test: "^/conversations",               status: "unverified", source: "author memory" },
       { id: "calendar",   test: "^/calendar",                    status: "unverified", source: "author memory" },
@@ -65,10 +67,28 @@
       app:           { css: "#application",                   status: "verified", checked: "2026-12-01", source: "probe" },
       globalNav:     { css: "#header.ic-app-header",           status: "verified", checked: "2026-12-01", source: "probe" },
       globalNavLogo: { css: ".ic-app-header__logomark-container", status: "verified", checked: "2026-12-01", source: "probe" },
-      courseNav:     { css: "#left-side",                      status: "unverified", note: "not on the dashboard, needs a course page probe", source: "author memory" },
+      courseNav:     { css: "#left-side",                      status: "verified", checked: "2026-12-01", source: "probe, assignment page" },
       content:       { css: "#content",                        status: "verified", checked: "2026-12-01", source: "probe" },
       rightSide:     { css: "#right-side",                     status: "verified", checked: "2026-12-01", source: "probe" },
-      footer:        { css: "#footer",                         status: "unverified", note: "0 matches on the dashboard, may not exist", source: "author memory" },
+      footer:        { css: "#footer",                         status: "missing", checked: "2026-12-01", note: "0 matches on the dashboard and on an assignment page. Probably gone.", source: "author memory" },
+
+      // Layout frame, seen in the assignment page outline (ids are stable, unlike the css-hash classes)
+      mobileHeader:  { css: "#mobile-header",                  status: "verified", checked: "2026-12-01", source: "outline" },
+      globalNavList: { css: "#menu.ic-app-header__menu-list",   status: "verified", checked: "2026-12-01", source: "outline" },
+      wrapper:       { css: "#wrapper.ic-Layout-wrapper",      status: "verified", checked: "2026-12-01", source: "outline" },
+      breadcrumbs:   { css: "#breadcrumbs",                    status: "verified", checked: "2026-12-01", source: "outline" },
+      courseMenuToggle: { css: "#courseMenuToggle",            status: "verified", checked: "2026-12-01", source: "outline" },
+      sectionTabs:   { css: "#section-tabs",                   status: "verified", checked: "2026-12-01", source: "outline" },
+      mainColumns:   { css: "#main.ic-Layout-columns",         status: "verified", checked: "2026-12-01", source: "outline" },
+      contentWrapper:{ css: "#content-wrapper",                status: "verified", checked: "2026-12-01", source: "outline" },
+      rightSideWrap: { css: "#right-side-wrapper",             status: "verified", checked: "2026-12-01", source: "outline" },
+
+      // Parts of Canvas built with React. Their class names are generated (css-<hash>-<component>)
+      // and change between builds, so we never match the hash. data-testid values are the better hook.
+      assignmentView: { css: "[data-testid=\"assignments-2-student-view\"]", status: "verified", checked: "2026-12-01", source: "outline" },
+      reactPortals:  { css: "#react-router-portals, #StudentTray__Container", status: "verified", checked: "2026-12-01", note: "trays and popups mount here, dark mode must cover them", source: "outline" },
+      // Canvas's own hidden helper frames. Never theme, never inject into these.
+      internalFrames:{ css: "iframe#post_message_forwarding, iframe#instructure_ajax_error_result", status: "verified", checked: "2026-12-01", source: "outline" },
 
       // Dashboard
       dashHeader:    { css: "#dashboard_header_container",     status: "missing", checked: "2026-12-01", note: "0 matches on the dashboard", source: "author memory" },
@@ -104,7 +124,7 @@
     // A Canvas change should only ever need an edit here. The generated stylesheet is built from this.
     paint: [
       { role: "bg",        props: ["background-color"], targets: ["page", "app"] },
-      { role: "surface",   props: ["background-color"], targets: ["content", "dashCard", "rightSide", "gradesTable"] },
+      { role: "surface",   props: ["background-color"], targets: ["content", "courseNav", "dashCard", "rightSide", "gradesTable"] },
       { role: "text",      props: ["color"],            targets: ["page", "content", "dashCardTitle"] },
       { role: "nav",       props: ["background-color"], targets: ["globalNav"] },
       { role: "onNav",     props: ["color"],            targets: ["globalNav"] },

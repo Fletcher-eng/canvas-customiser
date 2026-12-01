@@ -233,3 +233,13 @@ Needed from the author, on the new layout:
 3. Optional screenshots of the whole dashboard, with names and grades covered if the author wants. They show widget shapes and order, which the outline cannot.
 
 Why: the new layout is React based, so many class names will be generated and unstable. `data-testid`, `role` and heading structure are better hooks, and the widget overlay (section 12) does not need Canvas markup at all.
+
+### Round 2 results (received): assignment page, not the dashboard
+Both probes were run on an assignment page. Useful for Phase 2, but the new dashboard is still unseen.
+* Verified there: `#left-side`, `#wrapper`, `#main`, `#content-wrapper`, `#content` (role main), `#right-side-wrapper`, `#right-side`, `#section-tabs`, `#breadcrumbs`, `#courseMenuToggle`, `#mobile-header`, the global nav list `#menu`, with items like `#global_nav_dashboard_link`.
+* `#footer` is missing on both pages, so it counts as gone.
+* The assignment view is React (the "assignments 2" student view). Its class names look like `css-<hash>-view--flex`. The hash changes between builds, but the component part after it (`view--flex`, `baseButton`, `heading`) looks stable. `data-testid` values (for example `assignments-2-student-view`) are the best hooks. Phase 2 will test selectors that match on the stable suffix, and a fallback for React areas that does not need class names.
+* Trays and popups mount in `#react-router-portals` and `#StudentTray__Container`, so dark mode must reach them. Two hidden helper frames (`#post_message_forwarding`, `#instructure_ajax_error_result`) are never touched.
+* Brand variables and API behaviour matched round 1 exactly.
+
+Still needed: run `outline.js` on the NEW dashboard (the home page), then probeAll again there, and later on the grades page.
