@@ -204,9 +204,9 @@ The report holds the page type, which selectors exist, the brand colour values, 
 2. Are calendar feeds (above) the right way to do Google Classroom, or do you want real Google sign in?
 3. Which other services is "other stuff"? (Google Calendar, Outlook, Notion, Todoist, something else?)
 
-## 13. Probe results, dashboard page, 2026-12-01 (classic layout)
+## 13. Probe results, dashboard page, 2026-12-01 (the author's own dashboard, which is the new layout)
 
-The author has since switched to the new layout, so a second round on the new layout is needed (section 14).
+I first assumed this was the classic layout. The author says it was the new one. That also explains why the old container ids are missing, and it means the course cards (`.ic-DashboardCard`) still exist in the new layout.
 
 Selectors on the dashboard:
 * Found: `body`, `#application`, `#header.ic-app-header`, the logo container, `#content`, `#right-side`, and 12 course cards each with `.ic-DashboardCard__header_hero` and `.ic-DashboardCard__header-title`.
@@ -243,3 +243,6 @@ Both probes were run on an assignment page. Useful for Phase 2, but the new dash
 * Brand variables and API behaviour matched round 1 exactly.
 
 Still needed: run `outline.js` on the NEW dashboard (the home page), then probeAll again there, and later on the grades page.
+
+### Correction after round 2
+Round 1 already covered the new dashboard, so `probeAll.js` does not need repeating there. The outline that arrived was from an assignment page, not the home page. Still needed: `outline.js` on the home page (the address has nothing after the school domain). The classic layout is not something the author can show us, so classic support stays in the plan as untested and must degrade cleanly.

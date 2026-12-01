@@ -17,9 +17,10 @@
  *                Every feature that needs it must fail soft.
  * source: where the selector came from, so we know how far to trust it.
  *
- * Probe run 1: dashboard (classic layout), 2026-12-01.
+ * Probe run 1: the author's own dashboard, which is the new layout, 2026-12-01.
  * Probe run 2: assignment page, 2026-12-01, with a structure outline.
- * Still to do: the NEW dashboard layout, the grades page, a page with the rich text editor.
+ * Still to do: a structure outline of the dashboard home page, the grades page, a page with the rich text editor.
+ * The old classic dashboard cannot be tested by the author, so any rule written only for it stays untested.
  */
 (function () {
   const CO = (globalThis.CO = globalThis.CO || {});
@@ -54,7 +55,8 @@
     },
 
     // Dashboard layouts, found by feature detection (never by Canvas version numbers).
-    // The old container id was not found on the author's Canvas, so classic is detected by the cards.
+    // The old container id is missing on the author's dashboard (which is the new layout), so cards are detected
+    // directly. The cards still exist in the new layout. Whether a true classic page still exists is untested.
     layouts: {
       classic: { detect: "dashCard" },
       // The 2026 Learner Dashboard. Markup unknown until we have an outline of the page.
