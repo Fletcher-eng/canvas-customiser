@@ -1,0 +1,16 @@
+/*
+ * base.css: loaded on every Canvas page before anything else, so it only holds
+ * rules for our own co classes. Until our code adds one of those classes this
+ * file changes nothing on the page.
+ */
+.coHidden {
+  display: none !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .coMotion,
+  .coMotion * {
+    animation: none !important;
+    transition: none !important;
+  }
+}
