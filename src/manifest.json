@@ -1,0 +1,66 @@
+{
+  "manifest_version": 3,
+  "name": "Easel (working name)",
+  "version": "0.1.0",
+  "description": "Theme and organise Canvas LMS in your own browser. No accounts, no tracking, nothing leaves your device.",
+  "minimum_chrome_version": "121",
+
+  "icons": { "16": "icons/16.png", "48": "icons/48.png", "128": "icons/128.png" },
+
+  "action": { "default_popup": "popup/popup.html", "default_title": "Easel" },
+  "options_ui": { "page": "options/options.html", "open_in_tab": true },
+
+  "background": {
+    "service_worker": "background/serviceWorker.js",
+    "scripts": [
+      "core/ns.js",
+      "core/colour.js",
+      "core/tokens.js",
+      "config/schema.js",
+      "core/storage.js",
+      "core/safeMode.js",
+      "background/domains.js",
+      "background/serviceWorker.js"
+    ]
+  },
+
+  "permissions": ["storage", "scripting"],
+  "optional_host_permissions": ["https://*/*"],
+
+  "content_scripts": [
+    {
+      "matches": ["https://*.instructure.com/*"],
+      "exclude_matches": ["https://*/courses/*/quizzes/*/take*"],
+      "css": ["css/base.css"],
+      "js": [
+        "core/ns.js",
+        "core/colour.js",
+        "config/selectors.js",
+        "core/tokens.js",
+        "config/schema.js",
+        "core/themes.js",
+        "core/storage.js",
+        "core/route.js",
+        "core/safeMode.js",
+        "core/injector.js"
+      ],
+      "run_at": "document_start"
+    },
+    {
+      "matches": ["https://*.instructure.com/*"],
+      "exclude_matches": ["https://*/courses/*/quizzes/*/take*"],
+      "js": [
+        "core/health.js",
+        "core/boot.js"
+      ],
+      "run_at": "document_idle"
+    }
+  ],
+
+  "commands": {
+    "toggle_safe_mode": {
+      "suggested_key": { "default": "Alt+Shift+S" },
+      "description": "Turn safe mode on or off"
+    }
+  }
+}

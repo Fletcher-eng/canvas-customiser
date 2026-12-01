@@ -1,0 +1,77 @@
+"use strict";
+const test = require("node:test");
+const assert = require("node:assert/strict");
+const fs = require("node:fs");
+const os = require("node:os");
+const path = require("node:path");
+const { spawnSync } = require("node:child_process");
+
+const ROOT = path.join(__dirname, "..", "..");
+const DASHES = new RegExp("[" + String.fromCharCode(0x2013) + String.fromCharCode(0x2014) + "]");
+
+function build(args) {
+  const out = fs.mkdtempSync(path.join(os.tmpdir(), "easelBuild"));
+  const r = spawnSync(process.execPath, [path.join(ROOT, "tools/build.mjs"), "--out", out, ...args], { encoding: "utf8" });
+  return { out, code: r.status, stdout: r.stdout, stderr: r.stderr };
+}
+
+function manifestFiles(m) {
+  const files = [];
+  files.push(...Object.values(m.icons || {}));
+  if (m.action && m.action.default_popup) files.push(m.action.default_popup);
+  if (m.options_ui) files.push(m.options_ui.page);
+  if (m.background.service_worker) files.push(m.background.service_worker);
+  files.push(...(m.background.scripts || []));
+  for (const cs of m.content_scripts) files.push(...(cs.js || []), ...(cs.css || []));
+  return files;
+}
+
+function walk(dir, out = []) {
+  for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+    if (entry.name === "node_modules" || entry.name === ".git") continue;
+    const full = path.join(dir, entry.name);
+    if (entry.isDirectory()) walk(full, out);
+    else out.push(full);
+  }
+  return out;
+}
+
+test("normal build succeeds with a valid manifest", () => {
+  const b = build([]);
+  assert.equal(b.code, 0, b.stderr + b.stdout);
+  assert.match(b.stdout, /Package size/);
+  const m = JSON.parse(fs.readFileSync(path.join(b.out, "manifest.json"), "utf8"));
+  assert.equal(m.manifest_version, 3);
+  assert.equal(m.minimum_chrome_version, "121");
+  for (const f of manifestFiles(m)) assert.ok(fs.existsSync(path.join(b.out, f)), f);
+  for (const cs of m.content_scripts) assert.ok(!cs.matches.includes("http://127.0.0.1/*"));
+  assert.ok(!("optional_permissions" in m));
+  assert.ok(!fs.readFileSync(path.join(b.out, "core/ns.js"), "utf8").includes("testHosts"));
+});
+
+test("test build adds the local test hosts", () => {
+  const b = build(["--test"]);
+  assert.equal(b.code, 0, b.stderr + b.stdout);
+  const m = JSON.parse(fs.readFileSync(path.join(b.out, "manifest.json"), "utf8"));
+  for (const cs of m.content_scripts) assert.ok(cs.matches.includes("http://127.0.0.1/*"));
+  assert.deepEqual(m.host_permissions, ["https://canvas.myschool.test/*"]);
+  assert.match(m.name, /\(TEST BUILD\)$/);
+  for (const f of manifestFiles(m)) assert.ok(fs.existsSync(path.join(b.out, f)), f);
+});
+
+test("no en or em dashes anywhere in the project text", () => {
+  const files = [...walk(path.join(ROOT, "src")), ...walk(path.join(ROOT, "docs")), ...walk(path.join(ROOT, "tools")),
+    ...walk(path.join(ROOT, "tests")), path.join(ROOT, "README.md")];
+  for (const f of files) {
+    if (/\.(png|ico)$/.test(f)) continue;
+    assert.ok(!DASHES.test(fs.readFileSync(f, "utf8")), f);
+  }
+});
+
+test("no network APIs in src", () => {
+  for (const f of walk(path.join(ROOT, "src"))) {
+    if (!f.endsWith(".js")) continue;
+    const text = fs.readFileSync(f, "utf8");
+    for (const bad of ["fetch(", "XMLHttpRequest", "WebSocket"]) assert.ok(!text.includes(bad), f + " " + bad);
+  }
+});

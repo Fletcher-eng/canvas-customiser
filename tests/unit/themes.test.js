@@ -17,7 +17,7 @@ test("tokens expose 16 roles with labels and defaults", () => {
     "accent", "onAccent", "nav", "onNav", "header", "button", "onButton", "danger", "success"]);
   for (const r of CO.tokens.ROLES) {
     assert.equal(typeof CO.tokens.LABELS[r], "string", r);
-    assert.ok(!/[-–—]/.test(CO.tokens.LABELS[r]), r);
+    assert.ok(!/[-\u2013\u2014]/.test(CO.tokens.LABELS[r]), r);
     assert.match(CO.tokens.DEFAULTS[r], /^#[0-9a-f]{6}$/, r);
   }
   assert.equal(CO.tokens.DEFAULTS.accent, "#0374b5");

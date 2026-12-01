@@ -151,7 +151,7 @@ test("parseHost rejects ports, wildcards, ips and junk with a reason", () => {
     assert.equal(r.ok, false, String(b));
     assert.equal(typeof r.reason, "string");
     assert.ok(r.reason.length > 0);
-    assert.ok(!/[–—]/.test(r.reason));
+    assert.ok(!/[\u2013\u2014]/.test(r.reason));
   }
 });
 
