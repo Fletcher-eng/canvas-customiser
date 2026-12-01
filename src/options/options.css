@@ -1,0 +1,116 @@
+:root {
+  color-scheme: light dark;
+  --fg: #273540;
+  --bg: #ffffff;
+  --muted: #5c6770;
+  --line: #c7cdd1;
+  --focus: #0374b5;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --fg: #f1f3f4;
+    --bg: #1f2428;
+    --muted: #b6bec4;
+    --line: #4a535a;
+    --focus: #7cc4ff;
+  }
+}
+
+body {
+  margin: 0;
+  font: 15px/1.5 system-ui, sans-serif;
+  color: var(--fg);
+  background: var(--bg);
+}
+
+main {
+  max-width: 720px;
+  margin: 0 auto;
+  padding: 16px;
+}
+
+section {
+  border-top: 1px solid var(--line);
+  padding: 8px 0 16px;
+}
+
+h1 {
+  font-size: 24px;
+}
+
+h2 {
+  font-size: 18px;
+  margin: 8px 0;
+}
+
+.row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin: 6px 0;
+}
+
+.colourRow label {
+  min-width: 200px;
+}
+
+.colourRow input[type="text"] {
+  width: 8em;
+  font-family: ui-monospace, monospace;
+}
+
+.note,
+.help {
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.status {
+  min-height: 1.5em;
+  font-weight: 600;
+}
+
+button,
+.button {
+  font: inherit;
+  padding: 4px 12px;
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+}
+
+.visuallyHidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+}
+
+/* The file input is hidden, so its label shows the focus ring instead. */
+.visuallyHidden:focus-visible + .button,
+label.button:has(+ .visuallyHidden:focus-visible) {
+  outline: 3px solid var(--focus);
+  outline-offset: 2px;
+}
+
+:focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: 2px;
+}
+
+ul {
+  padding-left: 0;
+  list-style: none;
+}
+
+li {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  padding: 2px 0;
+}

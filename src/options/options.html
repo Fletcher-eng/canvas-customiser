@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Easel settings</title>
+  <link rel="stylesheet" href="options.css">
+</head>
+<body>
+  <main>
+    <h1>Easel settings</h1>
+    <p id="status" class="status" role="status" aria-live="polite"></p>
+
+    <section aria-labelledby="coloursHeading">
+      <h2 id="coloursHeading">Colours</h2>
+      <div class="row">
+        <input type="checkbox" id="useBrandSeed">
+        <label for="useBrandSeed">Start from my school colours</label>
+      </div>
+      <div id="colourRows"></div>
+    </section>
+
+    <section aria-labelledby="domainsHeading">
+      <h2 id="domainsHeading">School domains</h2>
+      <p class="help">Addresses ending in instructure.com work already. Add your school address here if it is different.</p>
+      <div class="row">
+        <label for="domainInput">School address</label>
+        <input type="text" id="domainInput" placeholder="canvas.myschool.edu" autocomplete="off" spellcheck="false">
+        <button type="button" id="addDomain">Add</button>
+      </div>
+      <ul id="domainList"></ul>
+    </section>
+
+    <section aria-labelledby="backupHeading">
+      <h2 id="backupHeading">Backup</h2>
+      <div class="row">
+        <button type="button" id="exportSettings">Export settings</button>
+        <label for="importFile" class="button">Import settings</label>
+        <input type="file" id="importFile" accept="application/json,.json" class="visuallyHidden">
+        <button type="button" id="resetAll">Reset everything</button>
+      </div>
+    </section>
+
+    <section aria-labelledby="safeHeading">
+      <h2 id="safeHeading">Safe mode</h2>
+      <div class="row">
+        <label for="safeMode">Safe mode</label>
+        <input type="checkbox" role="switch" id="safeMode">
+      </div>
+      <p class="help">Turns Easel off on every page until you switch it back. You can also add easel_safe=1 to a Canvas address.</p>
+    </section>
+  </main>
+  <script src="../core/ns.js"></script>
+  <script src="../core/colour.js"></script>
+  <script src="../config/selectors.js"></script>
+  <script src="../core/tokens.js"></script>
+  <script src="../config/schema.js"></script>
+  <script src="../core/themes.js"></script>
+  <script src="../core/storage.js"></script>
+  <script src="../core/safeMode.js"></script>
+  <script src="../background/domains.js"></script>
+  <script src="options.js"></script>
+</body>
+</html>
