@@ -3,11 +3,9 @@ const test = require("node:test");
 const assert = require("node:assert/strict");
 const { loadCO } = require("../helpers/load.js");
 
-const CO = loadCO(["core/ns.js", "config/selectors.js"]);
+const CO = loadCO(["core/ns.js", "core/colour.js", "config/selectors.js", "core/tokens.js"]);
 const S = CO.selectors;
-// Kept in sync with core/tokens.js until that file exists.
-const ROLES = ["bg", "surface", "surfaceRaised", "text", "textMuted", "border", "link", "accent",
-  "onAccent", "nav", "onNav", "header", "button", "onButton", "danger", "success"];
+const ROLES = CO.tokens.ROLES;
 const UNSAFE = /[{};<>\\]/;
 
 function referencedKeys() {
