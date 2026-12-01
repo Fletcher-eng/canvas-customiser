@@ -1,0 +1,78 @@
+/*
+ * ns.js: the shared CO namespace. Content scripts, the service worker and the
+ * extension pages all load classic scripts into one global, so CO is how the
+ * small files find each other without a bundler.
+ */
+(function () {
+  const CO = (globalThis.CO = globalThis.CO || {});
+
+  // Firefox exposes browser, Chromium exposes chrome. Reading both here keeps
+  // every other file free of browser checks.
+  CO.ext = globalThis.browser ?? globalThis.chrome;
+
+  CO.KEYS = Object.freeze({
+    settings: "settings",
+    backups: "backups",
+    themeCache: "themeCache",
+    safeMode: "safeMode",
+    health: "health",
+  });
+
+  // Timers are injectable so tests can drive time without waiting.
+  CO.debounce = function debounce(fn, ms, timers) {
+    const t = timers || globalThis;
+    let id = null;
+    let lastArgs = null;
+    function run() {
+      id = null;
+      const args = lastArgs;
+      lastArgs = null;
+      return fn(...args);
+    }
+    function debounced(...args) {
+      lastArgs = args;
+      if (id !== null) t.clearTimeout(id);
+      id = t.setTimeout(run, ms);
+    }
+    debounced.cancel = function () {
+      if (id !== null) t.clearTimeout(id);
+      id = null;
+      lastArgs = null;
+    };
+    debounced.flush = function () {
+      if (id === null) return undefined;
+      t.clearTimeout(id);
+      return run();
+    };
+    return debounced;
+  };
+
+  // After the extension reloads, every API call in an old tab throws
+  // "Extension context invalidated". Canvas must never see those as page
+  // errors, so risky entry points run through guard. One log per label keeps
+  // the console readable when a listener fires many times.
+  const logged = new Set();
+  function report(label, err) {
+    if (logged.has(label)) return;
+    logged.add(label);
+    try {
+      console.debug("[Easel] " + label + " stopped:", err && err.message ? err.message : err);
+    } catch (_) {
+      // console can be replaced by the page; nothing more to do.
+    }
+  }
+  CO.guard = function guard(fn, label) {
+    return function guarded(...args) {
+      try {
+        const result = fn.apply(this, args);
+        if (result && typeof result.then === "function") {
+          return result.then(undefined, (err) => { report(label, err); return undefined; });
+        }
+        return result;
+      } catch (err) {
+        report(label, err);
+        return undefined;
+      }
+    };
+  };
+})();

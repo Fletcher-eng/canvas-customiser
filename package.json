@@ -1,0 +1,13 @@
+{
+  "name": "canvas-organiser",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Easel: customise how Canvas LMS looks in your own browser.",
+  "license": "MIT",
+  "scripts": {
+    "test": "node --test \"tests/unit/*.test.js\"",
+    "test:int": "node --test --test-concurrency=1 \"tests/integration/*.test.js\"",
+    "build": "node tools/build.mjs",
+    "build:test": "node tools/build.mjs --test"
+  }
+}
