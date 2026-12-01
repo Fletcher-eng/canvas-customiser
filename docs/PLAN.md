@@ -204,7 +204,9 @@ The report holds the page type, which selectors exist, the brand colour values, 
 2. Are calendar feeds (above) the right way to do Google Classroom, or do you want real Google sign in?
 3. Which other services is "other stuff"? (Google Calendar, Outlook, Notion, Todoist, something else?)
 
-## 13. Probe results, dashboard page, 2026-12-01
+## 13. Probe results, dashboard page, 2026-12-01 (classic layout)
+
+The author has since switched to the new layout, so a second round on the new layout is needed (section 14).
 
 Selectors on the dashboard:
 * Found: `body`, `#application`, `#header.ic-app-header`, the logo container, `#content`, `#right-side`, and 12 course cards each with `.ic-DashboardCard__header_hero` and `.ic-DashboardCard__header-title`.
@@ -222,3 +224,12 @@ API on this Canvas:
 * With `include[]=total_scores`, each enrollment carries `computed_current_score`, `computed_final_score`, `computed_current_grade`, `computed_final_grade` and `computed_current_letter_grade`. So grades on cards need just one paginated call to `/courses`, with no per course calls.
 
 Still to check: a course page, the grades page, and a markup outline of the dashboard (to learn whether this is the classic or the new layout).
+
+## 14. Round 2: the new dashboard layout
+
+Needed from the author, on the new layout:
+1. Run `docs/phase0/probeAll.js` again (same steps as section 12). It shows which of the classic selectors still exist in the new layout.
+2. Run `docs/phase0/outline.js` the same way. It copies a text sketch of the page structure: tag names, ids, class names, `data-testid` and `role` only. No text, links, images or aria labels, and long digit runs are replaced with N. Tested in Chromium against a page full of fake private data with no leaks.
+3. Optional screenshots of the whole dashboard, with names and grades covered if the author wants. They show widget shapes and order, which the outline cannot.
+
+Why: the new layout is React based, so many class names will be generated and unstable. `data-testid`, `role` and heading structure are better hooks, and the widget overlay (section 12) does not need Canvas markup at all.
