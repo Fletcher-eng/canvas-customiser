@@ -23,20 +23,36 @@
   function createSheet(doc) {
     const canAdopt = "adoptedStyleSheets" in doc && typeof CSSStyleSheet === "function"
       && typeof CSSStyleSheet.prototype.replaceSync === "function";
-    if (canAdopt) {
-      const sheet = new CSSStyleSheet();
-      return {
-        set(css) {
-          sheet.replaceSync(css);
-          if (!doc.adoptedStyleSheets.includes(sheet)) doc.adoptedStyleSheets = [...doc.adoptedStyleSheets, sheet];
-        },
-        clear() {
-          if (doc.adoptedStyleSheets.includes(sheet)) {
-            doc.adoptedStyleSheets = doc.adoptedStyleSheets.filter((s) => s !== sheet);
+    const fallback = styleElementSheet(doc);
+    if (!canAdopt) return fallback;
+    const sheet = new CSSStyleSheet();
+    // Firefox content scripts can refuse to adopt a sheet made in their own
+    // sandbox. One failure switches to the style element for good, so the
+    // theme still shows instead of vanishing.
+    let adoptBroken = false;
+    return {
+      set(css) {
+        if (!adoptBroken) {
+          try {
+            sheet.replaceSync(css);
+            if (!doc.adoptedStyleSheets.includes(sheet)) doc.adoptedStyleSheets = [...doc.adoptedStyleSheets, sheet];
+            return;
+          } catch (_) {
+            adoptBroken = true;
           }
-        },
-      };
-    }
+        }
+        fallback.set(css);
+      },
+      clear() {
+        if (!adoptBroken && doc.adoptedStyleSheets.includes(sheet)) {
+          doc.adoptedStyleSheets = doc.adoptedStyleSheets.filter((s) => s !== sheet);
+        }
+        fallback.clear();
+      },
+    };
+  }
+
+  function styleElementSheet(doc) {
     let el = null;
     return {
       set(css) {

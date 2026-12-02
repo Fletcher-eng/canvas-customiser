@@ -140,3 +140,32 @@ test("readMirror accepts a large css with the most addresses", () => {
   assert.ok(got, "mirror read back");
   assert.equal(got.domains.length, 20);
 });
+
+// Firefox content scripts may refuse to adopt a sheet made in their own
+// sandbox. The theme must then fall back to a style element, not vanish.
+test("createSheet falls back to a style element when adopting throws", () => {
+  class FakeSheet {
+    replaceSync(css) { this.css = css; }
+  }
+  const FxCO = loadCO(FILES, { CSSStyleSheet: FakeSheet });
+  const appended = [];
+  const doc = {
+    get adoptedStyleSheets() { return []; },
+    set adoptedStyleSheets(_) { throw new TypeError("Accessing from Xray wrapper is not supported"); },
+    createElement() {
+      return { attrs: {}, textContent: "", isConnected: false,
+        setAttribute(k, v) { this.attrs[k] = v; }, remove() { this.isConnected = false; } };
+    },
+    documentElement: { appendChild(el) { el.isConnected = true; appended.push(el); } },
+  };
+  const sheet = FxCO.injector.createSheet(doc);
+  sheet.set("body{color:red}");
+  assert.equal(appended.length, 1);
+  assert.equal(appended[0].textContent, "body{color:red}");
+  assert.ok("data-co" in appended[0].attrs);
+  sheet.set("body{color:blue}");
+  assert.equal(appended.length, 1);
+  assert.equal(appended[0].textContent, "body{color:blue}");
+  sheet.clear();
+  assert.equal(appended[0].isConnected, false);
+});

@@ -86,7 +86,14 @@
       const manifest = ext.runtime.getManifest();
       const list = [];
       for (const host of plan.register) list.push(...scriptsFor(host, manifest));
-      await ext.scripting.registerContentScripts(list);
+      try {
+        await ext.scripting.registerContentScripts(list);
+      } catch (err) {
+        // Firefox may not know persistAcrossSessions. Every start syncs
+        // again, so the scripts come back without it; other errors still fail.
+        if (!/persistAcrossSessions/.test(String(err && err.message))) throw err;
+        await ext.scripting.registerContentScripts(list.map(({ persistAcrossSessions, ...rest }) => rest));
+      }
     }
     if (plan.drop.length) {
       const next = { ...settings, domains: settings.domains.filter((h) => !plan.drop.includes(h)) };
