@@ -20,8 +20,11 @@
       "config/schema.js",
       "core/storage.js",
       "core/safeMode.js",
+      "core/netlog.js",
+      "core/ics.js",
       "background/domains.js",
       "background/lazy.js",
+      "background/feeds.js",
       "background/serviceWorker.js"
     ]
   },

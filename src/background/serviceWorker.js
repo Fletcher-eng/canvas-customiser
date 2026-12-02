@@ -3,7 +3,7 @@
  * and loads DEPS with importScripts; Firefox lists the same files in
  * background.scripts, so the build checks that both lists agree.
  */
-const DEPS = ["core/ns.js", "core/colour.js", "core/tokens.js", "core/gradient.js", "config/schema.js", "core/storage.js", "core/safeMode.js", "background/domains.js", "background/lazy.js"];
+const DEPS = ["core/ns.js", "core/colour.js", "core/tokens.js", "core/gradient.js", "config/schema.js", "core/storage.js", "core/safeMode.js", "core/netlog.js", "core/ics.js", "background/domains.js", "background/lazy.js", "background/feeds.js"];
 // importScripts resolves paths against this file, which lives in background/,
 // so each path is made absolute from the extension root.
 if (typeof importScripts === "function") importScripts(...DEPS.map((p) => "/" + p));
@@ -103,6 +103,21 @@ if (typeof importScripts === "function") importScripts(...DEPS.map((p) => "/" + 
       lazyLoad(message, sender).then(
         () => sendResponse({ ok: true }),
         (err) => sendResponse({ ok: false, error: String(err && err.message) }),
+      );
+      return true;
+    }
+    // Feed replies carry counts, names and hosts only, never a link.
+    if (message.type === "feeds:refresh") {
+      CO.feeds.refresh(ext, message.id, { force: message.force === true }).then(
+        (r) => sendResponse(r.ok ? { ok: true, count: r.count, truncated: r.truncated, cached: r.cached } : { ok: false, code: r.code, reason: r.reason }),
+        () => sendResponse({ ok: false, code: "broken", reason: CO.feeds.REASONS.broken }),
+      );
+      return true;
+    }
+    if (message.type === "feeds:list") {
+      CO.feeds.list(ext).then(
+        (feeds) => sendResponse({ ok: true, feeds }),
+        () => sendResponse({ ok: false, feeds: [] }),
       );
       return true;
     }

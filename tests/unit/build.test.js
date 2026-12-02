@@ -67,7 +67,7 @@ test("test build adds the local test hosts", () => {
   assert.equal(b.code, 0, b.stderr + b.stdout);
   const m = JSON.parse(fs.readFileSync(path.join(b.out, "manifest.json"), "utf8"));
   for (const cs of m.content_scripts) assert.ok(cs.matches.includes("http://127.0.0.1/*"));
-  assert.deepEqual(m.host_permissions, ["https://*.instructure.com/*", "https://canvas.myschool.test/*", "http://127.0.0.1/*"]);
+  assert.deepEqual(m.host_permissions, ["https://*.instructure.com/*", "https://canvas.myschool.test/*", "https://feeds.myschool.test/*", "http://127.0.0.1/*"]);
   assert.match(m.name, /\(TEST BUILD\)$/);
   for (const f of manifestFiles(m)) assert.ok(fs.existsSync(path.join(b.out, f)), f);
 });
@@ -87,6 +87,8 @@ const FETCH_ALLOWED = path.join(ROOT, "src", "api", "canvasApi.js");
 // The Google font download, checked on its own below once it exists.
 const FONT_FETCH = path.join(ROOT, "src", "options", "fontsFetch.js");
 const STOCK_READER = path.join(ROOT, "src", "options", "themesPanel.js");
+// Calendar feeds, fetched only in the service worker, checked on its own below.
+const FEED_FETCH = path.join(ROOT, "src", "background", "feeds.js");
 
 test("no network APIs in src outside the Canvas data client", () => {
   for (const f of walk(path.join(ROOT, "src"))) {
@@ -95,7 +97,7 @@ test("no network APIs in src outside the Canvas data client", () => {
     for (const bad of ["XMLHttpRequest", "WebSocket", "sendBeacon", "EventSource", "importScripts(\"http"]) {
       assert.ok(!text.includes(bad), f + " " + bad);
     }
-    if (f === FETCH_ALLOWED || f === FONT_FETCH) continue;
+    if (f === FETCH_ALLOWED || f === FONT_FETCH || f === FEED_FETCH) continue;
     if (f === STOCK_READER) {
       // Only the packaged stock theme file, read from inside the extension.
       const calls = text.match(/fetch\([^)]*\)/g) || [];
@@ -112,6 +114,13 @@ test("no network APIs in src outside the Canvas data client", () => {
   assert.ok(fonts.includes('credentials: "omit"'));
   assert.ok(/if \(Array\.isArray\(CO\.testHosts\)\)/.test(fonts));
   assert.equal((fonts.match(/fetch\(/g) || []).length, 1);
+  // The feed download names no host of its own, sends no cookies, follows
+  // no redirect by itself, and has exactly one fetch.
+  const feeds = fs.readFileSync(FEED_FETCH, "utf8");
+  assert.deepEqual(feeds.match(/https?:\/\/[a-z0-9.-]+/gi) || [], []);
+  assert.ok(feeds.includes('credentials: "omit"'));
+  assert.ok(feeds.includes('redirect: "manual"'));
+  assert.equal((feeds.match(/globalThis\.fetch\(/g) || []).length, 1);
   const api = fs.readFileSync(FETCH_ALLOWED, "utf8");
   assert.ok(!/method:\s*"(POST|PUT|DELETE|PATCH)"/.test(api));
 });

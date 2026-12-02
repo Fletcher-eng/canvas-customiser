@@ -12,6 +12,8 @@ const CORE_LIMIT = 150 * 1024;
 const LAZY_LIMIT = 300 * 1024;
 const TEST_MATCH = "http://127.0.0.1/*";
 const TEST_HOST_PERMISSION = "https://canvas.myschool.test/*";
+// The mock calendar feed host, so the test build never needs a prompt.
+const TEST_FEED_PERMISSION = "https://feeds.myschool.test/*";
 
 const args = process.argv.slice(2);
 const isTest = args.includes("--test");
@@ -40,7 +42,7 @@ const manifest = JSON.parse(readFileSync(manifestPath, "utf8"));
 
 if (isTest) {
   manifest.name += " (TEST BUILD)";
-  manifest.host_permissions = [...(manifest.host_permissions || []), TEST_HOST_PERMISSION, TEST_MATCH];
+  manifest.host_permissions = [...(manifest.host_permissions || []), TEST_HOST_PERMISSION, TEST_FEED_PERMISSION, TEST_MATCH];
   for (const cs of manifest.content_scripts) {
     cs.matches.push(TEST_MATCH);
     // Mirror the quiz exclusion for plain http so the test build behaves like the real one.

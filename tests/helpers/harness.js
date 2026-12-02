@@ -32,7 +32,7 @@ async function launch() {
       "--headless=new",
       "--disable-extensions-except=" + DIST,
       "--load-extension=" + DIST,
-      "--host-resolver-rules=MAP canvas.myschool.test 127.0.0.1",
+      "--host-resolver-rules=MAP canvas.myschool.test 127.0.0.1, MAP feeds.myschool.test 127.0.0.1",
       // The container sets a proxy for outside traffic; the test hosts are all local.
       "--no-proxy-server",
     ],

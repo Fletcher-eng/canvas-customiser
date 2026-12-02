@@ -89,5 +89,5 @@ test("service worker DEPS list is the expected JSON array", () => {
   const m = /const DEPS = (\[[^\]]*\]);/.exec(text);
   assert.ok(m);
   assert.deepEqual(JSON.parse(m[1]), ["core/ns.js", "core/colour.js", "core/tokens.js", "core/gradient.js", "config/schema.js",
-    "core/storage.js", "core/safeMode.js", "background/domains.js", "background/lazy.js"]);
+    "core/storage.js", "core/safeMode.js", "core/netlog.js", "core/ics.js", "background/domains.js", "background/lazy.js", "background/feeds.js"]);
 });
