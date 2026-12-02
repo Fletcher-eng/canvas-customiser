@@ -126,13 +126,14 @@
 
   // Only a path on this Canvas, never a full link to somewhere else, so a
   // strange planner item can never send the student off site.
+  // Back slashes and control characters are refused outright, because a
+  // browser reads "/\\host" as "//host", a link to another site.
   function safePath(url, origin) {
-    if (typeof url !== "string" || url === "") return null;
-    if (url.startsWith("/") && !url.startsWith("//")) return url;
-    if (typeof origin !== "string" || origin === "") return null;
+    if (typeof url !== "string" || url === "" || /[\\\u0000-\u001f\u007f]/.test(url)) return null;
+    const here = typeof origin === "string" && origin !== "" ? origin : "https://canvas.invalid";
     try {
-      const u = new URL(url);
-      if ((u.protocol === "https:" || u.protocol === "http:") && u.origin === origin) return u.pathname + u.search + u.hash;
+      const u = new URL(url, here);
+      if ((u.protocol === "https:" || u.protocol === "http:") && u.origin === here) return u.pathname + u.search + u.hash;
     } catch (_) {
       return null;
     }

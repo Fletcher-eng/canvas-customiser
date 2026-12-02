@@ -136,6 +136,10 @@ test("normalisePlannerItem is defensive", () => {
   assert.equal(evil.kind, "page");
   assert.equal(evil.key, 'page:<img src=x onerror="window.__pwned=1">');
   assert.equal(U.normalisePlannerItem({ title: "x", html_url: "//evil.test/a" }).path, null);
+  // Browsers read a back slash after the first slash as a second slash.
+  assert.equal(U.normalisePlannerItem({ title: "x", html_url: "/\\evil.test/a" }).path, null);
+  assert.equal(U.normalisePlannerItem({ title: "x", html_url: "/\tevil" }, "https://s.instructure.com").path, null);
+  assert.equal(U.normalisePlannerItem({ title: "x", html_url: "/courses/1?a=b#c" }).path, "/courses/1?a=b#c");
   assert.equal(U.normalisePlannerItem({ title: "x", plannable_type: "something" }).kind, "other");
 });
 
