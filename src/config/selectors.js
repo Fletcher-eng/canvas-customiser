@@ -61,6 +61,7 @@
 
     elements: {
       // Shell (all pages)
+      root:          { css: "html",                           status: "verified", checked: "2026-12-01", source: "every web page has one" },
       page:          { css: "body",                           status: "verified", checked: "2026-12-01", source: "probe" },
       app:           { css: "#application",                   status: "verified", checked: "2026-12-01", source: "probe" },
       globalNav:     { css: "#header.ic-app-header",           status: "verified", checked: "2026-12-01", source: "probe" },
@@ -161,6 +162,18 @@
       shell:         { pages: ["*"],         layout: "any",     needs: ["app", "globalNav", "content"] },
       gradesPage:    { pages: ["grades"],    layout: "any",     needs: ["gradesTable"] },
       dashboardTabs: { pages: ["dashboard"], layout: "learner", needs: ["dashTabs"] },
+    },
+
+    // Stage 3B look: which elements a gradient, a font and a background image
+    // reach. Keys point into elements above, so a Canvas change is a data edit.
+    look: {
+      gradientTargets: ["globalNav", "mobileHeader"],
+      fontTargets: ["content", "courseNav", "rightSide", "globalNav", "textInputs", "textAreas", "selectBoxes"],
+      zoomTarget: "contentWrapper",
+      // Made see through while a background image is drawn behind the page.
+      clearTargets: ["page", "app", "wrapper", "mainColumns"],
+      // Kept mostly solid over the image so text stays readable.
+      veilTargets: ["contentWrapper", "content"],
     },
 
     // The mapping layer. Each rule paints one colour role onto element keys above.

@@ -27,7 +27,7 @@
 
     ".box{position:absolute;pointer-events:auto;display:flex;flex-direction:column;background:" + SURFACE + ";color:" + TEXT + ";border:1px solid " + BORDER + ";border-radius:8px;box-shadow:0 2px 8px rgba(0,0,0,.15);font:14px/1.4 system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;overflow:visible}",
     ".editing .box{outline:2px dashed " + ACCENT + ";outline-offset:2px}",
-    ".bar{display:flex;align-items:center;gap:4px;padding:4px 8px;border-bottom:1px solid " + BORDER + ";background:" + RAISED + ";border-radius:8px 8px 0 0;min-height:28px}",
+    ".bar{display:flex;align-items:center;gap:4px;padding:4px 8px;border-bottom:1px solid " + BORDER + ";background:var(--co-gradient, " + RAISED + ");color:var(--co-gradient-text, inherit);border-radius:8px 8px 0 0;min-height:28px}",
     ".title{flex:1;font-weight:600;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}",
     ".body{flex:1;overflow:auto;padding:8px;min-height:0}",
     ".tool,.resize{display:none}",

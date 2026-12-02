@@ -1,6 +1,9 @@
 "use strict";
 const test = require("node:test");
 const assert = require("node:assert/strict");
+const fs = require("node:fs");
+const path = require("node:path");
+const vm = require("node:vm");
 const { loadCO, plain } = require("../helpers/load.js");
 
 const CO = loadCO(["core/ns.js", "core/colour.js", "config/selectors.js", "core/tokens.js", "core/darkPresets.js",
@@ -207,4 +210,72 @@ test("lightPalette fills empty light roles with the plain defaults", () => {
   assert.equal(p.bg, "#112233");
   assert.equal(p.text, CO.tokens.DEFAULTS.text);
   assert.deepEqual(plain(CO.themes.contrastReport(CO.themes.lightPalette(settingsWith()))), []);
+});
+
+// Stage 3B: gradient, font and background css.
+function withLook(look, colours = {}, appearance = {}) {
+  const s = settingsWith(colours, {}, appearance);
+  for (const [k, v] of Object.entries(look)) s.look[k] = { ...s.look[k], ...v };
+  return s;
+}
+const GRAD = { enabled: true, target: "nav", angle: 90, speed: 0, stops: [{ colour: "#112233", pos: 0 }, { colour: "#445566", pos: 100 }] };
+const NAV = S.elements.globalNav.css;
+
+test("a gradient adds its variable and the nav rule", () => {
+  const css = CO.themes.cssFor(withLook({ gradient: GRAD }), S, { dark: false });
+  assert.ok(css.includes("--co-gradient:linear-gradient(90deg, #112233 0%, #445566 100%)"));
+  const rule = css.split("\n").find((l) => l.includes("background-image:var(--co-gradient) !important"));
+  assert.ok(rule && rule.startsWith(NAV), rule);
+  assert.ok(!css.includes("@keyframes"));
+  assert.ok(css.includes("#coWidgetsHost{--co-gradient:initial;"), "nav only keeps widgets plain");
+  const both = CO.themes.cssFor(withLook({ gradient: { ...GRAD, target: "navAndWidgets" } }), S, { dark: true });
+  assert.ok(both.includes("--co-gradient:linear-gradient("));
+  assert.ok(!both.includes("#coWidgetsHost{--co-gradient:initial;"));
+});
+
+test("a moving gradient animates only when motion is allowed", () => {
+  const css = CO.themes.cssFor(withLook({ gradient: { ...GRAD, speed: 2 } }), S, { dark: false });
+  const at = css.indexOf("@media (prefers-reduced-motion: no-preference){");
+  assert.ok(at >= 0);
+  const outside = css.slice(0, at);
+  const inside = css.slice(at);
+  assert.ok(inside.includes("@keyframes coGradient"));
+  assert.ok(inside.includes("animation:coGradient 30s"));
+  assert.ok(inside.includes("background-size:300% 300%"));
+  assert.ok(!/animation|keyframes|background-size/.test(outside));
+});
+
+test("font, weight, line height and size give their rules", () => {
+  const css = CO.themes.cssFor(withLook({ font: { family: "Open Sans", source: "google", size: 110, weight: 600, lineHeight: 1.6 } }), S, { dark: false });
+  assert.ok(css.includes('font-family:"Open Sans",sans-serif'));
+  assert.ok(css.includes("font-weight:600"));
+  assert.ok(css.includes("line-height:1.6"));
+  assert.ok(css.includes(S.elements.contentWrapper.css + "{zoom:1.1}"));
+  const rule = css.split("\n").find((l) => l.includes("font-family:"));
+  for (const key of ["content", "courseNav", "rightSide", "globalNav", "textInputs"]) assert.ok(rule.includes(S.elements[key].css), key);
+});
+
+test("a hostile font family never reaches the css", () => {
+  const s = withLook({ font: { family: 'x";}body{display:none' } });
+  const css = CO.themes.cssFor(s, S, { dark: false });
+  assert.ok(!css.includes("font-family"));
+  assert.ok(!css.includes("display:none"));
+});
+
+test("a background makes the page see through only while the look module runs", () => {
+  const css = CO.themes.cssFor(withLook({ background: { enabled: true } }), S, { dark: false });
+  assert.ok(css.includes('html[data-co-look="1"]{background:transparent !important}'));
+  assert.ok(css.includes('html[data-co-look="1"] body'));
+  assert.ok(css.includes("color-mix(in srgb, var(--co-surface) 88%, transparent)"));
+});
+
+test("default look gives css identical to Stage 3A", () => {
+  const OLD = loadCO(["core/ns.js", "core/colour.js", "config/selectors.js", "core/tokens.js", "core/darkPresets.js", "core/schedule.js"]);
+  const file = path.join(__dirname, "..", "fixtures", "stage3aThemes.js");
+  vm.runInNewContext(fs.readFileSync(file, "utf8"), { CO: OLD }, { filename: file });
+  for (const dark of [false, true]) {
+    for (const s of [settingsWith(), settingsWith({ bg: "#112233", onNav: "#ffcc00" }), settingsWith({}, { accent: "#ff0000" }, { remap: false })]) {
+      assert.equal(CO.themes.cssFor(s, S, { dark }), OLD.themes.cssFor(s, OLD.selectors, { dark }), "dark " + dark);
+    }
+  }
 });

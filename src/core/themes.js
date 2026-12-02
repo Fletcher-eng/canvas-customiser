@@ -83,15 +83,71 @@
   ];
   const TOOL_RULE = 'iframe[data-co-tool="1"]{filter:invert(1) hue-rotate(180deg) !important}';
 
+  function cssList(keys, selectors) {
+    return targetsFor({ targets: keys || [] }, selectors).join(",");
+  }
+
+  // The widget layer lives in its own shadow root; resetting the variable on
+  // its host makes the title bars fall back to their plain colour.
+  const WIDGET_HOST = "#coWidgetsHost";
+  const LOOK_ON = 'html[data-co-look="1"]';
+
+  function num(n) {
+    return String(Math.round(n * 100) / 100);
+  }
+
+  // Only switched on parts add anything, so a default look leaves the
+  // stylesheet exactly as it was before Stage 3B.
+  function lookCss(settings, selectors) {
+    const look = settings.look;
+    const map = selectors.look;
+    if (!look || !map) return [];
+    const lines = [];
+    const gradient = CO.gradient ? CO.gradient.css(look.gradient) : "";
+    const nav = cssList(map.gradientTargets, selectors);
+    if (gradient && nav) {
+      const g = CO.gradient.validate(look.gradient).value;
+      lines.push(":root{--co-gradient:" + gradient + ";--co-gradient-text:var(--co-on-nav)}");
+      lines.push(nav + "{background-image:var(--co-gradient) !important}");
+      if (g.target !== "navAndWidgets") lines.push(WIDGET_HOST + "{--co-gradient:initial;--co-gradient-text:initial}");
+      if (g.speed > 0) {
+        lines.push("@media (prefers-reduced-motion: no-preference){" + nav + "{background-size:300% 300% !important;animation:coGradient "
+          + num(60 / g.speed) + "s ease infinite !important}@keyframes coGradient{0%{background-position:0% 50%}50%{background-position:100% 50%}100%{background-position:0% 50%}}}");
+      }
+    }
+    const font = look.font || {};
+    const fontTargets = cssList(map.fontTargets, selectors);
+    const props = [];
+    if (font.family && CO.schema && CO.schema.validFamily(font.family)) props.push('font-family:"' + font.family + '",sans-serif !important');
+    if (typeof font.weight === "number" && font.weight >= 300 && font.weight <= 800) props.push("font-weight:" + num(font.weight) + " !important");
+    if (typeof font.lineHeight === "number" && font.lineHeight >= 1.2 && font.lineHeight <= 2) props.push("line-height:" + num(font.lineHeight) + " !important");
+    if (props.length && fontTargets) lines.push(fontTargets + "{" + props.join(";") + "}");
+    const zoom = cssList([map.zoomTarget], selectors);
+    if (zoom && typeof font.size === "number" && font.size !== 100 && font.size >= 80 && font.size <= 140) {
+      lines.push(zoom + "{zoom:" + num(font.size / 100) + "}");
+    }
+    const bg = look.background || {};
+    if (bg.enabled === true) {
+      const clear = targetsFor({ targets: map.clearTargets }, selectors).map((t) => LOOK_ON + " " + t);
+      lines.push(LOOK_ON + "{background:transparent !important}");
+      if (clear.length) lines.push(clear.join(",") + "{background-color:transparent !important;background-image:none !important}");
+      const veil = targetsFor({ targets: map.veilTargets }, selectors).map((t) => LOOK_ON + " " + t);
+      if (veil.length) lines.push(veil.join(",") + "{background-color:color-mix(in srgb, var(--co-surface) 88%, transparent) !important}");
+    }
+    return lines;
+  }
+
   function cssFor(settings, selectors, ctx) {
     if (!settings || settings.enabled === false) return "";
-    if (!(ctx && ctx.dark)) return buildCss(settings.theme, selectors);
+    const extra = lookCss(settings, selectors);
+    if (!(ctx && ctx.dark)) return [buildCss(settings.theme, selectors), ...extra].join("\n");
     const appearance = settings.appearance || {};
     // Brand seeding is off in dark mode: school colours are picked for white.
     const theme = { useBrandSeed: false, colours: effectiveColours(settings, true) };
     const lines = [buildCss(theme, selectors), "html{color-scheme:dark}"];
     if (appearance.remap !== false) lines.push(...REMAP_RULES);
     if (appearance.darkenTools !== false) lines.push(TOOL_RULE);
+    lines.push(...extra);
     return lines.join("\n");
   }
 
@@ -122,5 +178,5 @@
     return out;
   }
 
-  CO.themes = { BUILD_VERSION, CONTRAST_RULES, paintedRoles, buildCss, cssFor, effectiveColours, contrastReport, lightPalette };
+  CO.themes = { BUILD_VERSION, CONTRAST_RULES, paintedRoles, buildCss, cssFor, lookCss, effectiveColours, contrastReport, lightPalette };
 })();
