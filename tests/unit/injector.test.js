@@ -64,3 +64,71 @@ test("base.css only has class rules starting with co", () => {
   assert.ok(selectors.length > 0);
   for (const s of selectors) assert.match(s, /^\.co[A-Z]/, s);
 });
+
+function memoryStorage(initial = {}) {
+  const data = { ...initial };
+  return {
+    getItem: (k) => (Object.prototype.hasOwnProperty.call(data, k) ? data[k] : null),
+    setItem: (k, v) => { data[k] = String(v); },
+    removeItem: (k) => { delete data[k]; },
+    data,
+  };
+}
+
+function goodMirror(over = {}) {
+  return { v: CO.themes.BUILD_VERSION, css: ":root{--co-bg:#112233;}", safe: false, domains: [], ...over };
+}
+
+test("readMirror refuses missing, malformed, wrong version and oversized mirrors", () => {
+  const read = (value) => plain(CO.injector.readMirror(memoryStorage(value === undefined ? {} : { easelBoot: value }),
+    "school.instructure.com", undefined));
+  assert.equal(read(undefined), null);
+  assert.equal(read("{not json"), null);
+  assert.equal(read("null"), null);
+  assert.equal(read("[]"), null);
+  assert.equal(read(JSON.stringify(goodMirror({ v: CO.themes.BUILD_VERSION + 1 }))), null);
+  assert.equal(read(JSON.stringify(goodMirror({ css: 5 }))), null);
+  assert.equal(read(JSON.stringify(goodMirror({ safe: "no" }))), null);
+  assert.equal(read(JSON.stringify(goodMirror({ domains: "a.b" }))), null);
+  assert.equal(read(JSON.stringify(goodMirror({ css: "x".repeat(300001) }))), null);
+  assert.deepEqual(read(JSON.stringify(goodMirror())), goodMirror());
+});
+
+test("readMirror survives a storage that throws", () => {
+  const storage = { getItem() { throw new Error("denied"); } };
+  assert.equal(CO.injector.readMirror(storage, "a.instructure.com"), null);
+  assert.equal(CO.injector.readMirror(null, "a.instructure.com"), null);
+});
+
+test("mirrorDecision applies only for an allowed host, a normal route and no safe mode", () => {
+  const d = (mirror, hostname = "school.instructure.com", pathname = "/") =>
+    plain(CO.injector.mirrorDecision(mirror, hostname, pathname)).apply;
+  assert.equal(d(goodMirror()), true);
+  assert.equal(d(goodMirror({ safe: true })), false);
+  assert.equal(d(goodMirror(), "school.instructure.com", "/courses/1/quizzes/2/take"), false);
+  assert.equal(d(goodMirror(), "canvas.myschool.edu"), false);
+  assert.equal(d(goodMirror({ domains: ["canvas.myschool.edu"] }), "canvas.myschool.edu"), true);
+  assert.equal(d(null), false);
+});
+
+test("start paints the mirror before the async storage read finishes", async () => {
+  const storage = memoryStorage({ easelBoot: JSON.stringify(goodMirror({ css: "body{color:red}" })) });
+  const sets = [];
+  let release;
+  const gate = new Promise((r) => { release = r; });
+  const ext = { storage: { local: { get: () => gate.then(() => ({})), set: async () => {} }, onChanged: { addListener() {} } } };
+  const doc = {
+    readyState: "complete",
+    documentElement: { dataset: {} },
+    adoptedStyleSheets: [],
+    addEventListener() {},
+    querySelector: () => null,
+  };
+  const started = CO.injector.start({
+    ext, doc, loc: { hostname: "school.instructure.com", pathname: "/", search: "" }, storage,
+    createSheet: () => ({ set: (css) => sets.push(css), clear() {} }),
+  });
+  assert.deepEqual(sets, ["body{color:red}"]);
+  release();
+  await started;
+});

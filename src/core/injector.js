@@ -53,13 +53,75 @@
     };
   }
 
+  // The page storage mirror. chrome.storage is async and often answers after
+  // the first frame, while page localStorage answers at once, so a copy of
+  // the last css there lets the theme go on before Canvas can paint white.
+  // It holds colours and addresses only, because the page can read it.
+  const MIRROR_KEY = "easelBoot";
+  const MIRROR_MAX = 300000;
+
+  function readMirror(storage) {
+    let text = null;
+    try {
+      text = storage ? storage.getItem(MIRROR_KEY) : null;
+    } catch (_) {
+      return null;
+    }
+    if (typeof text !== "string" || text.length > MIRROR_MAX + 1000) return null;
+    let m;
+    try {
+      m = JSON.parse(text);
+    } catch (_) {
+      return null;
+    }
+    if (!m || typeof m !== "object" || Array.isArray(m)) return null;
+    if (m.v !== CO.themes.BUILD_VERSION || typeof m.css !== "string" || m.css.length > MIRROR_MAX) return null;
+    if (typeof m.safe !== "boolean" || !Array.isArray(m.domains) || !m.domains.every((d) => typeof d === "string")) return null;
+    return { v: m.v, css: m.css, safe: m.safe, domains: m.domains.slice() };
+  }
+
+  function mirrorDecision(mirror, hostname, pathname) {
+    if (!mirror) return { apply: false, reason: "none" };
+    if (CO.route.detect(pathname, CO.selectors.routes).neverTouch) return { apply: false, reason: "neverTouch" };
+    if (mirror.safe) return { apply: false, reason: "safe" };
+    if (!hostAllowed(hostname, mirror.domains)) return { apply: false, reason: "host" };
+    return { apply: true };
+  }
+
+  function writeMirror(storage, mirror) {
+    try {
+      if (!storage) return;
+      if (mirror === null) storage.removeItem(MIRROR_KEY);
+      else if (mirror.css.length <= MIRROR_MAX) storage.setItem(MIRROR_KEY, JSON.stringify(mirror));
+      else storage.removeItem(MIRROR_KEY);
+    } catch (_) {
+      // A full or blocked page storage only costs the fast first paint.
+    }
+  }
+
+  function pageStorage() {
+    try {
+      return globalThis.localStorage || null;
+    } catch (_) {
+      return null;
+    }
+  }
+
+  function markApplied() {
+    try {
+      performance.mark("co:applied");
+    } catch (_) {
+      // performance can be missing in odd frames; painting already happened.
+    }
+  }
+
   function loadSettings(raw) {
     const m = CO.schema.migrate(raw);
     if (m.invalid || m.tooNew) return CO.schema.defaults();
     return CO.schema.validate(m.value).value;
   }
 
-  async function start({ ext, doc, loc }) {
+  async function start({ ext, doc, loc, storage, createSheet: makeSheet }) {
     // Step 1 is synchronous on purpose: quiz pages must not even see a storage read.
     const route = CO.route.detect(loc.pathname, CO.selectors.routes);
     if (route.neverTouch) return;
@@ -67,16 +129,37 @@
     const area = ext.storage.local;
     const K = CO.KEYS;
     const param = CO.safeMode.parseParam(loc.search);
+    const store = storage === undefined ? pageStorage() : storage;
+    const sheet = (makeSheet || createSheet)(doc);
+    const root = doc.documentElement;
+    let applied = null;
+    let lastMirror = null;
+
+    // Nothing may be awaited before this, or the first frame can win.
+    if (param !== true) {
+      const mirror = readMirror(store);
+      if (mirrorDecision(mirror, loc.hostname, loc.pathname).apply && mirror.css) {
+        sheet.set(mirror.css);
+        applied = mirror.css;
+        lastMirror = JSON.stringify(mirror);
+        markApplied();
+      }
+    }
+
     if (param !== null) await CO.safeMode.set(area, param);
 
     const got = (await area.get([K.themeCache, K.safeMode, K.settings])) || {};
-    const sheet = createSheet(doc);
-    const root = doc.documentElement;
     let safe = param !== null ? param : got[K.safeMode] === true;
     let rawSettings = got[K.settings];
     let cached = got[K.themeCache];
-    let applied = null;
     let notCanvas = false;
+
+    function saveMirror(mirror) {
+      const text = mirror === null ? null : JSON.stringify(mirror);
+      if (text === lastMirror) return;
+      lastMirror = text;
+      writeMirror(store, mirror);
+    }
 
     function setState(state) {
       if (root && root.dataset) root.dataset.coState = state;
@@ -104,31 +187,33 @@
       if (cached && cached.v === CO.themes.BUILD_VERSION && typeof cached.css === "string"
         && hostAllowed(loc.hostname, domains)) {
         paint(cached.css);
-        try {
-          performance.mark("co:applied");
-        } catch (_) {
-          // performance can be missing in odd frames; painting already happened.
-        }
+        markApplied();
       }
     }
 
     function refresh() {
       if (notCanvas) return;
+      const settings = loadSettings(rawSettings);
+      const mirror = { v: CO.themes.BUILD_VERSION, css: "", safe, domains: settings.domains.slice() };
       if (safe) {
         clear();
         setState("safe");
+        saveMirror(mirror);
         return;
       }
-      const settings = loadSettings(rawSettings);
       const decision = decide({ hostname: loc.hostname, pathname: loc.pathname, settings, safe });
       if (!decision.apply) {
         clear();
         setState(decision.reason);
+        // A host we may not paint must not keep a copy that paints it.
+        saveMirror(decision.reason === "host" ? null : mirror);
         return;
       }
       const css = CO.themes.cssFor(settings, CO.selectors);
       paint(css);
       setState("on");
+      mirror.css = css;
+      saveMirror(mirror);
       if (!cached || cached.v !== CO.themes.BUILD_VERSION || cached.css !== css) {
         cached = { v: CO.themes.BUILD_VERSION, css };
         Promise.resolve(area.set({ [K.themeCache]: cached })).catch(() => {});
@@ -159,11 +244,18 @@
         safe = changes[K.safeMode].newValue === true;
         relevant = true;
       }
+      // Reset everything removes the theme cache; the mirror goes with it.
+      if (changes[K.themeCache] && changes[K.themeCache].newValue === undefined) {
+        cached = undefined;
+        lastMirror = null;
+        writeMirror(store, null);
+        relevant = true;
+      }
       if (relevant) refresh();
     }, "liveUpdate"));
   }
 
-  CO.injector = { decide, createSheet, start };
+  CO.injector = { decide, createSheet, start, readMirror, mirrorDecision, MIRROR_KEY };
 
   if (CO.ext && CO.ext.storage && typeof document !== "undefined" && typeof location !== "undefined") {
     CO.guard(start, "injector")({ ext: CO.ext, doc: document, loc: location });

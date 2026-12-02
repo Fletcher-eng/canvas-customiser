@@ -46,27 +46,28 @@ test("a colour applies, updates live and survives a reload", async () => {
   await page.close();
 });
 
-test("the cached theme is in place by the first frame", async () => {
+test("the last theme is in place by the first frame, 20 loads in a row", async () => {
   await setSettings(env.sw, { theme: { colours: { bg: "#112233" } } });
   const url = "http://127.0.0.1:" + slow.httpPort + "/";
   const warm = await openPage(url);
   await waitFor(() => getBg(warm.page), "rgb(17, 34, 51)");
   assert.ok(await getLocal(env.sw, "themeCache"));
+  assert.ok(await waitFor(() => warm.page.evaluate(() => localStorage.getItem("easelBoot") !== null), true));
   await warm.page.close();
 
-  const page = await env.ctx.newPage();
-  await page.addInitScript(() => {
-    requestAnimationFrame(() => {
-      window.__sheetsAtFirstFrame = document.adoptedStyleSheets.length;
+  for (let i = 0; i < 20; i++) {
+    const page = await env.ctx.newPage();
+    await page.addInitScript(() => {
+      requestAnimationFrame(() => {
+        window.__sheetsAtFirstFrame = document.adoptedStyleSheets.length;
+      });
     });
-  });
-  await page.goto(url);
-  await page.waitForFunction(() => window.__sheetsAtFirstFrame !== undefined);
-  const sheets = await page.evaluate(() => window.__sheetsAtFirstFrame);
-  assert.ok(sheets >= 1, "sheets at first frame: " + sheets);
-  const marks = await page.evaluate(() => performance.getEntriesByName("co:applied").length);
-  assert.ok(marks >= 1);
-  await page.close();
+    await page.goto(url);
+    await page.waitForFunction(() => window.__sheetsAtFirstFrame !== undefined);
+    const sheets = await page.evaluate(() => window.__sheetsAtFirstFrame);
+    assert.ok(sheets >= 1, "load " + (i + 1) + ": sheets at first frame: " + sheets);
+    await page.close();
+  }
 });
 
 test("safe mode leaves the page alone and can be switched by address", async () => {

@@ -253,3 +253,9 @@ test("reset and resetAll never touch widget data", async () => {
   await st.resetAll();
   assert.deepEqual(area.data.widgetData, { abcd1234: { text: "keep" } });
 });
+
+test("resetAll drops the theme cache so open pages clear their mirror", async () => {
+  const area = fakeArea({ settings: CO.schema.defaults(), themeCache: { v: 1, css: "x" } });
+  await store(area).resetAll();
+  assert.equal("themeCache" in area.data, false);
+});

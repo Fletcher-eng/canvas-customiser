@@ -113,6 +113,8 @@
       await pushBackup(versionOf(raw), raw);
       const next = schema.defaults();
       await write({ [KEY]: next });
+      // Open Canvas tabs watch for this removal and drop their page mirror.
+      if (typeof area.remove === "function") await area.remove(CO.KEYS.themeCache);
       lastStatus = "ok";
       return next;
     }
