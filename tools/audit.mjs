@@ -122,6 +122,21 @@ function groupsFor(src) {
     for (const f of Array.isArray(files) ? files : []) if (!groups.has(f)) groups.set(f, "lazy " + name);
   }
   for (const f of (manifest.background && manifest.background.scripts) || []) if (!groups.has(f)) groups.set(f, "background");
+  // Shared helpers that only the popup or the settings page load count as
+  // pages, read from the script and style tags of those pages.
+  for (const page of [manifest.action && manifest.action.default_popup, manifest.options_ui && manifest.options_ui.page]) {
+    if (!page) continue;
+    let html = "";
+    try {
+      html = readFileSync(join(src, page), "utf8");
+    } catch (_) {
+      continue;
+    }
+    for (const m of html.matchAll(/\b(?:src|href)="([^"#?]+)"/g)) {
+      const rel = new URL(m[1], "https://x.invalid/" + page).pathname.slice(1);
+      if (!groups.has(rel)) groups.set(rel, "pages");
+    }
+  }
   return groups;
 }
 
