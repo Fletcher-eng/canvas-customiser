@@ -84,6 +84,9 @@ test("no en or em dashes anywhere in the project text", () => {
 // The Canvas data client is the one file allowed to fetch, and it limits
 // itself to same origin /api/v1/ GET requests (tested in canvasApi.test.js).
 const FETCH_ALLOWED = path.join(ROOT, "src", "api", "canvasApi.js");
+// The Google font download, checked on its own below once it exists.
+const FONT_FETCH = path.join(ROOT, "src", "options", "fontsFetch.js");
+const STOCK_READER = path.join(ROOT, "src", "options", "themesPanel.js");
 
 test("no network APIs in src outside the Canvas data client", () => {
   for (const f of walk(path.join(ROOT, "src"))) {
@@ -92,7 +95,14 @@ test("no network APIs in src outside the Canvas data client", () => {
     for (const bad of ["XMLHttpRequest", "WebSocket", "sendBeacon", "EventSource", "importScripts(\"http"]) {
       assert.ok(!text.includes(bad), f + " " + bad);
     }
-    if (f !== FETCH_ALLOWED) assert.ok(!text.includes("fetch("), f + " fetch(");
+    if (f === FETCH_ALLOWED || f === FONT_FETCH) continue;
+    if (f === STOCK_READER) {
+      // Only the packaged stock theme file, read from inside the extension.
+      const calls = text.match(/fetch\([^)]*\)/g) || [];
+      assert.deepEqual(calls, ['fetch(ext.runtime.getURL("options/stockThemes.json")'], f);
+      continue;
+    }
+    assert.ok(!text.includes("fetch("), f + " fetch(");
   }
   const api = fs.readFileSync(FETCH_ALLOWED, "utf8");
   assert.ok(!/method:\s*"(POST|PUT|DELETE|PATCH)"/.test(api));

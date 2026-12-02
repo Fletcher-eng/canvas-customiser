@@ -11,6 +11,34 @@
     <h1>Easel settings</h1>
     <p id="status" class="status" role="status" aria-live="polite"></p>
 
+    <section aria-labelledby="themesHeading">
+      <h2 id="themesHeading">Themes</h2>
+      <p id="themeStatus" class="status" role="status" aria-live="polite"></p>
+      <h3>Ready made</h3>
+      <ul id="stockThemes" class="themeGrid"></ul>
+      <h3>My themes</h3>
+      <ul id="savedThemes" class="themeGrid"></ul>
+      <div class="row">
+        <label for="themeName">Theme title</label>
+        <input type="text" id="themeName" maxlength="40" autocomplete="off" placeholder="My theme">
+        <button type="button" id="saveTheme">Save current look as a theme</button>
+      </div>
+      <div class="row">
+        <label for="themeFile" class="button">Import theme file</label>
+        <input type="file" id="themeFile" accept="application/json,.json" class="visuallyHidden">
+      </div>
+      <h3>Paste colours</h3>
+      <p class="help">Paste colour codes like #102a43 from any palette site. Easel picks where each one goes and keeps text easy to read.</p>
+      <label for="paletteText" class="visuallyHidden">Colour codes</label>
+      <textarea id="paletteText" rows="3" spellcheck="false" placeholder="#102a43 #243b53 #f0f4f8 #ffb703"></textarea>
+      <div class="row">
+        <button type="button" id="palettePreview">Preview</button>
+        <button type="button" id="paletteUse" disabled>Use these colours</button>
+      </div>
+      <div id="paletteSwatches" class="swatchRow"></div>
+      <p id="paletteCheck"></p>
+    </section>
+
     <section aria-labelledby="appearanceHeading">
       <h2 id="appearanceHeading">Appearance</h2>
       <div class="row">
@@ -169,6 +197,8 @@
   <script src="../core/storage.js"></script>
   <script src="../core/safeMode.js"></script>
   <script src="../background/domains.js"></script>
+  <script src="../core/palette.js"></script>
   <script src="options.js"></script>
+  <script src="themesPanel.js"></script>
 </body>
 </html>

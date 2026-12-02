@@ -149,3 +149,54 @@ h3 {
 #contrastReport .fail {
   font-weight: 600;
 }
+
+.themeGrid {
+  list-style: none;
+  padding: 0;
+  margin: 6px 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+  gap: 8px;
+}
+
+.themeCard {
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 8px;
+  display: grid;
+  gap: 6px;
+}
+
+.themeCard[data-active="1"] {
+  outline: 2px solid var(--focus);
+}
+
+.themeName {
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.themeCard .actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
+.swatchRow {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
+.swatchRow .chip {
+  width: 28px;
+  height: 18px;
+  border-radius: 4px;
+  border: 1px solid var(--line);
+}
+
+#paletteText {
+  width: 100%;
+  box-sizing: border-box;
+  font: inherit;
+}
