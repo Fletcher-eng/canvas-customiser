@@ -139,10 +139,13 @@ function fontRequest(req, res, url, ctl) {
 }
 
 // Feed fixtures hold "@utc:N@HHMM" (a UTC time on the local day N days
-// from today, so it lands on the right local date) and "@date:N".
+// from today, so it lands on the right local date), "@rel:M" (M minutes
+// from now) and "@date:N".
 function resolveIcs(text) {
   const pad = (n) => String(n).padStart(2, "0");
+  const stamp = (t) => t.getUTCFullYear() + pad(t.getUTCMonth() + 1) + pad(t.getUTCDate()) + "T" + pad(t.getUTCHours()) + pad(t.getUTCMinutes()) + "00Z";
   return text
+    .replace(/@rel:(-?\d+)/g, (_, m) => stamp(new Date(Math.floor(Date.now() / 60000) * 60000 + Number(m) * 60000)))
     .replace(/@utc:(-?\d+)@(\d\d)(\d\d)/g, (_, d, h, m) => {
       const now = new Date();
       const t = new Date(now.getFullYear(), now.getMonth(), now.getDate() + Number(d), Number(h), Number(m));

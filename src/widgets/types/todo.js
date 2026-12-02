@@ -52,9 +52,10 @@
   W.register("todo", {
     label: "To do",
     size: { w: 300, h: 320 },
-    defaults: { showCanvas: true, daysAhead: 14, showDone: false },
+    defaults: { showCanvas: true, showFeeds: true, daysAhead: 14, showDone: false },
     fields: [
       { key: "showCanvas", label: "Show Canvas items", kind: "checkbox" },
+      { key: "showFeeds", label: "Show calendar feeds", kind: "checkbox" },
       { key: "daysAhead", label: "Days ahead", kind: "number", min: 1, max: 30, step: 1 },
       { key: "showDone", label: "Show done items", kind: "checkbox" },
     ],
@@ -80,6 +81,7 @@
       el.append(mine, canvas, addRow);
       let config = ctx.config;
       let state = { loading: true };
+      let feed = { events: [] };
       const dayFmt = new Intl.DateTimeFormat(undefined, { weekday: "short", day: "numeric", month: "short" });
 
       const data = () => readData(ctx.data.get());
@@ -130,6 +132,38 @@
         mine.append(h, ul);
       }
 
+      function make(text, cls) {
+        const span = doc.createElement("span");
+        span.className = cls;
+        span.textContent = text;
+        return span;
+      }
+
+      // Feed events become rows ticked with the same doneKeys scheme. Past
+      // events are left out, because a class that already happened is not
+      // something left to do.
+      function feedItems(now) {
+        if (!config.showFeeds) return [];
+        const until = shiftDays(config.daysAhead + 1).getTime();
+        const out = [];
+        for (const e of feed.events) {
+          const over = e.end && e.end > e.start ? e.end : e.start + (e.allDay ? 86400000 : 0);
+          if (over < now - 3600000 || e.start >= until) continue;
+          const due = e.allDay ? new Date(new Date(e.start).getFullYear(), new Date(e.start).getMonth(), new Date(e.start).getDate(), 23, 59) : new Date(e.start);
+          out.push({
+            key: "feed:" + e.feedId + ":" + e.uid + ":" + e.start,
+            title: e.title,
+            courseId: null,
+            courseName: e.feedName,
+            dueAt: due.toISOString(),
+            kind: "feed",
+            path: null,
+            calendar: true,
+          });
+        }
+        return out;
+      }
+
       function row(item, done, now) {
         const li = doc.createElement("li");
         const u = CO.wutil.urgency(item.dueAt, now);
@@ -155,12 +189,13 @@
           const keys = Object.keys(next.doneKeys);
           // Old ticks for items that left the list are dropped first.
           if (keys.length > MAX_DONE_KEYS) {
-            const live = new Set((state.value || []).map((i) => i.key));
+            const live = new Set([...(state.value || []), ...feedItems(Date.now())].map((i) => i.key));
             for (const k of keys) if (Object.keys(next.doneKeys).length > MAX_DONE_KEYS && !live.has(k)) delete next.doneKeys[k];
           }
           save(next);
           drawCanvas();
         }), main);
+        if (item.calendar) li.appendChild(make("Calendar", "badge tagCalendar"));
         if (BADGE[u]) {
           const badge = doc.createElement("span");
           badge.className = "badge";
@@ -171,28 +206,29 @@
       }
 
       function drawCanvas() {
-        if (!config.showCanvas) {
+        const now = Date.now();
+        const extra = feedItems(now);
+        if (!config.showCanvas && !extra.length) {
           canvas.replaceChildren();
           return;
         }
-        if (state.loading && !state.value) {
+        if (config.showCanvas && state.loading && !state.value && !extra.length) {
           const p = doc.createElement("p");
           p.className = "muted";
           p.textContent = "Loading tasks";
           canvas.replaceChildren(p);
           return;
         }
-        if (state.error) {
+        if (config.showCanvas && state.error && !extra.length) {
           canvas.replaceChildren(W.errorBox(doc, W.apiMessage(state.error, "tasks"), () => {
             if (loader && !loader.isBusy()) loader.load();
           }));
           return;
         }
-        const now = Date.now();
         const today = CO.wutil.dayIndex(now);
         const { doneKeys } = data();
         const groups = new Map([["overdue", []]]);
-        for (const item of state.value || []) {
+        for (const item of [...(config.showCanvas ? state.value || [] : []), ...extra]) {
           const done = doneKeys[item.key] === true;
           if (done && !config.showDone) continue;
           const u = CO.wutil.urgency(item.dueAt, now);
@@ -261,6 +297,17 @@
         drawMine();
         drawCanvas();
       });
+      async function loadFeeds() {
+        try {
+          feed = await W.feedData.load();
+        } catch (_) {
+          feed = { events: [] };
+        }
+        drawCanvas();
+      }
+      const unsubscribeFeeds = W.feedData.subscribe(() => loadFeeds());
+      const stopFresh = W.feedData.keepFresh(doc);
+      loadFeeds();
       drawMine();
       drawCanvas();
       startLoader();
@@ -275,6 +322,8 @@
         destroy() {
           if (loader) loader.stop();
           unsubscribe();
+          unsubscribeFeeds();
+          stopFresh();
         },
       };
     },

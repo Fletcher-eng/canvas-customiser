@@ -21,13 +21,15 @@ function buildOnce() {
   built = true;
 }
 
-async function launch() {
+// opts.timezoneId runs the browser as if the laptop were in that zone.
+async function launch(opts = {}) {
   buildOnce();
   const userDir = fs.mkdtempSync(path.join(os.tmpdir(), "easelProfile"));
   const ctx = await chromium.launchPersistentContext(userDir, {
     headless: false,
     ignoreHTTPSErrors: true,
     acceptDownloads: true,
+    ...(opts.timezoneId ? { timezoneId: opts.timezoneId } : {}),
     args: [
       "--headless=new",
       "--disable-extensions-except=" + DIST,

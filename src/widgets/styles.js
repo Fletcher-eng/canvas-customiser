@@ -102,6 +102,13 @@
     ".trendChart .axis{stroke:" + BORDER + ";stroke-width:1}",
     ".trendChart .line{fill:none;stroke:" + ACCENT + ";stroke-width:2;stroke-linejoin:round}",
     ".trendChart .tick{fill:" + MUTED + ";font-size:10px}",
+    ".agenda h3{margin:8px 0 4px;font-size:13px}",
+    ".agendaList{list-style:none;margin:0;padding:0}",
+    ".agendaRow{display:flex;align-items:flex-start;gap:6px;padding:3px 0;border-bottom:1px solid " + BORDER + "}",
+    ".agendaTime{min-width:5.5em;font-variant-numeric:tabular-nums;color:" + MUTED + "}",
+    ".agendaMain{flex:1;min-width:0}",
+    ".agenda a{color:" + LINK + "}",
+    ".tagCalendar{margin-right:4px}",
     ".alert{padding:6px 8px;margin:6px 0;border:1px solid " + DANGER + ";border-left-width:4px;border-radius:4px}",
 
     ".pet{position:fixed;left:0;bottom:0;pointer-events:auto;cursor:pointer;transition-property:transform;transition-timing-function:linear}",

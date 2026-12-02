@@ -4,8 +4,8 @@ PRODID:Easel test feed
 X-WR-CALNAME:Biology class
 BEGIN:VEVENT
 UID:classroom_lab@google.com
-DTSTART:@utc:0@1500
-DTEND:@utc:0@1600
+DTSTART:@rel:30
+DTEND:@rel:90
 SUMMARY:Lab report: cells\, part 2
 LOCATION:Room 12
 DESCRIPTION:Due today
