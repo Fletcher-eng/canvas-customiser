@@ -113,7 +113,7 @@
         }
         if (config.showGrades) {
           const g = CO.wutil.gradeText(c, config.gradeType);
-          const badge = doc.createElement("span");
+          const badge = CO.wutil.markPrivate(doc.createElement("span"));
           badge.className = "badge";
           badge.textContent = g.text;
           text.appendChild(badge);

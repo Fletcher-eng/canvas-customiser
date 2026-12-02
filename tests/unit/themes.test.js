@@ -362,3 +362,51 @@ test("with every stage 5 switch off the css is identical to Stage 4", () => {
   }
 });
 
+// Stage 5 privacy mode.
+function withPrivacy(p) {
+  const s = settingsWith();
+  Object.assign(s.privacy, p);
+  return s;
+}
+
+test("privacy elements are derived, unverified and safe", () => {
+  for (const key of ["privateNames", "privateGrades"]) {
+    assert.equal(S.elements[key].status, "unverified", key);
+    assert.equal(S.elements[key].source, "derived", key);
+  }
+  assert.ok(S.elements.privateNames.css.includes(".fs-exclude"));
+  assert.ok(S.elements.privateGrades.css.includes("#grades_summary .grade"));
+});
+
+test("privacy css blurs names and grades only when each switch is on", () => {
+  const names = S.elements.privateNames.css;
+  const grades = S.elements.privateGrades.css;
+  const off = CO.themes.cssFor(settingsWith(), S, { dark: false });
+  assert.equal(CO.themes.cssFor(withPrivacy({ enabled: false, blurNames: true, blurGrades: true }), S, { dark: false }), off);
+  assert.deepEqual(plain(CO.themes.privacyCss(withPrivacy({ enabled: false }), S)), []);
+  const both = CO.themes.privacyCss(withPrivacy({ enabled: true }), S).join("\n");
+  assert.ok(both.includes(names + "{filter:blur(6px) !important;user-select:none !important}"));
+  assert.ok(both.includes(grades + "{filter:blur(6px) !important;user-select:none !important}"));
+  assert.ok(both.includes("#coWidgetsHost{--co-blur:6px}"));
+  const onlyNames = CO.themes.privacyCss(withPrivacy({ enabled: true, blurGrades: false }), S).join("\n");
+  assert.ok(onlyNames.includes(names + "{"));
+  assert.ok(!onlyNames.includes(grades + "{"));
+  const onlyGrades = CO.themes.privacyCss(withPrivacy({ enabled: true, blurNames: false }), S).join("\n");
+  assert.ok(!onlyGrades.includes(names + "{"));
+  assert.ok(onlyGrades.includes(grades + "{"));
+  const none = CO.themes.privacyCss(withPrivacy({ enabled: true, blurNames: false, blurGrades: false }), S);
+  assert.deepEqual(plain(none), []);
+});
+
+test("blurAmount sets the radius and a bad one cannot reach the css", () => {
+  assert.ok(CO.themes.privacyCss(withPrivacy({ enabled: true, blurAmount: 12 }), S).join("").includes("blur(12px)"));
+  const odd = CO.themes.privacyCss(withPrivacy({ enabled: true, blurAmount: "3px;}body{display:none" }), S).join("");
+  assert.ok(!odd.includes("body{"));
+  assert.ok(odd.includes("blur(6px)"));
+  assert.ok(CO.themes.privacyCss(withPrivacy({ enabled: true, blurAmount: 99 }), S).join("").includes("blur(14px)"));
+});
+
+test("privacy css also goes into the dark stylesheet", () => {
+  const s = withPrivacy({ enabled: true });
+  assert.ok(CO.themes.cssFor(s, S, { dark: true }).includes("filter:blur(6px)"));
+});

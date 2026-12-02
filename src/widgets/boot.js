@@ -50,6 +50,15 @@
       }
     }
 
+    // Only grades are marked inside widgets, so the grade switch decides.
+    function syncPrivacy() {
+      const p = settings.privacy;
+      const on = Boolean(p && p.enabled && p.blurGrades);
+      if (on) overlay.host.setAttribute("data-privacy", "1");
+      else overlay.host.removeAttribute("data-privacy");
+      CO.wutil.setPrivacy(overlay.root, on);
+    }
+
     function teardown() {
       if (pet) pet.stop();
       pet = null;
@@ -69,6 +78,7 @@
       } else {
         overlay.update(settings);
       }
+      syncPrivacy();
       syncPet();
     }
 

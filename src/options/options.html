@@ -166,6 +166,31 @@
       <p id="layoutStatus" role="status"></p>
     </section>
 
+    <section aria-labelledby="privacyHeading" id="privacySection">
+      <h2 id="privacyHeading">Privacy mode</h2>
+      <p class="help">Blurs names, profile pictures and grades so you can share a screenshot. You can also switch it in the popup, from the widget dock, or with its shortcut.</p>
+      <div class="row">
+        <label for="privacyEnabled">Privacy mode</label>
+        <input type="checkbox" role="switch" id="privacyEnabled">
+      </div>
+      <div class="row">
+        <label for="privacyNames">Blur people and pictures</label>
+        <input type="checkbox" role="switch" id="privacyNames">
+      </div>
+      <div class="row">
+        <label for="privacyGrades">Blur grades</label>
+        <input type="checkbox" role="switch" id="privacyGrades">
+      </div>
+      <div class="row">
+        <label for="privacyBlur">Blur strength</label>
+        <input type="range" id="privacyBlur" min="2" max="14" step="1">
+      </div>
+      <p class="help">Names written inside titles (for example a to do item called "Essay for Ms Smith") are not blurred. Canvas pages Easel does not know yet may show names or grades that are not blurred either, so check before you share.</p>
+      <div class="row">
+        <button type="button" id="resetPrivacy">Reset privacy</button>
+      </div>
+    </section>
+
     <section aria-labelledby="appearanceHeading">
       <h2 id="appearanceHeading">Appearance</h2>
       <div class="row">

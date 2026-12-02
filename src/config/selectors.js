@@ -149,6 +149,10 @@
       navLabels:      { css: "#menu .menu-item__text", status: "unverified", source: "derived" },
       notRightSide:   { css: "#not_right_side", status: "unverified", source: "derived" },
       contentCells:   { css: "#content td, #content th", status: "unverified", source: "derived" },
+      // Privacy mode. fs-exclude is Canvas's own mark for personal details
+      // (seen on the avatar). The grade list is a starter, not complete.
+      privateNames:   { css: ".fs-exclude, #global_nav_profile_link .menu-item-icon-container, .ic-avatar", status: "unverified", source: "derived" },
+      privateGrades:  { css: "#grades_summary .grade, #grades_summary .score_holder, .student_assignment .assignment_score", status: "unverified", source: "derived" },
     },
 
     // Frames dark mode looks at. Same origin frames (the editor, about:blank
@@ -203,6 +207,13 @@
       { flag: "compact", targets: ["content"], css: "padding:12px !important;line-height:1.35 !important" },
       { flag: "compact", targets: ["contentCells"], css: "padding:4px 8px !important" },
     ],
+
+    // Privacy mode: which elements each switch blurs. Widgets mark their own
+    // grades inside their shadow root, which page CSS cannot reach.
+    privacy: {
+      nameTargets: ["privateNames"],
+      gradeTargets: ["privateGrades"],
+    },
 
     // The mapping layer. Each rule paints one colour role onto element keys above.
     // A Canvas change should only ever need an edit here. The generated stylesheet is built from this.

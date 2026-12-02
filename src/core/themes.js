@@ -167,9 +167,30 @@
     return out;
   }
 
+  // The radius is rebuilt from a clamped whole number, so nothing stored
+  // can add text to the rule.
+  function blurPx(n) {
+    return typeof n === "number" && Number.isFinite(n) ? Math.round(Math.min(14, Math.max(2, n))) : 6;
+  }
+
+  function privacyCss(settings, selectors) {
+    const p = settings && settings.privacy;
+    const map = selectors.privacy;
+    if (!p || p.enabled !== true || !map) return [];
+    const px = blurPx(p.blurAmount) + "px";
+    const decl = "{filter:blur(" + px + ") !important;user-select:none !important}";
+    const lines = [];
+    const names = p.blurNames === true ? cssList(map.nameTargets, selectors) : "";
+    const grades = p.blurGrades === true ? cssList(map.gradeTargets, selectors) : "";
+    if (names) lines.push(names + decl);
+    if (grades) lines.push(grades + decl);
+    if (lines.length) lines.push(WIDGET_HOST + "{--co-blur:" + px + "}");
+    return lines;
+  }
+
   function cssFor(settings, selectors, ctx) {
     if (!settings || settings.enabled === false) return "";
-    const extra = [...lookCss(settings, selectors), ...layoutCss(settings, selectors)];
+    const extra = [...lookCss(settings, selectors), ...layoutCss(settings, selectors), ...privacyCss(settings, selectors)];
     if (!(ctx && ctx.dark)) return [buildCss(settings.theme, selectors), ...extra].join("\n");
     const appearance = settings.appearance || {};
     // Brand seeding is off in dark mode: school colours are picked for white.
@@ -208,5 +229,5 @@
     return out;
   }
 
-  CO.themes = { BUILD_VERSION, CONTRAST_RULES, paintedRoles, buildCss, cssFor, lookCss, layoutCss, layoutFlags, effectiveColours, contrastReport, lightPalette };
+  CO.themes = { BUILD_VERSION, CONTRAST_RULES, paintedRoles, buildCss, cssFor, lookCss, layoutCss, layoutFlags, privacyCss, blurPx, effectiveColours, contrastReport, lightPalette };
 })();

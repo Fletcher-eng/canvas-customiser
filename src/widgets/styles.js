@@ -124,6 +124,10 @@
     "@keyframes coLegA{0%{visibility:visible}50%{visibility:hidden}}",
     "@keyframes coLegB{0%{visibility:hidden}50%{visibility:visible}}",
 
+    // Privacy mode. The radius comes from the page css on the host.
+    ":host([data-privacy]) [data-co-private]{filter:blur(var(--co-blur, 6px));user-select:none}",
+    ".privacyNote{align-self:center;padding:4px 10px;border-radius:16px;background:" + ACCENT + ";color:" + ON_ACCENT + ";font-weight:600}",
+
     "@media (prefers-reduced-motion: reduce){*{animation:none!important;transition:none!important}}",
     "@media print{:host{display:none}}",
   ].join("\n");

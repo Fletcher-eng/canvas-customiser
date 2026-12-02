@@ -112,7 +112,7 @@
         }
         const pts = points.map((p, i) => x(i).toFixed(1) + "," + y(p.s).toFixed(1)).join(" ");
         svg.appendChild(svgEl("polyline", { class: "line", points: pts }));
-        chart.replaceChildren(svg);
+        chart.replaceChildren(CO.wutil.markPrivate(svg));
       }
 
       async function loadHistory() {

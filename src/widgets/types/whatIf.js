@@ -46,7 +46,7 @@
       const el = make("div", "whatIf");
       const picker = make("select", "courseSelect");
       picker.setAttribute("aria-label", "Course");
-      const summary = make("div", "wiSummary");
+      const summary = CO.wutil.markPrivate(make("div", "wiSummary"));
       summary.setAttribute("aria-live", "polite");
       const target = make("div", "wiTarget");
       const list = make("div", "wiGroups");
@@ -110,10 +110,10 @@
       targetInput.max = "200";
       targetInput.step = "0.1";
       targetInput.setAttribute("aria-label", "Target percent");
-      const targetResult = make("p", "wiTargetResult");
+      const targetResult = CO.wutil.markPrivate(make("p", "wiTargetResult"));
       const letterSelect = make("select", "wiLetter");
       letterSelect.setAttribute("aria-label", "Target letter");
-      const letterResult = make("p", "wiLetterResult");
+      const letterResult = CO.wutil.markPrivate(make("p", "wiLetterResult"));
       {
         const none = make("option", "", "Pick a letter");
         none.value = "";
@@ -143,7 +143,7 @@
       }
 
       function scoreInput(a) {
-        const input = make("input", "score");
+        const input = CO.wutil.markPrivate(make("input", "score"));
         input.type = "number";
         input.step = "any";
         input.min = "0";

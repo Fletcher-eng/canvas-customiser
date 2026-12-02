@@ -66,8 +66,29 @@
     }, (err) => say(err.message));
   });
 
+  // Privacy mode, in the same file because it is the same kind of switch.
+  const privacy = {
+    enabled: $("privacyEnabled"), names: $("privacyNames"), grades: $("privacyGrades"), blur: $("privacyBlur"),
+  };
+  privacy.enabled.addEventListener("change", () => update((s) => { s.privacy.enabled = privacy.enabled.checked; },
+    privacy.enabled.checked ? "Privacy mode is on." : "Privacy mode is off."));
+  privacy.names.addEventListener("change", () => update((s) => { s.privacy.blurNames = privacy.names.checked; }));
+  privacy.grades.addEventListener("change", () => update((s) => { s.privacy.blurGrades = privacy.grades.checked; }));
+  privacy.blur.addEventListener("change", () => update((s) => { s.privacy.blurAmount = Number(privacy.blur.value); }));
+  $("resetPrivacy").addEventListener("click", () => {
+    store.reset("privacy").then((next) => {
+      settings = next;
+      render();
+      say("Privacy mode is back to normal.");
+    }, (err) => say(err.message));
+  });
+
   function render() {
     for (const [flag] of LAYOUT_LABELS) boxes[flag].checked = settings.layout[flag] === true;
+    privacy.enabled.checked = settings.privacy.enabled;
+    privacy.names.checked = settings.privacy.blurNames;
+    privacy.grades.checked = settings.privacy.blurGrades;
+    if (document.activeElement !== privacy.blur) privacy.blur.value = String(settings.privacy.blurAmount);
   }
 
   ext.storage.onChanged.addListener((changes, areaName) => {

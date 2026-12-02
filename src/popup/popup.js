@@ -39,6 +39,7 @@
   // Each switch is a getter and a setter on settings. They work from the
   // popup alone, so a page that looks broken can always be put right.
   const switches = [
+    [document.getElementById("privacyOn"), (s) => s.privacy.enabled, (s, v) => { s.privacy.enabled = v; }],
     [document.getElementById("focusOn"), (s) => s.layout.focusMode, (s, v) => { s.layout.focusMode = v; }],
     [document.getElementById("compactOn"), (s) => s.layout.compact, (s, v) => { s.layout.compact = v; }],
   ];

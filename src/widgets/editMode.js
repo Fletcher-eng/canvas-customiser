@@ -346,6 +346,18 @@
     dock.add.setAttribute("aria-expanded", "false");
     dock.hide = dockButton("hide", "Hide widgets");
     dock.edit = dockButton("edit", "Edit widgets");
+    dock.privacy = dockButton("privacy", "Privacy mode");
+    // Visible on purpose so a screenshot never goes out with it left on by
+    // mistake, or a forgotten blur is never mistaken for a broken page.
+    dock.note = api.make("span", "privacyNote", "Privacy mode on");
+    dock.note.dataset.co = "privacyNote";
+    dock.el.insertBefore(dock.note, dock.el.firstChild);
+    dock.privacy.addEventListener("click", CO.guard(() => {
+      const p = api.settings.privacy;
+      p.enabled = !p.enabled;
+      api.render();
+      api.save();
+    }, "widget privacy"));
     dock.starter.addEventListener("click", CO.guard(() => {
       addItems(STARTER.map((s) => newItem(s.type, s.x, s.y, "dashboard")));
     }, "widget starter"));
@@ -366,6 +378,9 @@
     dock.add.hidden = !editing;
     dock.hide.setAttribute("aria-pressed", String(hidden));
     dock.hide.hidden = editing;
+    const privacyOn = Boolean(s.privacy && s.privacy.enabled);
+    dock.privacy.setAttribute("aria-pressed", String(privacyOn));
+    dock.note.hidden = !privacyOn;
     const onDash = routeId === "dashboard";
     dock.starter.hidden = editing || !onDash || s.widgets.items.length > 0;
     if (!editing) {

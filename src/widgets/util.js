@@ -175,7 +175,28 @@
     };
   }
 
+  // Privacy mode blurs every element marked here. While it is on, marks
+  // that a keyboard cannot reach are also hidden from screen readers; an
+  // input never is, because hiding a focusable box breaks it for them.
+  let privacyOn = false;
+  function hideFromReaders(el, on) {
+    if (el.matches && el.matches("input,select,textarea,button,a[href]")) return;
+    if (on) el.setAttribute("aria-hidden", "true");
+    else el.removeAttribute("aria-hidden");
+  }
+  function markPrivate(el) {
+    el.setAttribute("data-co-private", "grade");
+    hideFromReaders(el, privacyOn);
+    return el;
+  }
+  function setPrivacy(root, on) {
+    privacyOn = on === true;
+    if (!root || typeof root.querySelectorAll !== "function") return;
+    for (const el of root.querySelectorAll("[data-co-private]")) hideFromReaders(el, privacyOn);
+  }
+
   CO.wutil = {
+    markPrivate, setPrivacy,
     newId, snap, placeBox, boxToFraction, courseColour, gradeText, urgency,
     normalisePlannerItem, countdownParts, safePath, dayIndex, MIN_W, MIN_H,
   };

@@ -218,6 +218,13 @@
       applied = null;
       setDark(false);
       setLayout(null);
+      setPrivacy(false);
+    }
+
+    function setPrivacy(on) {
+      if (!root || typeof root.setAttribute !== "function") return;
+      if (on) root.setAttribute("data-co-privacy", "1");
+      else root.removeAttribute("data-co-privacy");
     }
 
     // Focus mode hides every menu, so the way back must never depend on a
@@ -322,6 +329,7 @@
       setState("on");
       setDark(dark);
       setLayout(settings);
+      setPrivacy(settings.privacy && settings.privacy.enabled === true);
       arm(settings);
       if (dark && wantsDarkModule(settings) && typeof CO.lazyLoad === "function") CO.lazyLoad("dark");
       mirror.css = css;

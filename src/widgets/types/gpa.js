@@ -72,7 +72,7 @@
         const head = doc.createElement("div");
         head.className = "gpaHead";
         head.append(
-          cell("span", "gpaValue", result.gpa === null ? "No GPA yet" : result.gpa.toFixed(2)),
+          CO.wutil.markPrivate(cell("span", "gpaValue", result.gpa === null ? "No GPA yet" : result.gpa.toFixed(2))),
           cell("span", "muted gpaCredits", result.credits + (result.credits === 1 ? " credit, " : " credits, ") + SCALE_LABELS[g.scale]),
         );
         const table = doc.createElement("table");
@@ -89,9 +89,9 @@
             tr.appendChild(td);
           } else {
             tr.append(
-              cell("td", "gPct", r.percent.toFixed(1) + "%"),
-              cell("td", "gLetter", p.letter || ""),
-              cell("td", "gPoints", p.points === null ? "" : p.points.toFixed(2)),
+              CO.wutil.markPrivate(cell("td", "gPct", r.percent.toFixed(1) + "%")),
+              CO.wutil.markPrivate(cell("td", "gLetter", p.letter || "")),
+              CO.wutil.markPrivate(cell("td", "gPoints", p.points === null ? "" : p.points.toFixed(2))),
             );
           }
           tbody.appendChild(tr);
