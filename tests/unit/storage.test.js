@@ -64,7 +64,7 @@ test("legacy settings migrate with a backup first, keeping three", async () => {
   assert.equal(r.status, "ok");
   assert.deepEqual(plain(area.data.backups[0].data), legacy);
   assert.equal(area.data.backups[0].schemaVersion, 0);
-  assert.equal(area.data.settings.schemaVersion, 4);
+  assert.equal(area.data.settings.schemaVersion, 5);
   assert.equal(area.data.settings.theme.colours.bg, "#ffffff");
   for (let i = 0; i < 3; i++) {
     area.data.settings = { theme: { colours: { bg: "#00000" + i } } };
@@ -85,7 +85,7 @@ test("settings from a newer version are left alone", async () => {
   assert.equal(area.sets.length, 0);
   const after = await st.resetAll();
   assert.deepEqual(plain(after), plain(CO.schema.defaults()));
-  assert.equal(area.data.settings.schemaVersion, 4);
+  assert.equal(area.data.settings.schemaVersion, 5);
   assert.equal(area.data.backups[0].data.schemaVersion, 99);
 });
 
@@ -142,7 +142,7 @@ test("export has the expected shape and nothing private", async () => {
   const out = JSON.parse(await store(area).exportJson());
   assert.equal(out.app, "easel");
   assert.equal(out.exportVersion, 2);
-  assert.equal(out.schemaVersion, 4);
+  assert.equal(out.schemaVersion, 5);
   assert.deepEqual(plain(out.data), { widgetData: {} });
   assert.equal(out.exportedAt, new Date(1700000000000).toISOString());
   assert.equal(out.settings.theme.colours.bg, "#112233");
@@ -213,7 +213,7 @@ test("a version 1 export imports and leaves widget data alone", async () => {
   const area = fakeArea({ widgetData: { abcd1234: { text: "keep" } } });
   const r = await store(area).importJson(file);
   assert.equal(r.ok, true, r.errors.join());
-  assert.equal(area.data.settings.schemaVersion, 4);
+  assert.equal(area.data.settings.schemaVersion, 5);
   assert.equal(area.data.settings.theme.colours.bg, "#123456");
   assert.deepEqual(area.data.widgetData, { abcd1234: { text: "keep" } });
 });
@@ -269,7 +269,65 @@ test("a version 2 export still imports and gains appearance", async () => {
   const area = fakeArea({});
   const r = await store(area).importJson(JSON.stringify({ app: "easel", exportVersion: 2, schemaVersion: 2, settings: v2 }));
   assert.equal(r.ok, true, r.errors.join());
-  assert.equal(area.data.settings.schemaVersion, 4);
+  assert.equal(area.data.settings.schemaVersion, 5);
   assert.equal(area.data.settings.theme.colours.bg, "#123456");
   assert.equal(area.data.settings.appearance.mode, "off");
+});
+
+const SECRET = "https://calendar.example.com/calendar/ical/abc%40group/private-0123456789abcdef/basic.ics";
+
+test("an export never holds feed secrets, feed events or grade history", async () => {
+  const s = CO.schema.defaults();
+  s.feeds = [{ id: "abcd1234", name: "Classroom", enabled: true }];
+  s.grades.scale = "five";
+  const area = fakeArea({
+    settings: s,
+    feedSecrets: { abcd1234: SECRET },
+    feedEvents: { abcd1234: { t: 1, events: [{ uid: "u", title: "Private title", start: 1, end: null, allDay: false, location: null }] } },
+    gradeHistory: { 101: [{ d: "2026-12-01", s: 91.5 }] },
+  });
+  const text = await store(area).exportJson();
+  for (const bad of ["private-0123456789abcdef", "calendar.example.com", "feedSecrets", "feedEvents", "gradeHistory", "Private title", "91.5"]) {
+    assert.ok(!text.includes(bad), bad);
+  }
+  const out = JSON.parse(text);
+  assert.deepEqual(plain(out.settings.feeds), [{ id: "abcd1234", name: "Classroom", enabled: true }]);
+  assert.equal(out.settings.grades.scale, "five");
+});
+
+test("importing a settings file never writes the secret keys", async () => {
+  const area = fakeArea({ settings: CO.schema.defaults(), feedSecrets: { abcd1234: SECRET } });
+  const settings = { ...CO.schema.defaults(), feedSecrets: { evil0000: "https://evil.example.com/x" }, gradeHistory: { 1: [] } };
+  const file = JSON.stringify({ app: "easel", exportVersion: 2, schemaVersion: 5, settings, data: { widgetData: {}, feedSecrets: { x: 1 }, gradeHistory: {} } });
+  const r = await store(area).importJson(file);
+  assert.equal(r.ok, true, r.errors.join());
+  for (const set of area.sets) {
+    assert.ok(!("feedSecrets" in set) && !("feedEvents" in set) && !("gradeHistory" in set), JSON.stringify(Object.keys(set)));
+    if (set.settings) assert.ok(!JSON.stringify(set.settings).includes("evil"));
+  }
+  assert.equal(area.data.feedSecrets.abcd1234, SECRET);
+});
+
+test("a version 4 export still imports and gains grades and feeds", async () => {
+  const v4 = CO.schema.defaults();
+  delete v4.grades;
+  delete v4.feeds;
+  v4.schemaVersion = 4;
+  v4.theme.colours.bg = "#abcdef";
+  const area = fakeArea({ settings: CO.schema.defaults() });
+  const r = await store(area).importJson(JSON.stringify({ app: "easel", exportVersion: 2, schemaVersion: 4, settings: v4 }));
+  assert.equal(r.ok, true, r.errors.join());
+  assert.equal(area.data.settings.schemaVersion, 5);
+  assert.equal(area.data.settings.theme.colours.bg, "#abcdef");
+  assert.equal(area.data.settings.grades.scale, "standard4");
+  assert.deepEqual(area.data.settings.feeds, []);
+});
+
+test("grade settings reset through the store", async () => {
+  const s = CO.schema.defaults();
+  s.grades.scale = "plusminus433";
+  const area = fakeArea({ settings: s });
+  const next = await store(area).reset("grades");
+  assert.equal(next.grades.scale, "standard4");
+  assert.equal(area.data.settings.grades.scale, "standard4");
 });

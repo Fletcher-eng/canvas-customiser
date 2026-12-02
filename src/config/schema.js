@@ -6,7 +6,7 @@
 (function () {
   const CO = (globalThis.CO = globalThis.CO || {});
 
-  const VERSION = 4;
+  const VERSION = 5;
   const MAX_DOMAINS = 20;
   const MAX_WIDGETS = 30;
   const MAX_CONFIG = 4000;
@@ -38,6 +38,24 @@
   };
   // Copying these keys from parsed JSON would change an object's prototype.
   const BLOCKED = new Set(["__proto__", "constructor", "prototype"]);
+  // Storage keys that hold a feed link or grades. They are never part of
+  // settings, so a settings file can neither carry them out nor write them.
+  const PRIVATE_KEYS = new Set(["feedSecrets", "feedEvents", "gradeHistory"]);
+  const SCALES = ["standard4", "plusminus433", "five", "custom"];
+  const LETTERS = ["A+", "A", "A-", "B+", "B", "B-", "C+", "C", "C-", "D+", "D", "D-", "F"];
+  const DEFAULT_CUTOFFS = Object.freeze({
+    "A+": 97, A: 93, "A-": 90, "B+": 87, B: 83, "B-": 80, "C+": 77, C: 73, "C-": 70, "D+": 67, D: 63, "D-": 60, F: 0,
+  });
+  // The custom scale starts as the plain 4 point table, so switching to
+  // Custom changes nothing until the student edits a number.
+  const DEFAULT_CUSTOM_POINTS = Object.freeze({
+    "A+": 4, A: 4, "A-": 3.7, "B+": 3.3, B: 3, "B-": 2.7, "C+": 2.3, C: 2, "C-": 1.7, "D+": 1.3, D: 1, "D-": 0.7, F: 0,
+  });
+  const COURSE_KINDS = ["regular", "honors", "ap"];
+  const MAX_OVERRIDES = 40;
+  const MAX_FEEDS = 10;
+  const FEED_ID_RE = /^[a-z0-9]{8}$/;
+  const COURSE_ID_RE = /^\d{1,20}$/;
 
   function isPlainObject(v) {
     return v !== null && typeof v === "object" && !Array.isArray(v);
@@ -79,6 +97,18 @@
         background: { enabled: false, blur: 0, opacity: 1, overlayColour: "#000000", overlayOpacity: 0.35, fit: "cover" },
         font: fontDefaults(),
       },
+      grades: gradeDefaults(),
+      feeds: [],
+    };
+  }
+
+  function gradeDefaults() {
+    return {
+      scale: "standard4",
+      cutoffs: { ...DEFAULT_CUTOFFS },
+      customPoints: { ...DEFAULT_CUSTOM_POINTS },
+      courseOverrides: {},
+      recordHistory: false,
     };
   }
 
@@ -338,6 +368,108 @@
     if (own(raw, "font")) value.font = validateFont(raw.font, "look.font", errors);
   }
 
+  function validCutoffs(raw) {
+    if (!isPlainObject(raw)) return false;
+    let last = Infinity;
+    for (const letter of LETTERS) {
+      const n = raw[letter];
+      if (!isNumber(n) || n < 0 || n > 120 || n > last) return false;
+      last = n;
+    }
+    return true;
+  }
+
+  function validateGrades(raw, value, errors) {
+    if (!isPlainObject(raw)) {
+      errors.push("grades");
+      return;
+    }
+    pick(raw, value, "scale", SCALES, "grades", errors);
+    if (own(raw, "cutoffs")) {
+      if (validCutoffs(raw.cutoffs)) {
+        for (const letter of LETTERS) value.cutoffs[letter] = raw.cutoffs[letter];
+      } else {
+        errors.push("grades.cutoffs");
+      }
+    }
+    if (own(raw, "customPoints")) {
+      const cp = raw.customPoints;
+      if (!isPlainObject(cp)) {
+        errors.push("grades.customPoints");
+      } else {
+        for (const letter of LETTERS) {
+          if (!own(cp, letter)) continue;
+          if (isNumber(cp[letter])) value.customPoints[letter] = Math.round(clamp(cp[letter], 0, 10) * 100) / 100;
+          else errors.push("grades.customPoints." + letter);
+        }
+      }
+    }
+    if (own(raw, "courseOverrides")) {
+      const co = raw.courseOverrides;
+      if (!isPlainObject(co)) {
+        errors.push("grades.courseOverrides");
+      } else {
+        for (const id of Object.keys(co)) {
+          if (BLOCKED.has(id)) continue;
+          if (Object.keys(value.courseOverrides).length >= MAX_OVERRIDES) {
+            errors.push("grades.courseOverrides");
+            break;
+          }
+          const where = "grades.courseOverrides." + id.slice(0, 24);
+          const o = co[id];
+          if (!COURSE_ID_RE.test(id) || !isPlainObject(o)) {
+            errors.push(where);
+            continue;
+          }
+          const out = { credits: 1, kind: "regular" };
+          if (own(o, "credits")) {
+            if (isNumber(o.credits)) out.credits = Math.round(clamp(o.credits, 0.5, 10) * 100) / 100;
+            else errors.push(where + ".credits");
+          }
+          pick(o, out, "kind", COURSE_KINDS, where, errors);
+          value.courseOverrides[id] = out;
+        }
+      }
+    }
+    if (own(raw, "recordHistory")) {
+      if (typeof raw.recordHistory === "boolean") value.recordHistory = raw.recordHistory;
+      else errors.push("grades.recordHistory");
+    }
+  }
+
+  // A feed entry holds a name only. Its link is a secret kept in
+  // feedSecrets, so a url field found here is dropped and reported.
+  function validateFeeds(raw, errors) {
+    const out = [];
+    if (!Array.isArray(raw)) {
+      errors.push("feeds");
+      return out;
+    }
+    const seen = new Set();
+    for (let i = 0; i < raw.length; i++) {
+      if (out.length >= MAX_FEEDS) {
+        errors.push("feeds");
+        break;
+      }
+      const where = "feeds[" + i + "]";
+      const f = raw[i];
+      if (isPlainObject(f) && own(f, "url")) errors.push(where + ".url");
+      const name = isPlainObject(f) && typeof f.name === "string" ? f.name.trim().slice(0, 40).trim() : "";
+      if (!isPlainObject(f) || typeof f.id !== "string" || !FEED_ID_RE.test(f.id) || !name || seen.has(f.id)) {
+        errors.push(where);
+        continue;
+      }
+      let enabled = true;
+      if (own(f, "enabled")) {
+        if (typeof f.enabled === "boolean") enabled = f.enabled;
+        else errors.push(where + ".enabled");
+      }
+      seen.add(f.id);
+      out.push({ id: f.id, name, enabled });
+    }
+    return out;
+  }
+
   function validateWidgetData(raw) {
     const errors = [];
     const value = {};
@@ -402,7 +534,7 @@
     }
 
     for (const key of Object.keys(raw)) {
-      if (BLOCKED.has(key) || own(value, key)) continue;
+      if (BLOCKED.has(key) || PRIVATE_KEYS.has(key) || own(value, key)) continue;
       value[key] = clone(raw[key]);
     }
 
@@ -447,6 +579,8 @@
     if (own(raw, "pet")) validatePet(raw.pet, value.pet, errors);
     if (own(raw, "appearance")) validateAppearance(raw.appearance, value.appearance, errors);
     if (own(raw, "look")) validateLook(raw.look, value.look, errors);
+    if (own(raw, "grades")) validateGrades(raw.grades, value.grades, errors);
+    if (own(raw, "feeds")) value.feeds = validateFeeds(raw.feeds, errors);
     if (own(raw, "activeThemeId") && raw.activeThemeId !== null) {
       if (typeof raw.activeThemeId === "string" && THEME_ID_RE.test(raw.activeThemeId)) value.activeThemeId = raw.activeThemeId;
       else errors.push("activeThemeId");
@@ -473,6 +607,13 @@
     3: (raw) => ({ ...mergeOver(defaults(), raw), schemaVersion: 3 }),
     // Adds activeThemeId and the look block; every older field is kept.
     4: (raw) => ({ ...mergeOver(defaults(), raw), schemaVersion: 4 }),
+    // Adds grades and feeds. A stored feeds list is only kept if it is a
+    // list, because mergeOver would otherwise copy any odd value across.
+    5: (raw) => {
+      const out = { ...mergeOver(defaults(), raw), schemaVersion: 5 };
+      if (!Array.isArray(out.feeds)) out.feeds = [];
+      return out;
+    },
   });
 
   function migrate(raw, migrations = MIGRATIONS, target = VERSION) {
@@ -510,7 +651,7 @@
 
   CO.schema = {
     VERSION, MAX_DOMAINS, MAX_WIDGETS, MAX_DATA_VALUE, ID_RE, TYPE_RE, MIGRATIONS,
-    PRESETS, FAMILY_RE, THEME_ID_RE,
-    defaults, fontDefaults, validate, validateFont, validFamily, validateWidgetData, migrate, resetPath, parseHost, isDefaultHost,
+    PRESETS, FAMILY_RE, THEME_ID_RE, SCALES, LETTERS, DEFAULT_CUTOFFS, COURSE_KINDS, MAX_FEEDS, MAX_OVERRIDES, FEED_ID_RE, PRIVATE_KEYS,
+    defaults, gradeDefaults, validCutoffs, fontDefaults, validate, validateFont, validFamily, validateWidgetData, migrate, resetPath, parseHost, isDefaultHost,
   };
 })();

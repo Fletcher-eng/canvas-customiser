@@ -18,8 +18,8 @@ test("defaults are fresh, complete and valid", () => {
   const a = schema.defaults();
   const b = schema.defaults();
   assert.notEqual(a, b);
-  assert.equal(a.schemaVersion, 4);
-  assert.equal(schema.VERSION, 4);
+  assert.equal(a.schemaVersion, 5);
+  assert.equal(schema.VERSION, 5);
   assert.equal(a.enabled, true);
   assert.equal(a.theme.useBrandSeed, true);
   assert.deepEqual(plain(a.domains), []);
@@ -102,7 +102,7 @@ test("migrate treats non objects as invalid and gives defaults", () => {
 test("the real migration fills a legacy object", () => {
   const m = schema.migrate({ theme: { colours: { bg: "#fff" } } });
   assert.equal(m.changed, true);
-  assert.equal(m.value.schemaVersion, 4);
+  assert.equal(m.value.schemaVersion, 5);
   const v = schema.validate(m.value);
   assert.equal(v.ok, true, v.errors.join());
   assert.equal(v.value.theme.colours.bg, "#ffffff");
@@ -178,12 +178,12 @@ test("version 2 defaults have widgets and a pet", () => {
   assert.deepEqual(plain(d.pet), { enabled: false, kind: "cat", name: "Pip", size: 64, speed: 1, followCursor: false, showOn: "everywhere" });
 });
 
-test("a version 1 object migrates to version 4 and keeps its colours", () => {
+test("a version 1 object migrates to the current version and keeps its colours", () => {
   const v1 = { schemaVersion: 1, enabled: true, theme: { useBrandSeed: false, colours: { bg: "#112233" } }, domains: ["a.edu"] };
   const m = schema.migrate(v1);
   assert.equal(m.changed, true);
   assert.equal(m.from, 1);
-  assert.equal(m.value.schemaVersion, 4);
+  assert.equal(m.value.schemaVersion, 5);
   const v = schema.validate(m.value);
   assert.equal(v.ok, true, v.errors.join());
   assert.equal(v.value.theme.colours.bg, "#112233");
@@ -313,11 +313,11 @@ function v2Object() {
   };
 }
 
-test("a version 2 object migrates to version 4, keeps its colours and gains appearance", () => {
+test("a version 2 object migrates to the current version, keeps its colours and gains appearance", () => {
   const m = schema.migrate(v2Object());
   assert.equal(m.changed, true);
   assert.equal(m.from, 2);
-  assert.equal(m.value.schemaVersion, 4);
+  assert.equal(m.value.schemaVersion, 5);
   const v = schema.validate(m.value);
   assert.equal(v.ok, true, v.errors.join());
   assert.equal(v.value.theme.colours.bg, "#112233");
@@ -397,11 +397,11 @@ function v3Object() {
   return s;
 }
 
-test("a version 3 object migrates to version 4, keeps colours and appearance, gains look", () => {
+test("a version 3 object migrates to the current version, keeps colours and appearance, gains look", () => {
   const m = schema.migrate(v3Object());
   assert.equal(m.changed, true);
   assert.equal(m.from, 3);
-  assert.equal(m.value.schemaVersion, 4);
+  assert.equal(m.value.schemaVersion, 5);
   const v = schema.validate(m.value);
   assert.equal(v.ok, true, v.errors.join());
   assert.equal(v.value.theme.colours.bg, "#112233");
@@ -477,4 +477,138 @@ test("activeThemeId keeps a library or stock id", () => {
     s.activeThemeId = id;
     assert.equal(schema.validate(s).value.activeThemeId, id);
   }
+});
+
+function v4Object() {
+  const s = schema.defaults();
+  delete s.grades;
+  delete s.feeds;
+  s.schemaVersion = 4;
+  s.theme.colours.bg = "#223344";
+  s.activeThemeId = "stockMidnight";
+  s.look.font.family = "Georgia";
+  return s;
+}
+
+test("a version 4 object migrates to version 5, keeps everything, gains grades and feeds", () => {
+  const m = schema.migrate(v4Object());
+  assert.equal(m.changed, true);
+  assert.equal(m.from, 4);
+  assert.equal(m.value.schemaVersion, 5);
+  const v = schema.validate(m.value);
+  assert.equal(v.ok, true, v.errors.join());
+  assert.equal(v.value.theme.colours.bg, "#223344");
+  assert.equal(v.value.activeThemeId, "stockMidnight");
+  assert.equal(v.value.look.font.family, "Georgia");
+  assert.deepEqual(plain(v.value.grades), plain(schema.defaults().grades));
+  assert.deepEqual(plain(v.value.feeds), []);
+});
+
+test("grade defaults match the shared types", () => {
+  const g = schema.defaults().grades;
+  assert.equal(g.scale, "standard4");
+  assert.deepEqual(plain(g.cutoffs), { "A+": 97, A: 93, "A-": 90, "B+": 87, B: 83, "B-": 80, "C+": 77, C: 73, "C-": 70, "D+": 67, D: 63, "D-": 60, F: 0 });
+  assert.deepEqual(plain(g.courseOverrides), {});
+  assert.equal(g.recordHistory, false);
+  assert.equal(schema.validate(schema.defaults()).ok, true);
+});
+
+test("cutoffs out of order or out of range fall back to the defaults with an error", () => {
+  for (const change of [{ B: 95 }, { A: 130 }, { "C-": "70" }, { "D+": -1 }]) {
+    const s = schema.defaults();
+    Object.assign(s.grades.cutoffs, change);
+    const r = schema.validate(s);
+    assert.equal(r.ok, false, JSON.stringify(change));
+    assert.ok(r.errors.includes("grades.cutoffs"));
+    assert.deepEqual(plain(r.value.grades.cutoffs), plain(schema.defaults().grades.cutoffs));
+  }
+  const good = schema.defaults();
+  Object.assign(good.grades.cutoffs, { "A+": 100, A: 90, "A-": 90 });
+  const r = schema.validate(good);
+  assert.equal(r.ok, true, r.errors.join());
+  assert.equal(r.value.grades.cutoffs.A, 90);
+});
+
+test("grade scale, custom points and history switch are checked", () => {
+  const s = schema.defaults();
+  s.grades.scale = "custom";
+  s.grades.customPoints = { A: 4.5, B: 99, Q: 1, C: "x" };
+  s.grades.recordHistory = true;
+  const r = schema.validate(s);
+  assert.equal(r.value.grades.scale, "custom");
+  assert.equal(r.value.grades.customPoints.A, 4.5);
+  assert.equal(r.value.grades.customPoints.B, 10);
+  assert.equal(r.value.grades.customPoints.Q, undefined);
+  assert.ok(r.errors.includes("grades.customPoints.C"));
+  assert.equal(r.value.grades.recordHistory, true);
+  const bad = schema.defaults();
+  bad.grades.scale = "nine";
+  bad.grades.recordHistory = "yes";
+  const rb = schema.validate(bad);
+  assert.equal(rb.value.grades.scale, "standard4");
+  assert.equal(rb.value.grades.recordHistory, false);
+  assert.ok(rb.errors.includes("grades.scale"));
+  assert.ok(rb.errors.includes("grades.recordHistory"));
+});
+
+test("course overrides keep digit ids only, clamp credits and stop at 40", () => {
+  const s = schema.defaults();
+  for (let i = 0; i < 41; i++) s.grades.courseOverrides[String(1000 + i)] = { credits: 1, kind: "regular" };
+  const r = schema.validate(s);
+  assert.equal(Object.keys(r.value.grades.courseOverrides).length, 40);
+  assert.ok(r.errors.includes("grades.courseOverrides"));
+  const t = schema.defaults();
+  t.grades.courseOverrides = { 101: { credits: 50, kind: "ap" }, 102: { credits: 0.1, kind: "honors" }, abc: { credits: 1, kind: "regular" }, 103: { credits: 1, kind: "magic" } };
+  const rt = schema.validate(t);
+  assert.deepEqual(plain(rt.value.grades.courseOverrides["101"]), { credits: 10, kind: "ap" });
+  assert.deepEqual(plain(rt.value.grades.courseOverrides["102"]), { credits: 0.5, kind: "honors" });
+  assert.equal(rt.value.grades.courseOverrides.abc, undefined);
+  assert.deepEqual(plain(rt.value.grades.courseOverrides["103"]), { credits: 1, kind: "regular" });
+  assert.ok(rt.errors.includes("grades.courseOverrides.abc"));
+  assert.ok(rt.errors.includes("grades.courseOverrides.103.kind"));
+});
+
+test("a feed with a url loses it and reports feeds[i].url", () => {
+  const s = schema.defaults();
+  s.feeds = [
+    { id: "abcd1234", name: "Classroom", enabled: true },
+    { id: "efgh5678", name: "Club", enabled: false, url: "https://calendar.example.com/private-secret123/basic.ics" },
+  ];
+  const r = schema.validate(s);
+  assert.equal(r.ok, false);
+  assert.ok(r.errors.includes("feeds[1].url"));
+  assert.deepEqual(plain(r.value.feeds), [
+    { id: "abcd1234", name: "Classroom", enabled: true },
+    { id: "efgh5678", name: "Club", enabled: false },
+  ]);
+  assert.ok(!JSON.stringify(r.value).includes("secret123"));
+});
+
+test("feeds are checked and limited to 10", () => {
+  const s = schema.defaults();
+  s.feeds = Array.from({ length: 12 }, (_, i) => ({ id: "feed" + String(i).padStart(4, "0"), name: "Feed " + i, enabled: true }));
+  const r = schema.validate(s);
+  assert.equal(r.value.feeds.length, 10);
+  assert.ok(r.errors.includes("feeds"));
+  const t = schema.defaults();
+  t.feeds = [{ id: "BAD", name: "x", enabled: true }, { id: "abcd1234", name: "", enabled: true }, { id: "abcd1235", name: "y".repeat(60), enabled: "no" }, "x"];
+  const rt = schema.validate(t);
+  assert.equal(rt.value.feeds.length, 1);
+  assert.equal(rt.value.feeds[0].name.length, 40);
+  assert.equal(rt.value.feeds[0].enabled, true);
+  for (const e of ["feeds[0]", "feeds[1]", "feeds[2].enabled", "feeds[3]"]) assert.ok(rt.errors.includes(e), e);
+});
+
+test("secret storage keys never survive inside settings", () => {
+  const s = { ...schema.defaults(), feedSecrets: { abcd1234: "https://x.example.com/s" }, feedEvents: {}, gradeHistory: {} };
+  const r = schema.validate(s);
+  for (const k of ["feedSecrets", "feedEvents", "gradeHistory"]) assert.equal(r.value[k], undefined, k);
+});
+
+test("grades can be reset on their own", () => {
+  const s = schema.defaults();
+  s.grades.scale = "five";
+  s.grades.recordHistory = true;
+  const out = schema.resetPath(s, "grades");
+  assert.deepEqual(plain(out.grades), plain(schema.defaults().grades));
 });

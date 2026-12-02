@@ -21,6 +21,9 @@
     backgroundImage: "backgroundImage",
     fonts: "fonts",
     networkLog: "networkLog",
+    feedSecrets: "feedSecrets",
+    feedEvents: "feedEvents",
+    gradeHistory: "gradeHistory",
   });
 
   // Timers are injectable so tests can drive time without waiting.
