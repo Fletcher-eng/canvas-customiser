@@ -70,6 +70,17 @@ if (typeof importScripts === "function") importScripts(...DEPS.map((p) => "/" + 
     return next;
   }
 
+  // Content scripts may only read storage.session after this. It runs on
+  // every wake, because the access level does not outlive a browser restart.
+  // Firefox and older Chrome lack the call, which only costs the cache.
+  try {
+    if (ext.storage.session && typeof ext.storage.session.setAccessLevel === "function") {
+      Promise.resolve(ext.storage.session.setAccessLevel({ accessLevel: "TRUSTED_AND_UNTRUSTED_CONTEXTS" })).catch(() => {});
+    }
+  } catch (_) {
+    // See above.
+  }
+
   // Listeners are added at the top level, as service workers require, so
   // they exist when the worker wakes up for an event.
   ext.runtime.onInstalled.addListener(() => { startUp().catch(() => {}); });
