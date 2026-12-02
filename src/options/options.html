@@ -31,6 +31,59 @@
       <ul id="domainList"></ul>
     </section>
 
+    <section aria-labelledby="widgetsHeading">
+      <h2 id="widgetsHeading">Widgets and pet</h2>
+      <div class="row">
+        <label for="widgetsEnabled">Show widgets</label>
+        <input type="checkbox" role="switch" id="widgetsEnabled">
+      </div>
+      <div class="row">
+        <label for="widgetsGrid">Snap grid</label>
+        <select id="widgetsGrid">
+          <option value="4">4 pixels</option>
+          <option value="8">8 pixels</option>
+          <option value="16">16 pixels</option>
+        </select>
+      </div>
+      <p class="help">Add and move widgets on your Canvas dashboard with Edit widgets.</p>
+      <ul id="widgetList"></ul>
+      <div class="row">
+        <button type="button" id="resetWidgets">Reset widgets</button>
+      </div>
+
+      <h3>Pet</h3>
+      <div class="row">
+        <label for="petEnabled">Show the cat</label>
+        <input type="checkbox" role="switch" id="petEnabled">
+      </div>
+      <div class="row">
+        <label for="petName">Name</label>
+        <input type="text" id="petName" maxlength="24" autocomplete="off">
+      </div>
+      <div class="row">
+        <label for="petSize">Size</label>
+        <input type="range" id="petSize" min="32" max="160" step="4">
+      </div>
+      <div class="row">
+        <label for="petSpeed">Speed</label>
+        <input type="range" id="petSpeed" min="0.5" max="2" step="0.1">
+      </div>
+      <div class="row">
+        <label for="petFollow">Follow my mouse</label>
+        <input type="checkbox" role="switch" id="petFollow">
+      </div>
+      <div class="row">
+        <label for="petShowOn">Show on</label>
+        <select id="petShowOn">
+          <option value="everywhere">Every Canvas page</option>
+          <option value="dashboard">Dashboard only</option>
+        </select>
+      </div>
+      <div class="row">
+        <button type="button" id="resetPet">Reset pet</button>
+      </div>
+    </section>
+
     <section aria-labelledby="backupHeading">
       <h2 id="backupHeading">Backup</h2>
       <div class="row">

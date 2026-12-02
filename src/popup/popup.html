@@ -16,12 +16,24 @@
     </div>
     <p id="safeHelp" class="help">Turns Easel off on every page until you switch it back.</p>
 
+    <div class="row">
+      <label for="widgetsOn">Show widgets</label>
+      <input type="checkbox" role="switch" id="widgetsOn">
+    </div>
+    <button type="button" id="editWidgets">Edit widgets</button>
+    <p id="popupStatus" class="help" role="status" aria-live="polite"></p>
+
     <button type="button" id="openSettings">Open settings</button>
 
     <h2>Page health</h2>
     <ul id="health" aria-live="polite"></ul>
   </main>
   <script src="../core/ns.js"></script>
+  <script src="../core/colour.js"></script>
+  <script src="../config/selectors.js"></script>
+  <script src="../core/tokens.js"></script>
+  <script src="../config/schema.js"></script>
+  <script src="../core/storage.js"></script>
   <script src="../core/safeMode.js"></script>
   <script src="popup.js"></script>
 </body>

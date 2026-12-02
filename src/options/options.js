@@ -106,6 +106,7 @@
   }
 
   function render() {
+    renderWidgets();
     seedBox.checked = settings.theme.useBrandSeed;
     for (const role of CO.tokens.ROLES) {
       const value = settings.theme.colours[role];
@@ -249,6 +250,129 @@
 
   safeBox.addEventListener("change", () => {
     CO.safeMode.set(area, safeBox.checked).catch((err) => say(err.message));
+  });
+
+  // The options page lists widgets by their stored type only, so it never
+  // needs the widget code itself.
+  const WIDGET_LABELS = { clock: "Clock", notes: "Notes", countdown: "Countdown", courseCards: "Courses", todo: "To do" };
+  const el = (id) => document.getElementById(id);
+  const widgetsEnabled = el("widgetsEnabled");
+  const widgetsGrid = el("widgetsGrid");
+  const widgetList = el("widgetList");
+  const pet = {
+    enabled: el("petEnabled"), name: el("petName"), size: el("petSize"),
+    speed: el("petSpeed"), follow: el("petFollow"), showOn: el("petShowOn"),
+  };
+
+  function setIfIdle(input, value) {
+    if (document.activeElement !== input) input.value = String(value);
+  }
+
+  function renderWidgets() {
+    widgetsEnabled.checked = settings.widgets.enabled;
+    widgetsGrid.value = String(settings.widgets.grid);
+    widgetList.replaceChildren();
+    if (!settings.widgets.items.length) {
+      const li = document.createElement("li");
+      li.className = "help";
+      li.textContent = "No widgets yet.";
+      widgetList.append(li);
+    }
+    for (const item of settings.widgets.items) {
+      const li = document.createElement("li");
+      const name = document.createElement("span");
+      const label = Object.prototype.hasOwnProperty.call(WIDGET_LABELS, item.type) ? WIDGET_LABELS[item.type] : item.type;
+      name.textContent = label + ", " + (item.showOn === "everywhere" ? "every Canvas page" : "dashboard only");
+      const remove = document.createElement("button");
+      remove.type = "button";
+      remove.textContent = "Remove";
+      remove.setAttribute("aria-label", "Remove " + label);
+      remove.addEventListener("click", () => removeWidget(item.id, label));
+      li.append(name, remove);
+      widgetList.append(li);
+    }
+    pet.enabled.checked = settings.pet.enabled;
+    setIfIdle(pet.name, settings.pet.name);
+    setIfIdle(pet.size, settings.pet.size);
+    setIfIdle(pet.speed, settings.pet.speed);
+    pet.follow.checked = settings.pet.followCursor;
+    pet.showOn.value = settings.pet.showOn;
+  }
+
+  async function removeWidget(id, label) {
+    if (!confirm("Remove this " + label + " widget and anything it holds?")) return;
+    try {
+      const { settings: current } = await store.load();
+      current.widgets.items = current.widgets.items.filter((i) => i.id !== id);
+      await store.save(current);
+      settings = current;
+      const got = await area.get([CO.KEYS.widgetData]);
+      const data = got[CO.KEYS.widgetData];
+      if (data && typeof data === "object" && Object.prototype.hasOwnProperty.call(data, id)) {
+        delete data[id];
+        await area.set({ [CO.KEYS.widgetData]: data });
+      }
+      render();
+      say(label + " was removed.");
+    } catch (err) {
+      say(err.message);
+    }
+  }
+
+  widgetsEnabled.addEventListener("change", () => {
+    settings.widgets.enabled = widgetsEnabled.checked;
+    saveSoon();
+    say(widgetsEnabled.checked ? "Widgets are on." : "Widgets are off.");
+  });
+  widgetsGrid.addEventListener("change", () => {
+    settings.widgets.grid = Number(widgetsGrid.value);
+    saveSoon();
+  });
+  pet.enabled.addEventListener("change", () => {
+    settings.pet.enabled = pet.enabled.checked;
+    saveSoon();
+    say(pet.enabled.checked ? settings.pet.name + " is on." : "The cat is off.");
+  });
+  pet.name.addEventListener("input", () => {
+    const name = pet.name.value.trim().slice(0, 24);
+    if (!name) return;
+    settings.pet.name = name;
+    saveSoon();
+  });
+  pet.size.addEventListener("input", () => {
+    settings.pet.size = Number(pet.size.value);
+    saveSoon();
+  });
+  pet.speed.addEventListener("input", () => {
+    settings.pet.speed = Number(pet.speed.value);
+    saveSoon();
+  });
+  pet.follow.addEventListener("change", () => {
+    settings.pet.followCursor = pet.follow.checked;
+    saveSoon();
+  });
+  pet.showOn.addEventListener("change", () => {
+    settings.pet.showOn = pet.showOn.value;
+    saveSoon();
+  });
+  el("resetWidgets").addEventListener("click", async () => {
+    if (!confirm("Remove every widget and what they hold?")) return;
+    try {
+      settings = await store.reset("widgets");
+      // Notes of widgets that no longer exist would only use up the 30 slots.
+      await area.set({ [CO.KEYS.widgetData]: {} });
+      render();
+      say("Widgets are back to normal.");
+    } catch (err) {
+      say(err.message);
+    }
+  });
+  el("resetPet").addEventListener("click", () => {
+    store.reset("pet").then((next) => {
+      settings = next;
+      render();
+      say("The pet is back to normal.");
+    }, (err) => say(err.message));
   });
 
   ext.storage.onChanged.addListener((changes, areaName) => {

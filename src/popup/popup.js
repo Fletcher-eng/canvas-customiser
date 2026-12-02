@@ -30,6 +30,40 @@
     CO.safeMode.set(area, safeBox.checked).catch(() => showSafe());
   });
 
+  const widgetsBox = document.getElementById("widgetsOn");
+  const popupStatus = document.getElementById("popupStatus");
+  const store = CO.getStore();
+
+  async function showWidgets() {
+    const { settings } = await store.load();
+    widgetsBox.checked = settings.widgets.enabled;
+  }
+
+  widgetsBox.addEventListener("change", async () => {
+    try {
+      const { settings } = await store.load();
+      settings.widgets.enabled = widgetsBox.checked;
+      await store.save(settings);
+    } catch (err) {
+      popupStatus.textContent = err.message;
+      showWidgets().catch(() => {});
+    }
+  });
+
+  // The widgets module answers this message only on a Canvas tab where it
+  // is running, so a failed send means the student is somewhere else.
+  document.getElementById("editWidgets").addEventListener("click", async () => {
+    popupStatus.textContent = "";
+    try {
+      const [tab] = await ext.tabs.query({ active: true, currentWindow: true });
+      const r = tab ? await ext.tabs.sendMessage(tab.id, { type: "widgets:edit" }) : null;
+      if (!r || !r.ok) throw new Error("no widgets");
+      window.close();
+    } catch (_) {
+      popupStatus.textContent = "Open your Canvas dashboard first";
+    }
+  });
+
   document.getElementById("openSettings").addEventListener("click", () => {
     ext.runtime.openOptionsPage();
   });
@@ -69,8 +103,10 @@
     if (areaName !== "local") return;
     if (changes[CO.KEYS.safeMode]) safeBox.checked = changes[CO.KEYS.safeMode].newValue === true;
     if (changes[CO.KEYS.health]) renderHealth(changes[CO.KEYS.health].newValue);
+    if (changes[CO.KEYS.settings]) showWidgets().catch(() => {});
   });
 
   showSafe();
+  showWidgets().catch(() => {});
   showHealth().catch(() => renderHealth(null));
 })();

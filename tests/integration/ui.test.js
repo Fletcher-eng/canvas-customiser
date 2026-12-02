@@ -62,3 +62,49 @@ test("the options page repaints an open tab, exports and imports", async () => {
   await options.close();
   await canvas.close();
 });
+
+test("the options page controls widgets and the pet", async () => {
+  await clearLocal(env.sw);
+  const note = { id: "note0001", type: "notes", x: 0.1, y: 0.1, w: 260, h: 180, showOn: "dashboard", opacity: 1, config: {} };
+  const odd = { id: "odd00001", type: "mystery", x: 0.5, y: 0.1, w: 260, h: 180, showOn: "everywhere", opacity: 1, config: {} };
+  await setSettings(env.sw, { widgets: { items: [note, odd] } });
+  await env.sw.evaluate(() => chrome.storage.local.set({ widgetData: { note0001: { text: "hi" }, odd00001: { a: 1 } } }));
+  const options = await env.ctx.newPage();
+  options.on("dialog", (d) => d.accept());
+  await options.goto("chrome-extension://" + env.extId + "/options/options.html");
+  const items = await options.locator("#widgetList li").allTextContents();
+  assert.match(items[0], /Notes, dashboard only/);
+  assert.match(items[1], /mystery, every Canvas page/);
+  await options.getByRole("button", { name: "Remove Notes" }).click();
+  assert.equal(await waitFor(async () => (await getLocal(env.sw, "settings")).widgets.items.length, 1), 1);
+  assert.deepEqual(await waitFor(async () => Object.keys(await getLocal(env.sw, "widgetData")).join(), "odd00001"), "odd00001");
+
+  await options.getByRole("switch", { name: "Show widgets" }).uncheck();
+  assert.equal(await waitFor(async () => (await getLocal(env.sw, "settings")).widgets.enabled, false), false);
+  await options.locator("#widgetsGrid").selectOption("16");
+  await options.getByRole("switch", { name: "Show the cat" }).check();
+  await options.getByLabel("Name").fill("Mochi");
+  await options.getByRole("switch", { name: "Follow my mouse" }).check();
+  const pet = await waitFor(async () => {
+    const s = await getLocal(env.sw, "settings");
+    return s.pet.name === "Mochi" && s.pet.followCursor && s.widgets.grid === 16 ? "ok" : JSON.stringify(s.pet);
+  }, "ok");
+  assert.equal(pet, "ok");
+  await options.getByRole("button", { name: "Reset pet" }).click();
+  assert.equal(await waitFor(async () => (await getLocal(env.sw, "settings")).pet.name, "Pip"), "Pip");
+  await options.close();
+});
+
+test("the popup widgets switch and a failed Edit widgets", async () => {
+  await clearLocal(env.sw);
+  await setSettings(env.sw, {});
+  const popup = await env.ctx.newPage();
+  await popup.goto("chrome-extension://" + env.extId + "/popup/popup.html");
+  await popup.getByRole("switch", { name: "Show widgets" }).uncheck();
+  assert.equal(await waitFor(async () => (await getLocal(env.sw, "settings")).widgets.enabled, false), false);
+  // The active tab is the popup page itself, which has no widgets.
+  await popup.getByRole("button", { name: "Edit widgets" }).click();
+  assert.equal(await waitFor(() => popup.locator("#popupStatus").textContent(), "Open your Canvas dashboard first"),
+    "Open your Canvas dashboard first");
+  await popup.close();
+});
