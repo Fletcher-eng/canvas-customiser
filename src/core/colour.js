@@ -88,5 +88,69 @@
     return null;
   }
 
-  CO.colour = { normalise };
+  function channels(hex) {
+    const h = normalise(hex);
+    if (!h) return null;
+    return {
+      r: parseInt(h.slice(1, 3), 16),
+      g: parseInt(h.slice(3, 5), 16),
+      b: parseInt(h.slice(5, 7), 16),
+      a: h.length === 9 ? parseInt(h.slice(7, 9), 16) / 255 : 1,
+    };
+  }
+
+  function linear(c) {
+    const v = c / 255;
+    return v <= 0.04045 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4);
+  }
+
+  function lumOf(rgb) {
+    return 0.2126 * linear(rgb.r) + 0.7152 * linear(rgb.g) + 0.0722 * linear(rgb.b);
+  }
+
+  // WCAG relative luminance. NaN for a colour we cannot read, so a broken
+  // value fails every contrast rule instead of passing quietly.
+  function luminance(hex) {
+    const c = channels(hex);
+    return c ? lumOf(c) : NaN;
+  }
+
+  function contrast(a, b) {
+    const la = luminance(a);
+    const lb = luminance(b);
+    return (Math.max(la, lb) + 0.05) / (Math.min(la, lb) + 0.05);
+  }
+
+  function mix(a, b, t) {
+    const x = channels(a);
+    const y = channels(b);
+    if (!x || !y) return null;
+    const k = Math.min(1, Math.max(0, Number(t) || 0));
+    return "#" + ["r", "g", "b"].map((ch) => hex2(x[ch] + (y[ch] - x[ch]) * k)).join("");
+  }
+
+  // Computed styles always come back as rgb() or rgba(), so this reads those
+  // directly and keeps the exact alpha; anything else goes through normalise.
+  const COMPUTED = /^rgba?\(\s*(\d+(?:\.\d+)?)\s*[, ]\s*(\d+(?:\.\d+)?)\s*[, ]\s*(\d+(?:\.\d+)?)\s*(?:[,/]\s*(\d*\.?\d+)\s*)?\)$/i;
+
+  function parseToRgba(css) {
+    if (typeof css !== "string") return null;
+    const s = css.trim();
+    const m = COMPUTED.exec(s);
+    if (m) {
+      const [r, g, b] = [m[1], m[2], m[3]].map(Number);
+      const a = m[4] === undefined ? 1 : Number(m[4]);
+      if ([r, g, b].some((v) => v > 255) || a > 1) return null;
+      return { r, g, b, a };
+    }
+    return channels(s);
+  }
+
+  // Luminance of an already parsed colour, for the runtime pass, which has
+  // channels from parseToRgba rather than hex.
+  function rgbaLuminance(rgba) {
+    return lumOf(rgba);
+  }
+
+  CO.colour = { normalise, luminance, contrast, mix, parseToRgba, rgbaLuminance };
 })();
