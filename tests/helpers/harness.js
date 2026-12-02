@@ -35,6 +35,9 @@ async function launch() {
       "--host-resolver-rules=MAP canvas.myschool.test 127.0.0.1, MAP feeds.myschool.test 127.0.0.1",
       // The container sets a proxy for outside traffic; the test hosts are all local.
       "--no-proxy-server",
+      // ignoreHTTPSErrors covers pages only; the service worker fetches the
+      // mock calendar feed over HTTPS with the throwaway certificate.
+      "--ignore-certificate-errors",
     ],
   });
   const sw = ctx.serviceWorkers()[0] || (await ctx.waitForEvent("serviceworker"));

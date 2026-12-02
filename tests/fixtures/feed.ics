@@ -1,0 +1,36 @@
+BEGIN:VCALENDAR
+VERSION:2.0
+PRODID:Easel test feed
+X-WR-CALNAME:Biology class
+BEGIN:VEVENT
+UID:classroom_lab@google.com
+DTSTART:@utc:0@1500
+DTEND:@utc:0@1600
+SUMMARY:Lab report: cells\, part 2
+LOCATION:Room 12
+DESCRIPTION:Due today
+END:VEVENT
+BEGIN:VEVENT
+UID:classroom_quiz@google.com
+DTSTART:@utc:1@1000
+SUMMARY:Quiz on <b>atoms</b>
+END:VEVENT
+BEGIN:VEVENT
+UID:weekly_club@example.com
+DTSTART:@utc:-14@1800
+DTEND:@utc:-14@1900
+RRULE:FREQ=WEEKLY;COUNT=8
+SUMMARY:Science club
+END:VEVENT
+BEGIN:VEVENT
+UID:trip@example.com
+DTSTART;VALUE=DATE:@date:2
+DTEND;VALUE=DATE:@date:3
+SUMMARY:Field trip
+END:VEVENT
+BEGIN:VEVENT
+UID:evil@example.com
+DTSTART:@utc:1@1200
+SUMMARY:<script>window.__pwned=1</script><img src=x onerror="window.__pwned=1">
+END:VEVENT
+END:VCALENDAR

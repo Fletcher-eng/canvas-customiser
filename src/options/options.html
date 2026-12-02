@@ -320,6 +320,25 @@
       <p id="gradesStatus" role="status"></p>
     </section>
 
+    <section aria-labelledby="feedsHeading" id="feedsSection">
+      <h2 id="feedsHeading">Calendar feeds</h2>
+      <p class="help">Add any calendar that gives you an iCal link. For Google Classroom, open Google Calendar on a computer, go to Settings, pick your class calendar on the left, open Integrate calendar, and copy the Secret address in iCal format. Classroom puts assignment due dates on that calendar.</p>
+      <p class="help">The link is a secret, like a password. Easel keeps it only on this device, never puts it in exports, and never shows it again after you add it.</p>
+      <div class="row">
+        <label for="feedName">Feed title</label>
+        <input type="text" id="feedName" maxlength="40" autocomplete="off">
+      </div>
+      <div class="row">
+        <label for="feedUrl">Calendar link</label>
+        <input type="password" id="feedUrl" autocomplete="off" spellcheck="false">
+      </div>
+      <div class="row">
+        <button type="button" id="addFeed">Add feed</button>
+      </div>
+      <p id="feedStatus" role="status"></p>
+      <ul id="feedList" class="feedList"></ul>
+    </section>
+
     <section aria-labelledby="netlogHeading">
       <h2 id="netlogHeading">Network log</h2>
       <p class="help">Every request Easel makes to a site outside your school is listed here. Requests to your own Canvas are not listed, because they go to the page you are already on.</p>
@@ -372,5 +391,8 @@
   <script src="netlogPanel.js"></script>
   <script src="../grades/data.js"></script>
   <script src="gradesPanel.js"></script>
+  <script src="../widgets/util.js"></script>
+  <script src="../background/feeds.js"></script>
+  <script src="feedsPanel.js"></script>
 </body>
 </html>

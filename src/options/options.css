@@ -268,3 +268,11 @@ h3 {
   padding: 4px 8px;
   border-bottom: 1px solid var(--line);
 }
+
+.feedList li.feed {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 0;
+}

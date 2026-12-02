@@ -1,0 +1,150 @@
+"use strict";
+// Calendar feeds on the settings page, against a mock calendar host. The
+// link is a secret, so every place it could leak is checked.
+const test = require("node:test");
+const assert = require("node:assert/strict");
+const { startServers } = require("../helpers/server.js");
+const { launch, setSettings, getLocal, clearLocal, waitFor } = require("../helpers/harness.js");
+
+let env;
+let servers;
+
+const TOKEN = "private-9f8e7d6c5b4a39281706f5e4d3c2b1a0";
+const feedUrl = (file = "feed.ics") => "https://feeds.myschool.test:" + servers.httpsPort + "/calendar/ical/class/" + TOKEN + "/" + file;
+
+test.before(async () => {
+  servers = await startServers();
+  env = await launch();
+});
+
+test.after(async () => {
+  await env.close();
+  servers.close();
+});
+
+test.beforeEach(async () => {
+  await clearLocal(env.sw);
+  await servers.setState({});
+  await setSettings(env.sw, {});
+});
+
+async function openOptions() {
+  const options = await env.ctx.newPage();
+  const consoleText = [];
+  options.on("console", (m) => consoleText.push(m.text()));
+  await options.goto("chrome-extension://" + env.extId + "/options/options.html");
+  await options.locator("#addFeed").waitFor();
+  return { options, consoleText };
+}
+
+async function addFeed(options, name, url) {
+  await options.locator("#feedName").fill(name);
+  await options.locator("#feedUrl").fill(url);
+  await options.getByRole("button", { name: "Add feed" }).click();
+}
+
+function assertNoSecret(label, text) {
+  for (const part of [TOKEN, "/calendar/ical/class", "feed.ics", "missing.ics"]) assert.ok(!String(text).includes(part), label + " holds " + part);
+}
+
+test("adding a feed keeps the link only in feedSecrets and loads its events", async (t) => {
+  if (!servers.httpsPort) return t.skip("no openssl");
+  const { options, consoleText } = await openOptions();
+  assert.equal(await options.locator("#feedUrl").getAttribute("type"), "password");
+  await addFeed(options, "Biology class", feedUrl());
+  assert.match(await waitFor(async () => {
+    const s = await options.locator("#feedStatus").textContent();
+    return /events? found/.test(s) ? "done" : s;
+  }, "done", 8000), /done/);
+  assert.match(await options.locator("#feedStatus").textContent(), /^\d+ events? found\.?$/);
+
+  const secrets = await getLocal(env.sw, "feedSecrets");
+  const ids = Object.keys(secrets);
+  assert.equal(ids.length, 1);
+  assert.equal(secrets[ids[0]], feedUrl());
+  const settings = await getLocal(env.sw, "settings");
+  assert.deepEqual(settings.feeds, [{ id: ids[0], name: "Biology class", enabled: true }]);
+  assertNoSecret("settings", JSON.stringify(settings));
+  const events = (await getLocal(env.sw, "feedEvents"))[ids[0]].events;
+  const titles = events.map((e) => e.title);
+  assert.ok(titles.includes("Lab report: cells, part 2"));
+  assert.ok(titles.includes("Field trip"));
+  assert.ok(titles.filter((x) => x === "Science club").length >= 2);
+  assert.ok(titles.includes('<script>window.__pwned=1</script><img src=x onerror="window.__pwned=1">'));
+
+  const log = await getLocal(env.sw, "networkLog");
+  assert.deepEqual(log.map((e) => [e.host, e.purpose]), [["feeds.myschool.test", "calendar feed"]]);
+  assertNoSecret("network log", JSON.stringify(log));
+  const feedReqs = (await servers.log()).feedRequests;
+  assert.equal(feedReqs.length, 1);
+  assert.equal(feedReqs[0].cookie, "", "no cookies are sent");
+
+  // The list shows the name and host, and the link is never shown again.
+  const item = options.locator("#feedList li");
+  assert.equal(await item.count(), 1);
+  assert.match(await item.textContent(), /Biology class/);
+  assert.match(await item.textContent(), /feeds\.myschool\.test/);
+  assert.equal(await options.locator("#feedUrl").inputValue(), "");
+  assertNoSecret("page", await options.evaluate(() => document.documentElement.outerHTML + [...document.querySelectorAll("input")].map((i) => i.value).join(" ")));
+
+  const exported = await options.evaluate(() => CO.getStore().exportJson());
+  assertNoSecret("export", exported);
+  assert.ok(!exported.includes("feedSecrets") && !exported.includes("feedEvents"));
+  assertNoSecret("console", consoleText.join("\n"));
+  assert.equal(await options.evaluate(() => window.__pwned), undefined);
+
+  // Refresh now asks again even though the cache is fresh.
+  await options.getByRole("button", { name: "Refresh Biology class now" }).click();
+  assert.equal(await waitFor(async () => (await servers.log()).feedRequests.length, 2, 6000), 2);
+  assert.equal(await waitFor(async () => (await getLocal(env.sw, "networkLog")).length, 2, 3000), 2);
+
+  // The switch turns the feed off in settings only.
+  await options.getByRole("switch", { name: "Show Biology class" }).uncheck();
+  assert.equal(await waitFor(async () => (await getLocal(env.sw, "settings")).feeds[0].enabled, false, 3000), false);
+
+  // Remove takes away the secret, the events and the entry.
+  await options.getByRole("button", { name: "Remove Biology class" }).click();
+  assert.equal(await waitFor(async () => (await getLocal(env.sw, "settings")).feeds.length, 0, 3000), 0);
+  assert.deepEqual(await getLocal(env.sw, "feedSecrets"), {});
+  assert.deepEqual(await getLocal(env.sw, "feedEvents"), {});
+  assert.equal(await options.locator("#feedList li.feed").count(), 0);
+  await options.close();
+});
+
+test("a feed that answers 404 shows the reason and stores nothing", async (t) => {
+  if (!servers.httpsPort) return t.skip("no openssl");
+  const { options, consoleText } = await openOptions();
+  await addFeed(options, "Old link", feedUrl("missing.ics"));
+  assert.equal(await waitFor(async () => /was not found/.test(await options.locator("#feedStatus").textContent()), true, 8000), true);
+  assertNoSecret("status", await options.locator("#feedStatus").textContent());
+  assert.deepEqual(await getLocal(env.sw, "feedSecrets") || {}, {});
+  assert.deepEqual(await getLocal(env.sw, "feedEvents") || {}, {});
+  assert.deepEqual((await getLocal(env.sw, "settings")).feeds, []);
+  // The link stays in the box so it can be fixed, but is still hidden.
+  assert.equal(await options.locator("#feedUrl").getAttribute("type"), "password");
+  assertNoSecret("console", consoleText.join("\n"));
+  await options.close();
+});
+
+test("an HTML page instead of a calendar is refused", async (t) => {
+  if (!servers.httpsPort) return t.skip("no openssl");
+  await servers.setState({ feedMode: "html" });
+  const { options } = await openOptions();
+  await addFeed(options, "Sign in page", feedUrl());
+  assert.equal(await waitFor(async () => /not a calendar/.test(await options.locator("#feedStatus").textContent()), true, 8000), true);
+  assert.deepEqual((await getLocal(env.sw, "settings")).feeds, []);
+  await options.close();
+});
+
+test("bad links are refused before anything is asked or stored", async () => {
+  const { options } = await openOptions();
+  for (const [link, reason] of [["http://feeds.myschool.test/x.ics", /https or webcal/], ["https://192.168.0.2/x.ics", /number address/], ["nonsense", /does not look like a link/]]) {
+    await addFeed(options, "Bad", link);
+    assert.match(await options.locator("#feedStatus").textContent(), reason);
+  }
+  await addFeed(options, "", feedUrl());
+  assert.match(await options.locator("#feedStatus").textContent(), /title first/);
+  assert.equal((await servers.log()).feedRequests.length, 0);
+  assert.equal(await getLocal(env.sw, "feedSecrets"), undefined);
+  await options.close();
+});

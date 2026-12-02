@@ -16,7 +16,7 @@ const SPLIT = "<!-- split -->";
 const LOGIN_PAGE = "<!doctype html><html><head><title>Log In to Canvas</title></head><body><form>Log in</form></body></html>";
 
 function defaultState() {
-  return { coursePages: 1, rateLimitNext: 0, loginPage: false, hideGrades: false, delayMs: 0, fontMode: "ok", coursesFixture: "courses" };
+  return { coursePages: 1, rateLimitNext: 0, loginPage: false, hideGrades: false, delayMs: 0, fontMode: "ok", coursesFixture: "courses", feedMode: "ok" };
 }
 
 // Planner fixtures hold "@day:N@HH:MM" and "@today" so due dates stay
@@ -85,6 +85,10 @@ function handler(delayMs, ctl) {
       apiRequest(req, res, url, ctl);
       return;
     }
+    if (url.pathname.endsWith(".ics")) {
+      feedRequest(req, res, url, ctl);
+      return;
+    }
     if (url.pathname === "/css2" || url.pathname.startsWith("/fontfile/")) {
       fontRequest(req, res, url, ctl);
       return;
@@ -134,10 +138,48 @@ function fontRequest(req, res, url, ctl) {
   res.end(css);
 }
 
+// Feed fixtures hold "@utc:N@HHMM" (a UTC time on the local day N days
+// from today, so it lands on the right local date) and "@date:N".
+function resolveIcs(text) {
+  const pad = (n) => String(n).padStart(2, "0");
+  return text
+    .replace(/@utc:(-?\d+)@(\d\d)(\d\d)/g, (_, d, h, m) => {
+      const now = new Date();
+      const t = new Date(now.getFullYear(), now.getMonth(), now.getDate() + Number(d), Number(h), Number(m));
+      return t.getUTCFullYear() + pad(t.getUTCMonth() + 1) + pad(t.getUTCDate()) + "T" + pad(t.getUTCHours()) + pad(t.getUTCMinutes()) + "00Z";
+    })
+    .replace(/@date:(-?\d+)/g, (_, d) => {
+      const now = new Date();
+      const t = new Date(now.getFullYear(), now.getMonth(), now.getDate() + Number(d));
+      return t.getFullYear() + pad(t.getMonth() + 1) + pad(t.getDate());
+    })
+    .replace(/\r?\n/g, "\r\n");
+}
+
+// A stand in for a calendar host. The file is picked by the last part of
+// the path, so a test link can carry a long secret looking path.
+function feedRequest(req, res, url, ctl) {
+  ctl.feedLog.push({ path: url.pathname, query: url.search, cookie: req.headers.cookie || "", host: req.headers.host || "" });
+  const name = url.pathname.split("/").pop();
+  if (ctl.state.feedMode === "html") {
+    res.writeHead(200, { "Content-Type": "text/html" });
+    res.end("<!doctype html><html><body>Sign in</body></html>");
+    return;
+  }
+  const file = path.join(FIXTURES, name);
+  if (!/^[A-Za-z]{1,40}\.ics$/.test(name) || !fs.existsSync(file)) {
+    res.writeHead(404, { "Content-Type": "text/plain" });
+    res.end("not found");
+    return;
+  }
+  res.writeHead(200, { "Content-Type": "text/calendar; charset=utf-8", "Cache-Control": "no-store" });
+  res.end(resolveIcs(fs.readFileSync(file, "utf8")));
+}
+
 function testControl(req, res, url, ctl) {
   if (url.pathname === "/__test/log") {
     res.writeHead(200, { "Content-Type": "application/json" });
-    res.end(JSON.stringify({ requests: ctl.log, maxInFlight: ctl.maxInFlight, fontRequests: ctl.fontLog }));
+    res.end(JSON.stringify({ requests: ctl.log, maxInFlight: ctl.maxInFlight, fontRequests: ctl.fontLog, feedRequests: ctl.feedLog }));
     return;
   }
   if (url.pathname === "/__test/state" && req.method === "POST") {
@@ -147,6 +189,7 @@ function testControl(req, res, url, ctl) {
       ctl.state = { ...defaultState(), ...(body ? JSON.parse(body) : {}) };
       ctl.log = [];
       ctl.fontLog = [];
+      ctl.feedLog = [];
       ctl.maxInFlight = 0;
       res.writeHead(200, { "Content-Type": "application/json" });
       res.end("{}");
@@ -197,7 +240,7 @@ function listen(server) {
 
 async function startServers({ delayMs = 0 } = {}) {
   // One control state for both servers, set by tests through /__test/state.
-  const ctl = { state: defaultState(), log: [], fontLog: [], inFlight: 0, maxInFlight: 0 };
+  const ctl = { state: defaultState(), log: [], fontLog: [], feedLog: [], inFlight: 0, maxInFlight: 0 };
   const httpServer = http.createServer(handler(delayMs, ctl));
   const httpPort = await listen(httpServer);
   let httpsServer = null;
