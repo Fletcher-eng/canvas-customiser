@@ -52,7 +52,8 @@ test("the pet moves or changes what it is doing", async () => {
   const pet = page.locator("[data-co=pet]");
   const read = () => pet.evaluate((el) => el.dataset.state + "|" + el.style.transform);
   const first = await read();
-  const changed = await until(async () => (await read()) !== first, 10000);
+  // A random sleep can last 15 seconds, so 10 seconds sometimes saw no change.
+  const changed = await until(async () => (await read()) !== first, 20000);
   assert.ok(changed, "pet changed from " + first);
   await page.close();
 });

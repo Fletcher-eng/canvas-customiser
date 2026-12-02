@@ -18,8 +18,8 @@ test("defaults are fresh, complete and valid", () => {
   const a = schema.defaults();
   const b = schema.defaults();
   assert.notEqual(a, b);
-  assert.equal(a.schemaVersion, 2);
-  assert.equal(schema.VERSION, 2);
+  assert.equal(a.schemaVersion, 3);
+  assert.equal(schema.VERSION, 3);
   assert.equal(a.enabled, true);
   assert.equal(a.theme.useBrandSeed, true);
   assert.deepEqual(plain(a.domains), []);
@@ -102,7 +102,7 @@ test("migrate treats non objects as invalid and gives defaults", () => {
 test("the real migration fills a legacy object", () => {
   const m = schema.migrate({ theme: { colours: { bg: "#fff" } } });
   assert.equal(m.changed, true);
-  assert.equal(m.value.schemaVersion, 2);
+  assert.equal(m.value.schemaVersion, 3);
   const v = schema.validate(m.value);
   assert.equal(v.ok, true, v.errors.join());
   assert.equal(v.value.theme.colours.bg, "#ffffff");
@@ -178,12 +178,12 @@ test("version 2 defaults have widgets and a pet", () => {
   assert.deepEqual(plain(d.pet), { enabled: false, kind: "cat", name: "Pip", size: 64, speed: 1, followCursor: false, showOn: "everywhere" });
 });
 
-test("a version 1 object migrates to version 2 and keeps its colours", () => {
+test("a version 1 object migrates to version 3 and keeps its colours", () => {
   const v1 = { schemaVersion: 1, enabled: true, theme: { useBrandSeed: false, colours: { bg: "#112233" } }, domains: ["a.edu"] };
   const m = schema.migrate(v1);
   assert.equal(m.changed, true);
   assert.equal(m.from, 1);
-  assert.equal(m.value.schemaVersion, 2);
+  assert.equal(m.value.schemaVersion, 3);
   const v = schema.validate(m.value);
   assert.equal(v.ok, true, v.errors.join());
   assert.equal(v.value.theme.colours.bg, "#112233");
@@ -299,4 +299,89 @@ test("a settings object of about 1 MB validates quickly and capped", () => {
   assert.ok(Date.now() - t0 < 500);
   assert.equal(r.value.widgets.items.length, 30);
   assert.ok(JSON.stringify(r.value).length < 30000);
+});
+
+function v2Object() {
+  const colours = {};
+  for (const r of CO.tokens.ROLES) colours[r] = null;
+  colours.bg = "#112233";
+  colours.link = "#aa0000";
+  return {
+    schemaVersion: 2, enabled: true, theme: { useBrandSeed: false, colours }, domains: ["a.edu"],
+    widgets: { enabled: true, grid: 8, items: [] },
+    pet: { enabled: false, kind: "cat", name: "Pip", size: 64, speed: 1, followCursor: false, showOn: "everywhere" },
+  };
+}
+
+test("a version 2 object migrates to version 3, keeps its colours and gains appearance", () => {
+  const m = schema.migrate(v2Object());
+  assert.equal(m.changed, true);
+  assert.equal(m.from, 2);
+  assert.equal(m.value.schemaVersion, 3);
+  const v = schema.validate(m.value);
+  assert.equal(v.ok, true, v.errors.join());
+  assert.equal(v.value.theme.colours.bg, "#112233");
+  assert.equal(v.value.theme.colours.link, "#aa0000");
+  assert.equal(v.value.theme.useBrandSeed, false);
+  assert.deepEqual(plain(v.value.appearance), {
+    mode: "off", preset: "dark",
+    schedule: { kind: "device", from: "19:00", to: "07:00", lat: null, lon: null },
+    remap: true, darkenTools: true,
+  });
+  for (const r of CO.tokens.ROLES) assert.equal(v.value.theme.darkColours[r], null, r);
+});
+
+function withAppearance(appearance, darkColours) {
+  const s = schema.defaults();
+  s.appearance = { ...s.appearance, ...appearance };
+  if (darkColours) s.theme.darkColours = { ...s.theme.darkColours, ...darkColours };
+  return s;
+}
+
+test("appearance fields are checked one by one", () => {
+  const bad = schema.validate(withAppearance({ mode: "sometimes", preset: "neon", remap: "yes", darkenTools: 1 }));
+  assert.equal(bad.ok, false);
+  for (const e of ["appearance.mode", "appearance.preset", "appearance.remap", "appearance.darkenTools"]) {
+    assert.ok(bad.errors.includes(e), e);
+  }
+  assert.equal(bad.value.appearance.mode, "off");
+  assert.equal(bad.value.appearance.preset, "dark");
+  assert.equal(bad.value.appearance.remap, true);
+  assert.equal(bad.value.appearance.darkenTools, true);
+
+  const good = schema.validate(withAppearance({ mode: "schedule", preset: "amoled", remap: false, darkenTools: false,
+    schedule: { kind: "sunset", from: "6:30", to: "22:15", lat: -33.9, lon: 151.2 } }));
+  assert.equal(good.ok, true, good.errors.join());
+  assert.equal(good.value.appearance.preset, "amoled");
+  assert.deepEqual(plain(good.value.appearance.schedule), { kind: "sunset", from: "6:30", to: "22:15", lat: -33.9, lon: 151.2 });
+});
+
+test("schedule times, kind, latitude and longitude fall back with an error", () => {
+  const v = schema.validate(withAppearance({ schedule: { kind: "moon", from: "7:5", to: "25:00", lat: 95, lon: -181 } }));
+  assert.equal(v.ok, false);
+  for (const e of ["appearance.schedule.kind", "appearance.schedule.from", "appearance.schedule.to",
+    "appearance.schedule.lat", "appearance.schedule.lon"]) assert.ok(v.errors.includes(e), e);
+  assert.deepEqual(plain(v.value.appearance.schedule), { kind: "device", from: "19:00", to: "07:00", lat: null, lon: null });
+  const s = schema.validate(withAppearance({ schedule: { lat: "40", lon: NaN } }));
+  assert.equal(s.value.appearance.schedule.lat, null);
+  assert.equal(s.value.appearance.schedule.lon, null);
+  assert.ok(s.errors.includes("appearance.schedule.lat"));
+  const edge = schema.validate(withAppearance({ schedule: { kind: "hours", from: "00:00", to: "23:59", lat: 90, lon: -180 } }));
+  assert.equal(edge.ok, true, edge.errors.join());
+});
+
+test("dark colours are normalised like light ones", () => {
+  const v = schema.validate(withAppearance({}, { accent: "#F00", link: "rgb(1, 2, 3)", text: "banana" }));
+  assert.equal(v.value.theme.darkColours.accent, "#ff0000");
+  assert.equal(v.value.theme.darkColours.link, "#010203");
+  assert.equal(v.value.theme.darkColours.text, null);
+  assert.ok(v.errors.includes("theme.darkColours.text"));
+});
+
+test("hostile appearance values cannot add prototype keys", () => {
+  const raw = JSON.parse('{"appearance":{"__proto__":{"x":1},"schedule":{"__proto__":{"y":1}}}}');
+  const v = schema.validate(raw);
+  assert.equal(v.value.appearance.x, undefined);
+  assert.equal({}.x, undefined);
+  assert.equal(v.value.appearance.schedule.y, undefined);
 });

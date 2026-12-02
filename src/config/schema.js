@@ -6,7 +6,7 @@
 (function () {
   const CO = (globalThis.CO = globalThis.CO || {});
 
-  const VERSION = 2;
+  const VERSION = 3;
   const MAX_DOMAINS = 20;
   const MAX_WIDGETS = 30;
   const MAX_CONFIG = 4000;
@@ -15,6 +15,12 @@
   const TYPE_RE = /^[A-Za-z]{1,24}$/;
   const SHOW_ON = ["dashboard", "everywhere"];
   const GRIDS = [4, 8, 16];
+  const MODES = ["off", "on", "schedule"];
+  const PRESETS = ["dark", "dim", "amoled", "pastel"];
+  const KINDS = ["device", "hours", "sunset"];
+  // The same rule as CO.schedule.parseTime, kept here because schema.js
+  // loads in places schedule.js does not, such as the service worker.
+  const TIME_RE = /^(\d{1,2}):(\d{2})$/;
   // Ranges and the value used when a stored field is not a number at all.
   const ITEM_NUMBERS = {
     x: { min: 0, max: 1, def: 0.05 },
@@ -41,11 +47,22 @@
 
   function defaults() {
     const colours = {};
-    for (const role of CO.tokens.ROLES) colours[role] = null;
+    const darkColours = {};
+    for (const role of CO.tokens.ROLES) {
+      colours[role] = null;
+      darkColours[role] = null;
+    }
     return {
       schemaVersion: VERSION,
       enabled: true,
-      theme: { useBrandSeed: true, colours },
+      theme: { useBrandSeed: true, colours, darkColours },
+      appearance: {
+        mode: "off",
+        preset: "dark",
+        schedule: { kind: "device", from: "19:00", to: "07:00", lat: null, lon: null },
+        remap: true,
+        darkenTools: true,
+      },
       domains: [],
       widgets: { enabled: true, grid: 8, items: [] },
       pet: { enabled: false, kind: "cat", name: "Pip", size: 64, speed: 1, followCursor: false, showOn: "everywhere" },
@@ -177,6 +194,62 @@
     }
   }
 
+  function validTime(text) {
+    const m = typeof text === "string" ? TIME_RE.exec(text) : null;
+    return Boolean(m) && Number(m[1]) <= 23 && Number(m[2]) <= 59;
+  }
+
+  function validateColours(raw, out, where, errors) {
+    if (!isPlainObject(raw)) {
+      errors.push(where);
+      return;
+    }
+    for (const role of CO.tokens.ROLES) {
+      if (!own(raw, role) || raw[role] === null) continue;
+      const c = CO.colour.normalise(raw[role]);
+      if (c) out[role] = c;
+      else errors.push(where + "." + role);
+    }
+  }
+
+  function pick(raw, value, key, allowed, where, errors) {
+    if (!own(raw, key)) return;
+    if (allowed.includes(raw[key])) value[key] = raw[key];
+    else errors.push(where + "." + key);
+  }
+
+  function validateAppearance(raw, value, errors) {
+    if (!isPlainObject(raw)) {
+      errors.push("appearance");
+      return;
+    }
+    pick(raw, value, "mode", MODES, "appearance", errors);
+    pick(raw, value, "preset", PRESETS, "appearance", errors);
+    for (const key of ["remap", "darkenTools"]) {
+      if (!own(raw, key)) continue;
+      if (typeof raw[key] === "boolean") value[key] = raw[key];
+      else errors.push("appearance." + key);
+    }
+    if (!own(raw, "schedule")) return;
+    const sch = raw.schedule;
+    if (!isPlainObject(sch)) {
+      errors.push("appearance.schedule");
+      return;
+    }
+    const out = value.schedule;
+    pick(sch, out, "kind", KINDS, "appearance.schedule", errors);
+    for (const key of ["from", "to"]) {
+      if (!own(sch, key)) continue;
+      if (validTime(sch[key])) out[key] = sch[key];
+      else errors.push("appearance.schedule." + key);
+    }
+    for (const [key, limit] of [["lat", 90], ["lon", 180]]) {
+      if (!own(sch, key) || sch[key] === null) continue;
+      if (isNumber(sch[key]) && sch[key] >= -limit && sch[key] <= limit) out[key] = sch[key];
+      else errors.push("appearance.schedule." + key);
+    }
+  }
+
   function validateWidgetData(raw) {
     const errors = [];
     const value = {};
@@ -261,19 +334,8 @@
           if (typeof theme.useBrandSeed === "boolean") value.theme.useBrandSeed = theme.useBrandSeed;
           else errors.push("theme.useBrandSeed");
         }
-        if (own(theme, "colours")) {
-          const colours = theme.colours;
-          if (!isPlainObject(colours)) {
-            errors.push("theme.colours");
-          } else {
-            for (const role of CO.tokens.ROLES) {
-              if (!own(colours, role) || colours[role] === null) continue;
-              const c = CO.colour.normalise(colours[role]);
-              if (c) value.theme.colours[role] = c;
-              else errors.push("theme.colours." + role);
-            }
-          }
-        }
+        if (own(theme, "colours")) validateColours(theme.colours, value.theme.colours, "theme.colours", errors);
+        if (own(theme, "darkColours")) validateColours(theme.darkColours, value.theme.darkColours, "theme.darkColours", errors);
       }
     }
 
@@ -295,6 +357,7 @@
 
     if (own(raw, "widgets")) validateWidgets(raw.widgets, value.widgets, errors);
     if (own(raw, "pet")) validatePet(raw.pet, value.pet, errors);
+    if (own(raw, "appearance")) validateAppearance(raw.appearance, value.appearance, errors);
 
     return { ok: errors.length === 0, errors, value };
   }
@@ -314,6 +377,7 @@
   const MIGRATIONS = Object.freeze({
     1: (raw) => ({ ...mergeOver(defaults(), raw), schemaVersion: 1 }),
     2: (raw) => ({ ...mergeOver(defaults(), raw), schemaVersion: 2 }),
+    3: (raw) => ({ ...mergeOver(defaults(), raw), schemaVersion: 3 }),
   });
 
   function migrate(raw, migrations = MIGRATIONS, target = VERSION) {

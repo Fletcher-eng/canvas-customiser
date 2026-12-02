@@ -3,7 +3,8 @@ const test = require("node:test");
 const assert = require("node:assert/strict");
 const { loadCO, plain } = require("../helpers/load.js");
 
-const CO = loadCO(["core/ns.js", "core/colour.js", "config/selectors.js", "core/tokens.js", "core/themes.js"]);
+const CO = loadCO(["core/ns.js", "core/colour.js", "config/selectors.js", "core/tokens.js", "core/darkPresets.js",
+  "core/schedule.js", "config/schema.js", "core/themes.js"]);
 const S = CO.selectors;
 
 function theme(colours = {}, useBrandSeed = true) {
@@ -92,4 +93,89 @@ test("resolve without brand seed gives the plain default", () => {
   const seeded = CO.tokens.resolve({}, true, S.brandVars);
   assert.equal(seeded.accent, "var(--ic-brand-primary,#0374b5)");
   assert.equal(CO.tokens.resolve({ accent: "#ABC" }, true, S.brandVars).accent, "#aabbcc");
+});
+
+const MINI = {
+  brandVars: { primary: { name: "--ic-brand-primary" } },
+  elements: { page: { css: "body" }, content: { css: "#content" }, nav: { css: "#menu svg" } },
+  paint: [
+    { role: "bg", props: ["background-color"], targets: ["page"] },
+    { role: "text", props: ["color"], targets: ["content"] },
+    { role: "onNav", props: ["color", "fill"], targets: ["nav"] },
+    { role: "accent", props: ["outline-color"], targets: ["content"] },
+  ],
+};
+// Recorded from the Phase 2 build, so light mode output can be proven unchanged.
+const PHASE2_LIGHT = ":root{--co-bg:#112233;--co-surface:#ffffff;--co-surface-raised:#f5f5f5;--co-text:#eeeeee;--co-text-muted:#6b7780;--co-border:#c7cdd1;--co-link:#0374b5;--co-accent:var(--ic-brand-primary,#0374b5);--co-on-accent:#ffffff;--co-nav:#394b58;--co-on-nav:#ffcc00;--co-header:var(--ic-brand-primary,#0374b5);--co-button:#0374b5;--co-on-button:#ffffff;--co-danger:#e0061f;--co-success:#03893d;}\nbody{background-color:var(--co-bg) !important}\n#content{color:var(--co-text) !important}\n#menu svg{color:var(--co-on-nav) !important;fill:var(--co-on-nav) !important}";
+
+function settingsWith(colours = {}, darkColours = {}, appearance = {}) {
+  const s = CO.schema.defaults();
+  Object.assign(s.theme.colours, colours);
+  Object.assign(s.theme.darkColours, darkColours);
+  Object.assign(s.appearance, appearance);
+  return s;
+}
+
+test("the build version is 2", () => {
+  assert.equal(CO.themes.BUILD_VERSION, 2);
+});
+
+test("effectiveColours in dark mode is the preset overlaid by dark colours", () => {
+  const s = settingsWith({ bg: "#ffffff" }, { accent: "#ff0000" }, { preset: "dim" });
+  const e = plain(CO.themes.effectiveColours(s, true));
+  for (const r of CO.tokens.ROLES) {
+    assert.equal(e[r], r === "accent" ? "#ff0000" : CO.darkPresets.dim[r], r);
+  }
+});
+
+test("effectiveColours in light mode is only the light colours", () => {
+  const s = settingsWith({ bg: "#112233" }, { accent: "#ff0000" });
+  const e = plain(CO.themes.effectiveColours(s, false));
+  assert.equal(e.bg, "#112233");
+  assert.equal(e.accent, null);
+  assert.equal(Object.keys(e).length, 16);
+});
+
+test("an unknown preset falls back to dark", () => {
+  const s = settingsWith({}, {}, { preset: "neon" });
+  assert.equal(CO.themes.effectiveColours(s, true).bg, CO.darkPresets.dark.bg);
+});
+
+test("dark css sets color scheme and the preset values", () => {
+  const s = settingsWith({}, {}, { mode: "on", preset: "dark" });
+  const css = CO.themes.cssFor(s, S, { dark: true });
+  assert.ok(css.includes("html{color-scheme:dark}"));
+  assert.ok(css.includes("--co-bg:" + CO.darkPresets.dark.bg + ";"));
+  assert.ok(css.includes("--co-surface:" + CO.darkPresets.dark.surface + ";"));
+  for (const r of CO.tokens.ROLES) assert.ok(css.includes(CO.tokens.cssVar(r) + ":"), r);
+  assert.ok(!CO.themes.cssFor(s, S).includes("color-scheme"), "light has no color scheme");
+});
+
+test("dark css carries the remap and tool rules only when allowed", () => {
+  const on = CO.themes.cssFor(settingsWith({}, {}, { mode: "on" }), S, { dark: true });
+  assert.ok(on.includes('[data-co-s="surface"]{background-color:var(--co-surface) !important}'));
+  assert.ok(on.includes('[data-co-s="raised"]{background-color:var(--co-surface-raised) !important}'));
+  assert.ok(on.includes('[data-co-t="text"]{color:var(--co-text) !important}'));
+  assert.ok(on.includes('[data-co-t="muted"]{color:var(--co-text-muted) !important}'));
+  assert.ok(on.includes('[data-co-t="link"]{color:var(--co-link) !important}'));
+  assert.ok(on.includes('[data-co-b="border"]{border-color:var(--co-border) !important}'));
+  assert.ok(on.includes('iframe[data-co-tool="1"]{filter:invert(1) hue-rotate(180deg) !important}'));
+  const off = CO.themes.cssFor(settingsWith({}, {}, { mode: "on", remap: false, darkenTools: false }), S, { dark: true });
+  assert.ok(!off.includes("data-co-s"));
+  assert.ok(!off.includes("data-co-tool"));
+  const light = CO.themes.cssFor(settingsWith(), S, { dark: false });
+  assert.ok(!light.includes("data-co-"));
+});
+
+test("light css is byte for byte the Phase 2 output", () => {
+  const s = settingsWith({ bg: "#112233", text: "#eeeeee", onNav: "#ffcc00" });
+  assert.equal(CO.themes.cssFor(s, MINI), PHASE2_LIGHT);
+  assert.equal(CO.themes.cssFor(s, MINI, { dark: false }), PHASE2_LIGHT);
+  assert.equal(CO.themes.cssFor(s, S, { dark: false }), CO.themes.buildCss(s.theme, S));
+});
+
+test("dark css is empty when Easel is off", () => {
+  const s = settingsWith({}, {}, { mode: "on" });
+  s.enabled = false;
+  assert.equal(CO.themes.cssFor(s, S, { dark: true }), "");
 });

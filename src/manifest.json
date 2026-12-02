@@ -39,6 +39,8 @@
         "core/colour.js",
         "config/selectors.js",
         "core/tokens.js",
+        "core/darkPresets.js",
+        "core/schedule.js",
         "config/schema.js",
         "core/themes.js",
         "core/storage.js",
