@@ -145,6 +145,7 @@
       stops = grad.stops.map((s) => ({ ...s }));
     }
     renderStops();
+    renderBackground();
   }
 
   g.enabled.addEventListener("change", () => {
@@ -188,17 +189,106 @@
     say("Stop " + stops.length + " was added.");
   });
 
+  // Background picture.
+  const b = {
+    enabled: $("bgEnabled"), file: $("bgFile"), remove: $("bgRemove"), preview: $("bgPreview"), blur: $("bgBlur"),
+    opacity: $("bgOpacity"), overlayColour: $("bgOverlayColour"), overlayOpacity: $("bgOverlayOpacity"), fit: $("bgFit"),
+  };
+  const area = ext.storage.local;
+  let hasImage = false;
+
+  async function storedBytes(key) {
+    const got = (await area.get([key])) || {};
+    const v = got[key];
+    if (!v || typeof v !== "object") return 0;
+    if (key === CO.KEYS.backgroundImage) return typeof v.bytes === "number" ? v.bytes : 0;
+    return Object.values(v).reduce((sum, f) => sum + (f && typeof f.bytes === "number" ? f.bytes : 0), 0);
+  }
+
+  async function renderImage() {
+    const got = (await area.get([CO.KEYS.backgroundImage])) || {};
+    const img = got[CO.KEYS.backgroundImage];
+    hasImage = CO.look.validImage(img);
+    b.preview.hidden = !hasImage;
+    if (hasImage) b.preview.src = img.dataUrl;
+    else b.preview.removeAttribute("src");
+    b.remove.disabled = !hasImage;
+  }
+
+  function renderBackground() {
+    const bg = settings.look.background;
+    b.enabled.checked = bg.enabled;
+    setIfIdle(b.blur, bg.blur);
+    setIfIdle(b.opacity, bg.opacity);
+    setIfIdle(b.overlayColour, bg.overlayColour.slice(0, 7));
+    setIfIdle(b.overlayOpacity, bg.overlayOpacity);
+    b.fit.value = bg.fit;
+  }
+
+  b.file.addEventListener("change", async () => {
+    const file = b.file.files && b.file.files[0];
+    b.file.value = "";
+    if (!file) return;
+    say("Getting your picture ready...");
+    try {
+      const img = await CO.look.prepareImage(file);
+      const fonts = await storedBytes(CO.KEYS.fonts);
+      if (img.bytes + fonts > CO.look.MAX_TOTAL) {
+        say("There is not enough room for this picture next to your fonts. Remove some fonts or pick a smaller picture.");
+        return;
+      }
+      await area.set({ [CO.KEYS.backgroundImage]: img });
+      await update((s) => { s.look.background.enabled = true; });
+      await renderImage();
+      say("Your background picture is on.");
+    } catch (err) {
+      // The old picture stays as it was when anything above fails.
+      say(err && err.message ? err.message : "The picture could not be used.");
+    }
+  });
+
+  b.remove.addEventListener("click", async () => {
+    try {
+      await area.remove(CO.KEYS.backgroundImage);
+      await update((s) => { s.look.background.enabled = false; });
+      await renderImage();
+      say("The background picture was removed.");
+    } catch (err) {
+      say(err.message);
+    }
+  });
+
+  b.enabled.addEventListener("change", () => {
+    const on = b.enabled.checked;
+    if (on && !hasImage) say("Choose a picture first.");
+    update((s) => { s.look.background.enabled = on; });
+  });
+  for (const key of ["blur", "opacity", "overlayOpacity"]) {
+    b[key].addEventListener("input", () => {
+      const n = Number(b[key].value);
+      update((s) => { s.look.background[key] = n; });
+    });
+  }
+  b.overlayColour.addEventListener("input", () => {
+    const c = b.overlayColour.value;
+    update((s) => { s.look.background.overlayColour = c; });
+  });
+  b.fit.addEventListener("change", () => update((s) => { s.look.background.fit = b.fit.value; }));
+
   ext.storage.onChanged.addListener((changes, areaName) => {
-    if (areaName !== "local" || !changes[CO.KEYS.settings]) return;
+    if (areaName !== "local") return;
+    if (changes[CO.KEYS.backgroundImage]) renderImage().catch(() => {});
+    if (!changes[CO.KEYS.settings]) return;
     settings = CO.schema.validate(CO.schema.migrate(changes[CO.KEYS.settings].newValue).value).value;
     render();
   });
 
-  CO.lookPanel = { update, say, getSettings: () => settings };
+  CO.lookPanel = { update, say, storedBytes, getSettings: () => settings };
 
   store.load().then((r) => {
     settings = r.settings;
     stops = settings.look.gradient.stops.map((s) => ({ ...s }));
     render();
-  }, (err) => say(err.message));
+    return renderImage();
+  }).catch((err) => say(err.message));
 })();

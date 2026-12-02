@@ -84,7 +84,10 @@ function handler(delayMs, ctl) {
     let file = url.pathname === "/notcanvas" ? "notCanvas.html" : "canvasLike.html";
     if (named && /^[A-Za-z]{1,40}$/.test(named) && fs.existsSync(path.join(FIXTURES, named + ".html"))) file = named + ".html";
     const html = fs.readFileSync(path.join(FIXTURES, file), "utf8");
-    res.writeHead(200, { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-store" });
+    const headers = { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-store" };
+    // A page that blocks data and blob images, like the strictest schools.
+    if (file === "strictCsp.html") headers["Content-Security-Policy"] = "default-src 'self'; img-src 'self'";
+    res.writeHead(200, headers);
     if (!delayMs || !html.includes(SPLIT)) {
       res.end(html);
       return;

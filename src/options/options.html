@@ -69,6 +69,40 @@
       </div>
       <div id="gradPreview" class="gradPreview" aria-hidden="true"></div>
       <p id="gradNote"></p>
+
+      <h3>Background image</h3>
+      <p class="help">Your picture stays on this device. It is not part of exports or theme files.</p>
+      <div class="row">
+        <label for="bgEnabled">Background image</label>
+        <input type="checkbox" role="switch" id="bgEnabled">
+      </div>
+      <div class="row">
+        <label for="bgFile" class="button">Choose image</label>
+        <input type="file" id="bgFile" accept="image/png,image/jpeg,image/webp,image/gif" class="visuallyHidden">
+        <button type="button" id="bgRemove">Remove image</button>
+      </div>
+      <img id="bgPreview" class="bgPreview" alt="Your background picture" hidden>
+      <div class="row">
+        <label for="bgBlur">Blur</label>
+        <input type="range" id="bgBlur" min="0" max="30" step="1">
+      </div>
+      <div class="row">
+        <label for="bgOpacity">Picture strength</label>
+        <input type="range" id="bgOpacity" min="0.1" max="1" step="0.05">
+      </div>
+      <div class="row">
+        <label for="bgOverlayColour">Tint colour</label>
+        <input type="color" id="bgOverlayColour">
+        <label for="bgOverlayOpacity">Tint strength</label>
+        <input type="range" id="bgOverlayOpacity" min="0" max="0.9" step="0.05">
+      </div>
+      <div class="row">
+        <label for="bgFit">Fit</label>
+        <select id="bgFit">
+          <option value="cover">Fill the screen</option>
+          <option value="contain">Show the whole picture</option>
+        </select>
+      </div>
     </section>
 
     <section aria-labelledby="appearanceHeading">
@@ -232,6 +266,7 @@
   <script src="../core/palette.js"></script>
   <script src="options.js"></script>
   <script src="themesPanel.js"></script>
+  <script src="../look/background.js"></script>
   <script src="lookPanel.js"></script>
 </body>
 </html>

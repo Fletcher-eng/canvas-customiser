@@ -21,11 +21,18 @@ test("hostOk accepts Canvas hosts only", () => {
 });
 
 test("the widgets module lists its files in load order", () => {
-  assert.deepEqual(plain(Object.keys(CO.lazy.MODULES)), ["widgets", "dark"]);
+  assert.deepEqual(plain(Object.keys(CO.lazy.MODULES)), ["widgets", "dark", "look"]);
   const list = CO.lazy.MODULES.widgets;
   assert.equal(list[0], "api/canvasApi.js");
   assert.equal(list[list.length - 1], "widgets/boot.js");
   assert.equal(list.length, 15);
+  for (const f of list) assert.ok(fs.existsSync(path.join(SRC, f)), f);
+});
+
+test("the look module ends with its boot file", () => {
+  const list = CO.lazy.MODULES.look;
+  assert.equal(list[0], "look/background.js");
+  assert.equal(list[list.length - 1], "look/boot.js");
   for (const f of list) assert.ok(fs.existsSync(path.join(SRC, f)), f);
 });
 

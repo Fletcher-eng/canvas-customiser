@@ -132,6 +132,7 @@
       root.removeAttribute("data-co-dark");
       root.removeAttribute("data-co-remap");
       root.removeAttribute("data-co-remap-done");
+      root.removeAttribute("data-co-look");
     }
     if (typeof doc.querySelectorAll !== "function") return;
     const sel = MARK_ATTRS.map((a) => "[" + a + "]").join(",");
@@ -144,6 +145,14 @@
     } catch (_) {
       // Event can be missing outside a browser; listeners just miss it.
     }
+  }
+
+  // The look module draws the background picture and loads stored fonts;
+  // everything else about the look is plain css from cssFor.
+  function wantsLookModule(settings) {
+    const look = settings && settings.look;
+    if (!look) return false;
+    return look.background.enabled === true || (look.font.source === "google" && look.font.family !== "");
   }
 
   function wantsDarkModule(settings) {
@@ -370,7 +379,7 @@
     }
   }
 
-  CO.injector = { decide, createSheet, start, readMirror, mirrorDecision, stripMarks, wantsDarkModule, MIRROR_KEY };
+  CO.injector = { decide, createSheet, start, readMirror, mirrorDecision, stripMarks, wantsDarkModule, wantsLookModule, MIRROR_KEY };
 
   if (CO.ext && CO.ext.storage && typeof document !== "undefined" && typeof location !== "undefined") {
     CO.guard(start, "injector")({ ext: CO.ext, doc: document, loc: location, win: window });

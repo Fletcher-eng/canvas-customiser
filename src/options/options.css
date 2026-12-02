@@ -229,3 +229,10 @@ h3 {
     color: #ff8a80;
   }
 }
+
+.bgPreview {
+  max-width: 240px;
+  max-height: 135px;
+  border-radius: 6px;
+  border: 1px solid var(--line);
+}
