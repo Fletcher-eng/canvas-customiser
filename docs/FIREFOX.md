@@ -1,0 +1,56 @@
+# Firefox build
+
+**The Firefox build has never been run in Firefox.** Firefox is not installed on the build machine, so everything below was checked statically: by reading the manifest and the code, and by unit tests in Node. The browser tests run in Chromium only.
+
+## How to build it
+
+* `node tools/build.mjs --firefox` writes `dist/firefox`.
+* `node tools/build.mjs --zip` builds both browsers and writes `dist/easelChrome.zip` and `dist/easelFirefox.zip` (it also works as `--firefox --zip`). The zip writer is part of the build script and uses only `node:zlib`.
+
+## What the build changes in the manifest
+
+* Removes `minimum_chrome_version` (a Chrome only key).
+* Adds `browser_specific_settings.gecko` with the id `easel@users.noreply.github.com`, `strict_min_version` `128.0` and `data_collection_permissions` `{ "required": ["none"] }`. Newer Firefox versions read the data collection key; older ones may show a warning for it.
+* Keeps both `background.service_worker` and `background.scripts`. Firefox 121 and later starts the background page from `scripts` even when `service_worker` is present; Chrome uses the service worker.
+* Keeps `host_permissions`, the content scripts and `optional_host_permissions` as they are. Firefox may ask the student to allow the Canvas site, or the student allows it from Easel's entry in `about:addons`.
+* Keeps `userScripts` optional only, never required. It is not in the manifest yet (planned, added in Stage 6); the build fails if it ever appears under `permissions`.
+* Drops nothing else. A unit test compares the Firefox manifest with the source manifest plus exactly these two edits.
+
+## What the build checks statically
+
+The build prints this list every time and ends with `Firefox build not run in a browser here`:
+
+* `manifest_version` is 3
+* no Chrome only keys are left (`minimum_chrome_version`, `key`, `update_url`, `side_panel`, `offline_enabled`)
+* the gecko id, `strict_min_version` and `data_collection_permissions` are set
+* `background.scripts` is a list and matches `DEPS` in `serviceWorker.js`
+* `userScripts` is not a required permission
+* every file the manifest and the lazy modules name exists
+* the same size budget and safety scans as the Chrome build
+
+## APIs Firefox may lack
+
+| API | Where | Status |
+| --- | --- | --- |
+| `storage.session.setAccessLevel` | `background/serviceWorker.js` | Guarded. Called only when the function exists. Without it, the course data cache in `api/canvasApi.js` falls back to memory in the page (also guarded with try and catch), which only means a few more Canvas requests. |
+| `userScripts.configureWorld` | not in the code yet | Not guarded, reason: the code does not exist yet (planned, added in Stage 6). Stage 6 must check for the API before calling it and treat a missing API as "This browser cannot run custom scripts". |
+| `scripting.registerContentScripts` option `persistAcrossSessions` | `background/domains.js` | Guarded in Stage 7A. If the browser refuses the option by name, Easel registers again without it. Every start syncs school domains again, so the scripts come back after a restart. The error text Firefox uses was not seen, so the match on the option name is a best guess. |
+| `window.navigation` | `core/route.js` | Guarded. The navigation event is used only when it exists; a once a second check covers in page navigation everywhere. |
+| CSS `:has()` | `config/selectors.js` (`helpNavItem`) | Guarded by the minimum version. Firefox supports `:has()` from version 121 and the build asks for 128. An unsupported selector would only drop that one rule. |
+| `adoptedStyleSheets` from a content script | `core/injector.js` | Guarded in Stage 7A. If adopting the sheet throws, the theme switches to a `<style>` element for good. |
+| `adoptedStyleSheets` from a content script | `core/focusExit.js`, `widgets/overlay.js` | Guarded. Each has a `<style>` fallback inside try and catch. |
+| `adoptedStyleSheets` from a content script | `dark/frames.js` | Not guarded, reason: each frame is handled through `CO.guard`, so an error only leaves that one frame light, and the change was kept small. Stage 7B can add a fallback if Firefox shows the problem. |
+
+Other things that were not checked and could differ in Firefox:
+
+* `scripting.executeScript` with `world: "ISOLATED"`, used to load the lazy modules.
+* `sender.documentId` in messages (the code falls back to the tab id and address when it is missing).
+* The `Alt+Shift+S` command, the options page in a tab, and permission prompts from the settings page.
+* Fonts loaded with `FontFace` from stored bytes, and the background picture drawn on a canvas.
+
+## What to do in Firefox
+
+1. Run `node tools/build.mjs --firefox`.
+2. Open `about:debugging`, click This Firefox, then the button "Load Temporary Add-on", and pick `dist/firefox/manifest.json`.
+3. Open your Canvas site. If nothing changes, open `about:addons`, click Easel, and allow it on your Canvas site.
+4. Work through `docs/TEST_CHECKLIST.md` and note every difference from Chrome.

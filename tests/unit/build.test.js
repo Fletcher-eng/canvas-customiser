@@ -72,6 +72,113 @@ test("test build adds the local test hosts", () => {
   for (const f of manifestFiles(m)) assert.ok(fs.existsSync(path.join(b.out, f)), f);
 });
 
+// A small zip reader, written apart from the build's zip writer so a bug in
+// one is not hidden by the same bug in the other.
+function readZip(file) {
+  const zlib = require("node:zlib");
+  const buf = fs.readFileSync(file);
+  let eocd = -1;
+  for (let i = buf.length - 22; i >= 0; i--) {
+    if (buf.readUInt32LE(i) === 0x06054b50) { eocd = i; break; }
+  }
+  assert.ok(eocd >= 0, "no end of central directory");
+  const count = buf.readUInt16LE(eocd + 10);
+  let p = buf.readUInt32LE(eocd + 16);
+  const entries = new Map();
+  for (let n = 0; n < count; n++) {
+    assert.equal(buf.readUInt32LE(p), 0x02014b50, "bad central header");
+    const method = buf.readUInt16LE(p + 10);
+    const crc = buf.readUInt32LE(p + 16);
+    const compSize = buf.readUInt32LE(p + 20);
+    const size = buf.readUInt32LE(p + 24);
+    const nameLen = buf.readUInt16LE(p + 28);
+    const extraLen = buf.readUInt16LE(p + 30);
+    const commentLen = buf.readUInt16LE(p + 32);
+    const local = buf.readUInt32LE(p + 42);
+    const name = buf.toString("utf8", p + 46, p + 46 + nameLen);
+    assert.equal(buf.readUInt32LE(local), 0x04034b50, "bad local header " + name);
+    const start = local + 30 + buf.readUInt16LE(local + 26) + buf.readUInt16LE(local + 28);
+    const raw = buf.subarray(start, start + compSize);
+    const data = method === 8 ? zlib.inflateRawSync(raw) : Buffer.from(raw);
+    assert.equal(data.length, size, name);
+    assert.equal(zlib.crc32 ? zlib.crc32(data) : crc, crc, "crc " + name);
+    entries.set(name, data);
+    p += 46 + nameLen + extraLen + commentLen;
+  }
+  return entries;
+}
+
+function relFiles(dir) {
+  return walk(dir).map((f) => path.relative(dir, f).split(path.sep).join("/")).sort();
+}
+
+test("firefox build adjusts the manifest and keeps every file", () => {
+  const b = build(["--firefox"]);
+  assert.equal(b.code, 0, b.stderr + b.stdout);
+  const m = JSON.parse(fs.readFileSync(path.join(b.out, "manifest.json"), "utf8"));
+  assert.ok(!("minimum_chrome_version" in m));
+  assert.deepEqual(m.browser_specific_settings, { gecko: { id: "easel@users.noreply.github.com", strict_min_version: "128.0",
+    data_collection_permissions: { required: ["none"] } } });
+  // Firefox 121 and later starts the page from scripts, Chrome uses the worker.
+  assert.equal(m.background.service_worker, "background/serviceWorker.js");
+  assert.ok(Array.isArray(m.background.scripts) && m.background.scripts.length > 1);
+  assert.ok(!(m.permissions || []).includes("userScripts"), "userScripts must never be a required permission");
+  assert.deepEqual(m.host_permissions, ["https://*.instructure.com/*"]);
+  assert.deepEqual(m.optional_host_permissions, ["https://*/*"]);
+  for (const f of manifestFiles(m)) assert.ok(fs.existsSync(path.join(b.out, f)), f);
+  // Nothing else changes: the source manifest plus the two edits.
+  const src = JSON.parse(fs.readFileSync(path.join(ROOT, "src/manifest.json"), "utf8"));
+  delete src.minimum_chrome_version;
+  src.browser_specific_settings = m.browser_specific_settings;
+  assert.deepEqual(m, src);
+  assert.match(b.stdout, /Checked statically/);
+  assert.match(b.stdout.trim(), /Firefox build not run in a browser here$/);
+  assert.ok(!fs.readFileSync(path.join(b.out, "core/ns.js"), "utf8").includes("testHosts"));
+});
+
+test("firefox build refuses userScripts as a required permission", () => {
+  const src = path.join(fs.mkdtempSync(path.join(os.tmpdir(), "easelSrc")), "src");
+  fs.cpSync(path.join(ROOT, "src"), src, { recursive: true });
+  const file = path.join(src, "manifest.json");
+  const m = JSON.parse(fs.readFileSync(file, "utf8"));
+  m.permissions.push("userScripts");
+  fs.writeFileSync(file, JSON.stringify(m, null, 2));
+  const b = build(["--firefox", "--src", src]);
+  assert.equal(b.code, 1);
+  assert.match(b.stderr, /userScripts/);
+});
+
+test("firefox and test builds cannot be mixed", () => {
+  const b = build(["--firefox", "--test"]);
+  assert.equal(b.code, 1);
+  assert.match(b.stderr, /--firefox/);
+});
+
+test("zip writes both packages with manifest.json at the root, and the chrome build is unchanged", () => {
+  const plainBuild = build([]);
+  assert.equal(plainBuild.code, 0, plainBuild.stderr);
+  const dist = fs.mkdtempSync(path.join(os.tmpdir(), "easelDist"));
+  const r = spawnSync(process.execPath, [path.join(ROOT, "tools/build.mjs"), "--zip", "--dist", dist], { encoding: "utf8" });
+  assert.equal(r.status, 0, r.stderr + r.stdout);
+  assert.match(r.stdout, /Firefox build not run in a browser here/);
+  // Same files, same bytes, whether --zip was given or not.
+  const chromeDir = path.join(dist, "chrome");
+  assert.deepEqual(relFiles(chromeDir), relFiles(plainBuild.out));
+  for (const f of relFiles(plainBuild.out)) {
+    assert.ok(fs.readFileSync(path.join(chromeDir, f)).equals(fs.readFileSync(path.join(plainBuild.out, f))), f);
+  }
+  for (const [zipName, dir] of [["easelChrome.zip", chromeDir], ["easelFirefox.zip", path.join(dist, "firefox")]]) {
+    const entries = readZip(path.join(dist, zipName));
+    assert.ok(entries.has("manifest.json"), zipName);
+    assert.deepEqual([...entries.keys()].sort(), relFiles(dir), zipName);
+    for (const [name, data] of entries) assert.ok(data.equals(fs.readFileSync(path.join(dir, name))), zipName + " " + name);
+  }
+  const fx = JSON.parse(readZip(path.join(dist, "easelFirefox.zip")).get("manifest.json").toString("utf8"));
+  assert.equal(fx.browser_specific_settings.gecko.id, "easel@users.noreply.github.com");
+  const ch = JSON.parse(readZip(path.join(dist, "easelChrome.zip")).get("manifest.json").toString("utf8"));
+  assert.equal(ch.minimum_chrome_version, "121");
+});
+
 test("no en or em dashes anywhere in the project text", () => {
   const files = [...walk(path.join(ROOT, "src")), ...walk(path.join(ROOT, "docs")), ...walk(path.join(ROOT, "tools")),
     ...walk(path.join(ROOT, "tests")), path.join(ROOT, "README.md")];

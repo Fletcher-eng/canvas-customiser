@@ -91,3 +91,46 @@ test("service worker DEPS list is the expected JSON array", () => {
   assert.deepEqual(JSON.parse(m[1]), ["core/ns.js", "core/colour.js", "core/tokens.js", "core/gradient.js", "core/keys.js", "config/schema.js",
     "core/storage.js", "core/safeMode.js", "core/netlog.js", "core/ics.js", "background/domains.js", "background/lazy.js", "background/feeds.js"]);
 });
+
+function oneDomainStore() {
+  const s = CO.schema.defaults();
+  s.domains = ["a.edu"];
+  const data = { settings: s };
+  const area = {
+    async get(keys) { const o = {}; for (const k of [].concat(keys)) if (k in data) o[k] = JSON.parse(JSON.stringify(data[k])); return o; },
+    async set(obj) { Object.assign(data, JSON.parse(JSON.stringify(obj))); },
+    async remove() {},
+  };
+  return CO.createSettingsStore(area);
+}
+
+function fakeExt(register) {
+  return {
+    permissions: { getAll: async () => ({ origins: ["https://a.edu/*"] }) },
+    scripting: { getRegisteredContentScripts: async () => [], unregisterContentScripts: async () => {}, registerContentScripts: register },
+    runtime: { getManifest: () => ({ content_scripts: [{ matches: ["x"], js: ["core/ns.js"], run_at: "document_start" }] }) },
+  };
+}
+
+// Firefox may not know persistAcrossSessions. The service worker syncs again
+// on every start, so registering without it still works there.
+test("sync registers again without persistAcrossSessions when the browser refuses it", async () => {
+  const tries = [];
+  const ext = fakeExt(async (list) => {
+    tries.push(plain(list));
+    if (list.some((x) => "persistAcrossSessions" in x)) throw new Error("Unexpected property \"persistAcrossSessions\"");
+  });
+  const r = plain(await D.sync(ext, oneDomainStore()));
+  assert.deepEqual(r.registered, ["a.edu"]);
+  assert.equal(tries.length, 2);
+  assert.equal(tries[0][0].persistAcrossSessions, true);
+  assert.ok(!("persistAcrossSessions" in tries[1][0]));
+  assert.deepEqual(tries[1][0].matches, ["https://a.edu/*"]);
+});
+
+test("sync still fails once when registering fails for another reason", async () => {
+  let calls = 0;
+  const ext = fakeExt(async () => { calls++; throw new Error("Duplicate script ID"); });
+  await assert.rejects(D.sync(ext, oneDomainStore()), /Duplicate script ID/);
+  assert.equal(calls, 1);
+});
