@@ -1,1 +1,108 @@
-// Placeholder until a later Phase 2 task writes this file.
+/*
+ * notes.js: a note in simple markdown. The text lives in widget data, not in
+ * settings, and while the student is typing nothing from outside redraws it.
+ */
+(function () {
+  const CO = globalThis.CO;
+  const W = CO.widgets;
+  if (W.get("notes")) return;
+
+  // Saved as {text}, and stored values must stay under 20000 characters once
+  // turned into JSON, where every new line takes two characters.
+  const MAX_TEXT = 18000;
+
+  W.register("notes", {
+    label: "Notes",
+    size: { w: 260, h: 180 },
+    defaults: {},
+    fields: [],
+    create(ctx) {
+      const doc = ctx.doc;
+      const el = doc.createElement("div");
+      el.className = "notes";
+      const row = doc.createElement("div");
+      row.className = "row";
+      const button = doc.createElement("button");
+      button.type = "button";
+      button.className = "btn";
+      const count = doc.createElement("span");
+      count.className = "muted";
+      row.append(count, button);
+      const view = doc.createElement("div");
+      view.tabIndex = 0;
+      el.append(row, view);
+      let area = null;
+
+      function text() {
+        const t = ctx.data.get().text;
+        return typeof t === "string" ? t : "";
+      }
+
+      function showView() {
+        button.textContent = "Edit";
+        button.setAttribute("aria-label", "Edit note");
+        count.textContent = "";
+        const t = text();
+        if (t.trim() === "") {
+          const hint = doc.createElement("p");
+          hint.className = "hint";
+          hint.textContent = "Double click to write a note";
+          view.replaceChildren(hint);
+        } else {
+          view.replaceChildren(CO.markdown.toDom(CO.markdown.parse(t), doc));
+        }
+      }
+
+      function save() {
+        if (!area) return;
+        const ok = ctx.data.set({ text: area.value.slice(0, MAX_TEXT) });
+        if (!ok) count.textContent = "Too long to save";
+      }
+
+      function finish() {
+        if (!area) return;
+        save();
+        area.remove();
+        area = null;
+        view.hidden = false;
+        showView();
+      }
+
+      function startEditing() {
+        if (area) return;
+        area = doc.createElement("textarea");
+        area.maxLength = MAX_TEXT;
+        area.value = text();
+        area.setAttribute("aria-label", "Note text");
+        area.addEventListener("input", () => {
+          count.textContent = area.value.length + " of " + MAX_TEXT;
+          save();
+        });
+        area.addEventListener("blur", (e) => {
+          // Clicking Done also blurs; let the click finish it instead.
+          if (e.relatedTarget === button) return;
+          finish();
+        });
+        view.hidden = true;
+        el.appendChild(area);
+        button.textContent = "Done";
+        button.setAttribute("aria-label", "Done editing note");
+        count.textContent = area.value.length + " of " + MAX_TEXT;
+        area.focus();
+      }
+
+      button.addEventListener("click", () => (area ? finish() : startEditing()));
+      view.addEventListener("dblclick", startEditing);
+      const unsubscribe = ctx.data.subscribe(() => { if (!area) showView(); });
+      showView();
+      return {
+        el,
+        update() {},
+        destroy() {
+          save();
+          unsubscribe();
+        },
+      };
+    },
+  });
+})();

@@ -96,5 +96,32 @@
     return petShows(settings && settings.pet, routeId);
   }
 
-  Object.assign(W, { register, get, list, normaliseConfig, shouldShow, dockVisible, petShows, validDatetime });
+  // A repeating timer that sleeps while the tab is hidden, so widgets cost
+  // nothing in background tabs. Returns a stop function.
+  function ticker(doc, ms, fn) {
+    let id = null;
+    const run = CO.guard(fn, "widget tick");
+    const startTimer = () => {
+      if (id === null && !doc.hidden) id = setInterval(run, ms);
+    };
+    const stopTimer = () => {
+      if (id !== null) clearInterval(id);
+      id = null;
+    };
+    const onVis = () => {
+      if (doc.hidden) stopTimer();
+      else {
+        run();
+        startTimer();
+      }
+    };
+    doc.addEventListener("visibilitychange", onVis);
+    startTimer();
+    return () => {
+      stopTimer();
+      doc.removeEventListener("visibilitychange", onVis);
+    };
+  }
+
+  Object.assign(W, { ticker, register, get, list, normaliseConfig, shouldShow, dockVisible, petShows, validDatetime });
 })();
