@@ -132,3 +132,11 @@ test("start paints the mirror before the async storage read finishes", async () 
   release();
   await started;
 });
+
+test("readMirror accepts a large css with the most addresses", () => {
+  const domains = Array.from({ length: 20 }, (_, i) => "a".repeat(60) + i + ".example.edu");
+  const m = goodMirror({ css: "x".repeat(299900), domains });
+  const got = CO.injector.readMirror(memoryStorage({ easelBoot: JSON.stringify(m) }));
+  assert.ok(got, "mirror read back");
+  assert.equal(got.domains.length, 20);
+});

@@ -68,7 +68,7 @@
     } catch (_) {
       return null;
     }
-    if (typeof text !== "string" || text.length > MIRROR_MAX + 1000) return null;
+    if (typeof text !== "string" || text.length > MIRROR_MAX + 10000) return null;
     let m;
     try {
       m = JSON.parse(text);
