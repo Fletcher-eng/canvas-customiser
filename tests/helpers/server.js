@@ -16,7 +16,7 @@ const SPLIT = "<!-- split -->";
 const LOGIN_PAGE = "<!doctype html><html><head><title>Log In to Canvas</title></head><body><form>Log in</form></body></html>";
 
 function defaultState() {
-  return { coursePages: 1, rateLimitNext: 0, loginPage: false, hideGrades: false, delayMs: 0, fontMode: "ok" };
+  return { coursePages: 1, rateLimitNext: 0, loginPage: false, hideGrades: false, delayMs: 0, fontMode: "ok", coursesFixture: "courses" };
 }
 
 // Planner fixtures hold "@day:N@HH:MM" and "@today" so due dates stay
@@ -42,7 +42,8 @@ function readJson(name) {
 
 function apiAnswer(url, state, origin) {
   if (url.pathname === "/api/v1/courses") {
-    let courses = readJson("courses.json");
+    const fixture = /^[A-Za-z]{1,40}$/.test(String(state.coursesFixture)) ? state.coursesFixture : "courses";
+    let courses = readJson(fixture + ".json");
     if (state.hideGrades) courses = courses.map((c) => ({ ...c, hide_final_grades: true }));
     const pages = Math.max(1, Number(state.coursePages) || 1);
     const page = Math.max(1, Number(url.searchParams.get("page")) || 1);
@@ -52,6 +53,11 @@ function apiAnswer(url, state, origin) {
     const parts = [link(page, "current"), link(1, "first"), link(pages, "last")];
     if (page < pages) parts.unshift(link(page + 1, "next"));
     return { body, headers: { Link: parts.join(",") } };
+  }
+  const groups = /^\/api\/v1\/courses\/(\d{1,20})\/assignment_groups$/.exec(url.pathname);
+  if (groups) {
+    const file = path.join(API, "groups" + groups[1] + ".json");
+    return fs.existsSync(file) ? { body: readJson("groups" + groups[1] + ".json"), headers: {} } : null;
   }
   if (url.pathname === "/api/v1/users/self/colors") return { body: readJson("colors.json"), headers: {} };
   if (url.pathname === "/api/v1/planner/items") return { body: readJson("planner.json"), headers: {} };

@@ -318,5 +318,13 @@
     return getClient().getAll("/api/v1/planner/items", { start_date: startDate, end_date: endDate });
   }
 
-  CO.api = { ApiError, createClient, getClient, courses, colours, planner };
+  // One course only, picked by the student, so grades are never pulled for
+  // every course at once. The id must be digits so it cannot change the path.
+  async function assignmentGroups(courseId) {
+    const id = typeof courseId === "string" ? courseId : "";
+    if (!/^\d{1,20}$/.test(id)) throw new ApiError("badRequest", 0, "A course id must be digits");
+    return getClient().getAll("/api/v1/courses/" + id + "/assignment_groups", { include: ["assignments", "submission"] });
+  }
+
+  CO.api = { ApiError, createClient, getClient, courses, colours, planner, assignmentGroups };
 })();

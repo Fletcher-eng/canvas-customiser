@@ -1,0 +1,25 @@
+[
+  {
+    "id": "201", "name": "Algebra", "course_code": "ALG", "workflow_state": "available", "apply_assignment_group_weights": true,
+    "hide_final_grades": false,
+    "enrollments": [{ "type": "student", "computed_current_score": 95, "computed_final_score": 90, "computed_current_grade": "A" }]
+  },
+  {
+    "id": "202", "name": "Physics", "course_code": "PHY", "workflow_state": "available", "apply_assignment_group_weights": false,
+    "hide_final_grades": false,
+    "enrollments": [{ "type": "student", "computed_current_score": 87, "computed_final_score": 80 }]
+  },
+  {
+    "id": "203", "name": "Spanish <b>2</b>", "course_code": "SPA", "workflow_state": "available",
+    "hide_final_grades": false,
+    "enrollments": [{ "type": "student", "computed_current_score": 74, "computed_final_score": 70 }]
+  },
+  {
+    "id": "204", "name": "Art", "course_code": "ART", "workflow_state": "available", "hide_final_grades": true,
+    "enrollments": [{ "type": "student", "computed_current_score": 99 }]
+  },
+  {
+    "id": "205", "name": "Drama", "course_code": "DRA", "workflow_state": "available",
+    "enrollments": [{ "type": "student", "computed_current_score": null }]
+  }
+]

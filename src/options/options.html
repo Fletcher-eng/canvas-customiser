@@ -282,6 +282,44 @@
       </div>
     </section>
 
+    <section aria-labelledby="gradesHeading" id="gradesSection">
+      <h2 id="gradesHeading">Grades</h2>
+      <p class="help">Used by the GPA, What if and Grade trend widgets. Grades are read from Canvas when a widget needs them and are never saved or sent anywhere.</p>
+      <div class="row">
+        <label for="gradeScale">GPA scale</label>
+        <select id="gradeScale">
+          <option value="standard4">4.0 (A is 4, A minus is 3.7)</option>
+          <option value="plusminus433">4.33 (A plus is 4.33)</option>
+          <option value="five">5 point (A is 5, B is 4)</option>
+          <option value="custom">Custom</option>
+        </select>
+      </div>
+      <h3>Letter cutoffs</h3>
+      <p class="help">The lowest percentage for each letter. Each one must be the same as or lower than the one above it.</p>
+      <div id="cutoffRows" class="gradeGrid"></div>
+      <p id="cutoffNote" role="status"></p>
+      <div id="customPointsBox" hidden>
+        <h3>Custom points</h3>
+        <div id="customPointRows" class="gradeGrid"></div>
+      </div>
+      <h3>Courses</h3>
+      <p class="help">Credits and course level for each course. Honors adds 0.5 and AP adds 1 to the points of any passing grade (not on a custom scale).</p>
+      <table id="courseOverrideTable" class="courseTable">
+        <thead><tr><th scope="col">Course</th><th scope="col">Credits</th><th scope="col">Level</th></tr></thead>
+        <tbody id="courseOverrideRows"></tbody>
+      </table>
+      <div class="row">
+        <label for="gradeHistory">Save a daily grade history on this device</label>
+        <input type="checkbox" role="switch" id="gradeHistory">
+      </div>
+      <p class="help">Saves one percentage per course per day, with no course names, so the Grade trend widget can draw a line. It is never exported and never sent anywhere.</p>
+      <div class="row">
+        <button type="button" id="deleteGradeHistory">Delete grade history</button>
+        <button type="button" id="resetGrades">Reset grade settings</button>
+      </div>
+      <p id="gradesStatus" role="status"></p>
+    </section>
+
     <section aria-labelledby="netlogHeading">
       <h2 id="netlogHeading">Network log</h2>
       <p class="help">Every request Easel makes to a site outside your school is listed here. Requests to your own Canvas are not listed, because they go to the page you are already on.</p>
@@ -332,5 +370,7 @@
   <script src="fontsFetch.js"></script>
   <script src="lookPanel.js"></script>
   <script src="netlogPanel.js"></script>
+  <script src="../grades/data.js"></script>
+  <script src="gradesPanel.js"></script>
 </body>
 </html>

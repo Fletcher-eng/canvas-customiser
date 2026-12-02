@@ -9,7 +9,7 @@ const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
 const PACKAGE_LIMIT = 1024 * 1024;
 const CORE_LIMIT = 150 * 1024;
 // All lazy modules together, not each one.
-const LAZY_LIMIT = 250 * 1024;
+const LAZY_LIMIT = 300 * 1024;
 const TEST_MATCH = "http://127.0.0.1/*";
 const TEST_HOST_PERMISSION = "https://canvas.myschool.test/*";
 
@@ -126,7 +126,7 @@ console.log("Built " + relative(ROOT, OUT) + (isTest ? " (test build)" : ""));
 console.log("Package size: " + kb(total) + " of " + kb(PACKAGE_LIMIT));
 console.log("Core scripts: " + kb(coreSize) + " of " + kb(CORE_LIMIT));
 console.log("Lazy modules: " + kb(lazySize) + " of " + kb(LAZY_LIMIT));
-if (lazySize > LAZY_LIMIT) problems.push("Lazy modules are over 250 KB");
+if (lazySize > LAZY_LIMIT) problems.push("Lazy modules are over 300 KB");
 if (total > PACKAGE_LIMIT) problems.push("Package is over 1 MB");
 if (coreSize > CORE_LIMIT) problems.push("Core scripts are over 150 KB");
 

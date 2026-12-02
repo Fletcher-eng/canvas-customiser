@@ -1,0 +1,9 @@
+[
+  {
+    "id": "21", "name": "Labs", "group_weight": 0, "rules": null,
+    "assignments": [
+      { "id": "2101", "name": "Lab report", "points_possible": 100, "submission": { "score": 86.2, "workflow_state": "graded" } },
+      { "id": "2102", "name": "Final exam", "points_possible": 100, "submission": null }
+    ]
+  }
+]

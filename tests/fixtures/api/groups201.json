@@ -1,0 +1,17 @@
+[
+  {
+    "id": "11", "name": "Homework", "group_weight": 40, "rules": {},
+    "assignments": [
+      { "id": "1101", "name": "Homework 1", "points_possible": 10, "submission": { "score": 10, "workflow_state": "graded" } },
+      { "id": "1102", "name": "Homework 2", "points_possible": 10, "submission": { "score": 9, "workflow_state": "graded" } },
+      { "id": "1103", "name": "Homework <img src=x onerror=\"window.__pwned=1\">", "points_possible": 10, "submission": { "score": null, "workflow_state": "unsubmitted" } }
+    ]
+  },
+  {
+    "id": "12", "name": "Tests", "group_weight": 60, "rules": null,
+    "assignments": [
+      { "id": "1201", "name": "Test 1", "points_possible": 100, "submission": { "score": 95, "workflow_state": "graded" } },
+      { "id": "1202", "name": "Test 2", "points_possible": 100, "submission": { "score": null, "workflow_state": "unsubmitted" } }
+    ]
+  }
+]

@@ -25,7 +25,12 @@ test("the widgets module lists its files in load order", () => {
   const list = CO.lazy.MODULES.widgets;
   assert.equal(list[0], "api/canvasApi.js");
   assert.equal(list[list.length - 1], "widgets/boot.js");
-  assert.equal(list.length, 15);
+  assert.equal(list.length, 18);
+  // Grade code rides in the widgets module, before the palette is built,
+  // so the grade widgets can be picked like any other.
+  for (const f of ["grades/calc.js", "grades/data.js", "widgets/types/gpa.js"]) {
+    assert.ok(list.indexOf(f) > list.indexOf("widgets/registry.js") && list.indexOf(f) < list.indexOf("widgets/editMode.js"), f);
+  }
   for (const f of list) assert.ok(fs.existsSync(path.join(SRC, f)), f);
 });
 

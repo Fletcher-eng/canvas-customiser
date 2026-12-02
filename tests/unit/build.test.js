@@ -48,7 +48,7 @@ test("normal build succeeds with a valid manifest", () => {
   assert.ok(!("optional_permissions" in m));
   assert.ok(!fs.readFileSync(path.join(b.out, "core/ns.js"), "utf8").includes("testHosts"));
   assert.deepEqual(m.host_permissions, ["https://*.instructure.com/*"]);
-  assert.match(b.stdout, /Lazy modules: [0-9.]+ KB of 250\.0 KB/);
+  assert.match(b.stdout, /Lazy modules: [0-9.]+ KB of 300\.0 KB/);
 });
 
 test("the build fails when a lazy module file is missing", () => {

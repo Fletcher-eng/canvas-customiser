@@ -381,7 +381,10 @@
 
   // The options page lists widgets by their stored type only, so it never
   // needs the widget code itself.
-  const WIDGET_LABELS = { clock: "Clock", notes: "Notes", countdown: "Countdown", courseCards: "Courses", todo: "To do" };
+  const WIDGET_LABELS = {
+    clock: "Clock", notes: "Notes", countdown: "Countdown", courseCards: "Courses", todo: "To do",
+    gpa: "GPA", whatIf: "What if", gradeTrend: "Grade trend", agenda: "Agenda",
+  };
   const el = (id) => document.getElementById(id);
   const widgetsEnabled = el("widgetsEnabled");
   const widgetsGrid = el("widgetsGrid");
