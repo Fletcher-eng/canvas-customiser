@@ -146,6 +146,7 @@
     }
     renderStops();
     renderBackground();
+    renderFont();
   }
 
   g.enabled.addEventListener("change", () => {
@@ -274,6 +275,78 @@
     update((s) => { s.look.background.overlayColour = c; });
   });
   b.fit.addEventListener("change", () => update((s) => { s.look.background.fit = b.fit.value; }));
+
+  // Fonts.
+  const f = {
+    family: $("fontFamily"), google: $("googleFont"), download: $("fontDownload"), size: $("fontSize"),
+    sizeValue: $("fontSizeValue"), weight: $("fontWeight"), lineHeight: $("fontLineHeight"), remove: $("fontRemove"),
+  };
+
+  function renderFont() {
+    const font = settings.look.font;
+    if (document.activeElement !== f.family) f.family.value = font.source === "system" ? font.family : "";
+    if (document.activeElement !== f.google && font.source === "google") f.google.value = font.family;
+    setIfIdle(f.size, font.size);
+    f.sizeValue.textContent = font.size + "%";
+    f.weight.value = String(font.weight);
+    f.lineHeight.value = String(font.lineHeight);
+  }
+
+  f.family.addEventListener("change", () => {
+    const text = f.family.value.trim();
+    if (text === "" || text === "System default") {
+      update((s) => { s.look.font.family = ""; s.look.font.source = "system"; });
+      say("Canvas uses its own font again.");
+      return;
+    }
+    if (!CO.fonts.validFamily(text)) {
+      say("Font names can only use letters, numbers and spaces, up to three words.");
+      return;
+    }
+    update((s) => { s.look.font.family = text; s.look.font.source = "system"; });
+    say(text + " is in use if your computer has it.");
+  });
+
+  // Nothing may be awaited before the download starts: it asks Chrome for
+  // permission first, and Chrome only allows that straight after a click.
+  f.download.addEventListener("click", () => {
+    const name = f.google.value;
+    say("Downloading the font...");
+    CO.fontsFetch.download(name).then(async (r) => {
+      if (r.ok) await update((s) => { s.look.font.family = r.family; s.look.font.source = "google"; });
+      say(r.message);
+    });
+  });
+
+  f.remove.addEventListener("click", async () => {
+    try {
+      await CO.fontsFetch.removeAll();
+      await update((s) => {
+        if (s.look.font.source === "google") {
+          s.look.font.family = "";
+          s.look.font.source = "system";
+        }
+      });
+      f.google.value = "";
+      say("Downloaded fonts were removed.");
+    } catch (err) {
+      say(err.message);
+    }
+  });
+
+  f.size.addEventListener("input", () => {
+    const n = Number(f.size.value);
+    f.sizeValue.textContent = n + "%";
+    update((s) => { s.look.font.size = n; });
+  });
+  f.weight.addEventListener("change", () => {
+    const n = Number(f.weight.value);
+    update((s) => { s.look.font.weight = n; });
+  });
+  f.lineHeight.addEventListener("change", () => {
+    const n = Number(f.lineHeight.value);
+    update((s) => { s.look.font.lineHeight = n; });
+  });
 
   ext.storage.onChanged.addListener((changes, areaName) => {
     if (areaName !== "local") return;

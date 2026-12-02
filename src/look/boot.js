@@ -19,11 +19,13 @@
     const ext = CO.ext;
     const K = CO.KEYS;
     const root = doc.documentElement;
-    const got = (await ext.storage.local.get([K.settings, K.backgroundImage])) || {};
+    const got = (await ext.storage.local.get([K.settings, K.backgroundImage, K.fonts])) || {};
     let settings = readSettings(got[K.settings]);
     let image = got[K.backgroundImage];
+    let fonts = got[K.fonts];
     let paused = false;
     let backdrop = null;
+    const fontLoader = CO.fonts.createFontLoader({ doc });
 
     function allowed() {
       if (paused || root.dataset.coState !== "on") return false;
@@ -31,8 +33,11 @@
     }
 
     function sync() {
+      const ok = allowed();
+      if (ok) fontLoader.apply(settings.look.font, fonts);
+      else fontLoader.clear();
       const bg = settings.look.background;
-      const want = allowed() && bg.enabled && CO.look.validImage(image);
+      const want = ok && bg.enabled && CO.look.validImage(image);
       if (want) {
         if (!backdrop) backdrop = CO.look.createBackdrop({ doc, win });
         root.setAttribute("data-co-look", "1");
@@ -59,6 +64,10 @@
       }
       if (changes[K.backgroundImage]) {
         image = changes[K.backgroundImage].newValue;
+        relevant = true;
+      }
+      if (changes[K.fonts]) {
+        fonts = changes[K.fonts].newValue;
         relevant = true;
       }
       if (relevant) sync();

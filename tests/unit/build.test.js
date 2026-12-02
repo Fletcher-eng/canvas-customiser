@@ -104,6 +104,14 @@ test("no network APIs in src outside the Canvas data client", () => {
     }
     assert.ok(!text.includes("fetch("), f + " fetch(");
   }
+  // The font download names only the two Google font hosts and sends no
+  // cookies; the local test origin is only read when CO.testHosts exists.
+  const fonts = fs.readFileSync(FONT_FETCH, "utf8");
+  const hosts = [...new Set(fonts.match(/https?:\/\/[a-z0-9.-]+/gi))].sort();
+  assert.deepEqual(hosts, ["http://127.0.0.1", "https://fonts.googleapis.com", "https://fonts.gstatic.com"]);
+  assert.ok(fonts.includes('credentials: "omit"'));
+  assert.ok(/if \(Array\.isArray\(CO\.testHosts\)\)/.test(fonts));
+  assert.equal((fonts.match(/fetch\(/g) || []).length, 1);
   const api = fs.readFileSync(FETCH_ALLOWED, "utf8");
   assert.ok(!/method:\s*"(POST|PUT|DELETE|PATCH)"/.test(api));
 });

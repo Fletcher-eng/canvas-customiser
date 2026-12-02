@@ -103,6 +103,57 @@
           <option value="contain">Show the whole picture</option>
         </select>
       </div>
+
+      <h3>Fonts</h3>
+      <div class="row">
+        <label for="fontFamily">Font</label>
+        <input type="text" id="fontFamily" list="fontChoices" maxlength="60" autocomplete="off" spellcheck="false" placeholder="System default">
+        <datalist id="fontChoices">
+          <option value="System default"></option>
+          <option value="Georgia"></option>
+          <option value="Verdana"></option>
+          <option value="Trebuchet MS"></option>
+          <option value="Courier New"></option>
+          <option value="Arial"></option>
+        </datalist>
+      </div>
+      <div class="row">
+        <label for="googleFont">Use a Google font</label>
+        <input type="text" id="googleFont" maxlength="60" autocomplete="off" spellcheck="false" placeholder="Open Sans">
+        <button type="button" id="fontDownload">Download and use</button>
+      </div>
+      <p class="help">A Google font is downloaded once from fonts.googleapis.com and fonts.gstatic.com, then kept on this device. Each download shows in the Network log.</p>
+      <div class="row">
+        <label for="fontSize">Text size</label>
+        <input type="range" id="fontSize" min="80" max="140" step="5">
+        <span id="fontSizeValue"></span>
+      </div>
+      <div class="row">
+        <label for="fontWeight">Weight</label>
+        <select id="fontWeight">
+          <option value="0">Normal for Canvas</option>
+          <option value="300">Light</option>
+          <option value="400">Regular</option>
+          <option value="500">Medium</option>
+          <option value="600">Semi bold</option>
+          <option value="700">Bold</option>
+          <option value="800">Extra bold</option>
+        </select>
+      </div>
+      <div class="row">
+        <label for="fontLineHeight">Line spacing</label>
+        <select id="fontLineHeight">
+          <option value="0">Normal for Canvas</option>
+          <option value="1.2">Tight</option>
+          <option value="1.4">Comfortable</option>
+          <option value="1.6">Roomy</option>
+          <option value="1.8">Extra roomy</option>
+          <option value="2">Double</option>
+        </select>
+      </div>
+      <div class="row">
+        <button type="button" id="fontRemove">Remove downloaded fonts</button>
+      </div>
     </section>
 
     <section aria-labelledby="appearanceHeading">
@@ -277,6 +328,8 @@
   <script src="options.js"></script>
   <script src="themesPanel.js"></script>
   <script src="../look/background.js"></script>
+  <script src="../look/fonts.js"></script>
+  <script src="fontsFetch.js"></script>
   <script src="lookPanel.js"></script>
   <script src="netlogPanel.js"></script>
 </body>

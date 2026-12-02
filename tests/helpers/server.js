@@ -8,6 +8,7 @@ const path = require("node:path");
 const http = require("node:http");
 const https = require("node:https");
 const { spawnSync } = require("node:child_process");
+const { makeFont, FAMILY } = require("./mockFont.js");
 
 const FIXTURES = path.join(__dirname, "..", "fixtures");
 const API = path.join(FIXTURES, "api");
@@ -15,7 +16,7 @@ const SPLIT = "<!-- split -->";
 const LOGIN_PAGE = "<!doctype html><html><head><title>Log In to Canvas</title></head><body><form>Log in</form></body></html>";
 
 function defaultState() {
-  return { coursePages: 1, rateLimitNext: 0, loginPage: false, hideGrades: false, delayMs: 0 };
+  return { coursePages: 1, rateLimitNext: 0, loginPage: false, hideGrades: false, delayMs: 0, fontMode: "ok" };
 }
 
 // Planner fixtures hold "@day:N@HH:MM" and "@today" so due dates stay
@@ -78,6 +79,10 @@ function handler(delayMs, ctl) {
       apiRequest(req, res, url, ctl);
       return;
     }
+    if (url.pathname === "/css2" || url.pathname.startsWith("/fontfile/")) {
+      fontRequest(req, res, url, ctl);
+      return;
+    }
     // ?fixture=name serves another page at any path, so a route such as
     // the dashboard can be tested with different markup.
     const named = url.searchParams.get("fixture");
@@ -100,10 +105,33 @@ function handler(delayMs, ctl) {
   };
 }
 
+// A stand in for Google Fonts: a stylesheet like theirs, with a Latin block
+// pointing at the mock font and a Cyrillic block that must be ignored.
+function fontRequest(req, res, url, ctl) {
+  ctl.fontLog.push({ path: url.pathname, query: url.search });
+  const origin = "http://" + req.headers.host;
+  if (url.pathname.startsWith("/fontfile/")) {
+    res.writeHead(200, { "Content-Type": "font/woff2", "Cache-Control": "no-store" });
+    res.end(makeFont());
+    return;
+  }
+  let css = "";
+  if (ctl.state.fontMode === "ok") {
+    css = "/* cyrillic */\n@font-face {\n  font-family: '" + FAMILY + "';\n  font-style: normal;\n  font-weight: 400;\n"
+      + "  src: url(" + origin + "/fontfile/mock-cyr.woff2) format('woff2');\n  unicode-range: U+0400-045F, U+0490-0491;\n}\n"
+      + "/* latin */\n@font-face {\n  font-family: '" + FAMILY + "';\n  font-style: normal;\n  font-weight: 400;\n"
+      + "  src: url(" + origin + "/fontfile/mock-latin.woff2) format('woff2');\n  unicode-range: U+0000-00FF, U+0131, U+2000-206F;\n}\n";
+  } else if (ctl.state.fontMode === "foreign") {
+    css = "@font-face {\n  font-family: '" + FAMILY + "';\n  src: url(https://evil.example/x.woff2) format('woff2');\n}\n";
+  }
+  res.writeHead(200, { "Content-Type": "text/css; charset=utf-8", "Cache-Control": "no-store" });
+  res.end(css);
+}
+
 function testControl(req, res, url, ctl) {
   if (url.pathname === "/__test/log") {
     res.writeHead(200, { "Content-Type": "application/json" });
-    res.end(JSON.stringify({ requests: ctl.log, maxInFlight: ctl.maxInFlight }));
+    res.end(JSON.stringify({ requests: ctl.log, maxInFlight: ctl.maxInFlight, fontRequests: ctl.fontLog }));
     return;
   }
   if (url.pathname === "/__test/state" && req.method === "POST") {
@@ -112,6 +140,7 @@ function testControl(req, res, url, ctl) {
     req.on("end", () => {
       ctl.state = { ...defaultState(), ...(body ? JSON.parse(body) : {}) };
       ctl.log = [];
+      ctl.fontLog = [];
       ctl.maxInFlight = 0;
       res.writeHead(200, { "Content-Type": "application/json" });
       res.end("{}");
@@ -162,7 +191,7 @@ function listen(server) {
 
 async function startServers({ delayMs = 0 } = {}) {
   // One control state for both servers, set by tests through /__test/state.
-  const ctl = { state: defaultState(), log: [], inFlight: 0, maxInFlight: 0 };
+  const ctl = { state: defaultState(), log: [], fontLog: [], inFlight: 0, maxInFlight: 0 };
   const httpServer = http.createServer(handler(delayMs, ctl));
   const httpPort = await listen(httpServer);
   let httpsServer = null;
