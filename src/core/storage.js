@@ -5,7 +5,9 @@
 (function () {
   const CO = (globalThis.CO = globalThis.CO || {});
 
-  const MAX_IMPORT = 262144;
+  // Room for 30 notes of 20000 characters each plus the settings.
+  const MAX_IMPORT = 1000000;
+  const EXPORT_VERSION = 2;
   const MAX_BACKUPS = 3;
   const BLOCKED = new Set(["__proto__", "constructor", "prototype"]);
 
@@ -117,12 +119,15 @@
 
     async function exportJson() {
       const { settings } = await load();
+      const storedData = await readRaw(CO.KEYS.widgetData);
+      const widgetData = storedData === undefined ? {} : schema.validateWidgetData(storedData).value;
       return JSON.stringify({
         app: "easel",
-        exportVersion: 1,
+        exportVersion: EXPORT_VERSION,
         schemaVersion: settings.schemaVersion,
         exportedAt: new Date(now()).toISOString(),
         settings,
+        data: { widgetData },
       }, null, 2);
     }
 
@@ -145,6 +150,18 @@
       if (hasBlockedKey(parsed)) return fail("The file has a key that is not allowed.");
       if (parsed.app !== "easel") return fail("The file is not an Easel settings file.");
       if (typeof parsed.exportVersion !== "number") return fail("The file is missing its export version.");
+      if (parsed.exportVersion > EXPORT_VERSION) return fail("The file comes from a newer version of Easel.");
+      if (parsed.exportVersion !== 1 && parsed.exportVersion !== 2) return fail("The file has an export version Easel does not know.");
+      let widgetData;
+      if (Object.prototype.hasOwnProperty.call(parsed, "data")) {
+        const data = parsed.data;
+        if (data === null || typeof data !== "object" || Array.isArray(data)) return fail("The file has broken widget data.");
+        if (Object.prototype.hasOwnProperty.call(data, "widgetData")) {
+          const w = schema.validateWidgetData(data.widgetData);
+          if (!w.ok) return fail(...w.errors.map((e) => "Not valid: " + e));
+          widgetData = w.value;
+        }
+      }
       const m = schema.migrate(parsed.settings);
       if (m.invalid) return fail("The file has no settings in it.");
       if (m.tooNew) return fail("The file comes from a newer version of Easel.");
@@ -154,7 +171,10 @@
       const raw = await readRaw(KEY);
       const before = schema.validate(schema.migrate(raw).value).value;
       await pushBackup(versionOf(raw), raw);
-      await write({ [KEY]: v.value });
+      // One write, so settings and notes can never be restored half way.
+      const next = { [KEY]: v.value };
+      if (widgetData !== undefined) next[CO.KEYS.widgetData] = widgetData;
+      await write(next);
       lastStatus = "ok";
       const keys = new Set([...Object.keys(before), ...Object.keys(v.value)]);
       const changed = [...keys].filter((k) => JSON.stringify(before[k]) !== JSON.stringify(v.value[k]));

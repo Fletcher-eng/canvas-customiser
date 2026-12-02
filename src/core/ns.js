@@ -16,6 +16,7 @@
     themeCache: "themeCache",
     safeMode: "safeMode",
     health: "health",
+    widgetData: "widgetData",
   });
 
   // Timers are injectable so tests can drive time without waiting.

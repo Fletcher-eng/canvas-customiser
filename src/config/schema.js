@@ -6,8 +6,23 @@
 (function () {
   const CO = (globalThis.CO = globalThis.CO || {});
 
-  const VERSION = 1;
+  const VERSION = 2;
   const MAX_DOMAINS = 20;
+  const MAX_WIDGETS = 30;
+  const MAX_CONFIG = 4000;
+  const MAX_DATA_VALUE = 20000;
+  const ID_RE = /^[a-z0-9]{4,32}$/;
+  const TYPE_RE = /^[A-Za-z]{1,24}$/;
+  const SHOW_ON = ["dashboard", "everywhere"];
+  const GRIDS = [4, 8, 16];
+  // Ranges and the value used when a stored field is not a number at all.
+  const ITEM_NUMBERS = {
+    x: { min: 0, max: 1, def: 0.05 },
+    y: { min: 0, max: 1, def: 0.05 },
+    w: { min: 120, max: 800, def: 240 },
+    h: { min: 60, max: 800, def: 160 },
+    opacity: { min: 0.2, max: 1, def: 1 },
+  };
   // Copying these keys from parsed JSON would change an object's prototype.
   const BLOCKED = new Set(["__proto__", "constructor", "prototype"]);
 
@@ -32,7 +47,154 @@
       enabled: true,
       theme: { useBrandSeed: true, colours },
       domains: [],
+      widgets: { enabled: true, grid: 8, items: [] },
+      pet: { enabled: false, kind: "cat", name: "Pip", size: 64, speed: 1, followCursor: false, showOn: "everywhere" },
     };
+  }
+
+  function isNumber(v) {
+    return typeof v === "number" && Number.isFinite(v);
+  }
+
+  function clamp(n, min, max) {
+    return Math.min(max, Math.max(min, n));
+  }
+
+  // Like clone, but drops prototype keys at every depth, because widget
+  // config and data are later spread into fresh objects by feature code.
+  function cleanClone(v, depth = 0) {
+    if (v === null || typeof v !== "object") return v;
+    if (depth > 30) return null;
+    if (Array.isArray(v)) return v.map((x) => cleanClone(x, depth + 1));
+    const out = {};
+    for (const key of Object.keys(v)) {
+      if (BLOCKED.has(key)) continue;
+      out[key] = cleanClone(v[key], depth + 1);
+    }
+    return out;
+  }
+
+  // A JSON size check that cannot throw on cycles or BigInt.
+  function jsonLength(v) {
+    try {
+      const text = JSON.stringify(v);
+      return typeof text === "string" ? text.length : Infinity;
+    } catch (_) {
+      return Infinity;
+    }
+  }
+
+  function validateItem(raw, where, errors) {
+    if (!isPlainObject(raw) || typeof raw.id !== "string" || !ID_RE.test(raw.id)
+      || typeof raw.type !== "string" || !TYPE_RE.test(raw.type)) {
+      errors.push(where);
+      return null;
+    }
+    const item = { id: raw.id, type: raw.type };
+    for (const [key, r] of Object.entries(ITEM_NUMBERS)) {
+      if (isNumber(raw[key])) {
+        item[key] = clamp(raw[key], r.min, r.max);
+      } else {
+        if (own(raw, key)) errors.push(where + "." + key);
+        item[key] = r.def;
+      }
+    }
+    item.showOn = "dashboard";
+    if (own(raw, "showOn")) {
+      if (SHOW_ON.includes(raw.showOn)) item.showOn = raw.showOn;
+      else errors.push(where + ".showOn");
+    }
+    item.config = {};
+    if (own(raw, "config")) {
+      if (isPlainObject(raw.config) && jsonLength(raw.config) <= MAX_CONFIG) item.config = cleanClone(raw.config);
+      else errors.push(where + ".config");
+    }
+    return item;
+  }
+
+  function validateWidgets(raw, value, errors) {
+    if (!isPlainObject(raw)) {
+      errors.push("widgets");
+      return;
+    }
+    if (own(raw, "enabled")) {
+      if (typeof raw.enabled === "boolean") value.enabled = raw.enabled;
+      else errors.push("widgets.enabled");
+    }
+    if (own(raw, "grid")) {
+      if (GRIDS.includes(raw.grid)) value.grid = raw.grid;
+      else errors.push("widgets.grid");
+    }
+    if (!own(raw, "items")) return;
+    if (!Array.isArray(raw.items)) {
+      errors.push("widgets.items");
+      return;
+    }
+    const seen = new Set();
+    for (let i = 0; i < raw.items.length; i++) {
+      // Stop early so a stored list of thousands costs no more than 30.
+      if (value.items.length >= MAX_WIDGETS) {
+        errors.push("widgets.items");
+        break;
+      }
+      const where = "widgets.items[" + i + "]";
+      const item = validateItem(raw.items[i], where, errors);
+      if (!item) continue;
+      if (seen.has(item.id)) {
+        errors.push(where);
+        continue;
+      }
+      seen.add(item.id);
+      value.items.push(item);
+    }
+  }
+
+  function validatePet(raw, value, errors) {
+    if (!isPlainObject(raw)) {
+      errors.push("pet");
+      return;
+    }
+    for (const key of ["enabled", "followCursor"]) {
+      if (!own(raw, key)) continue;
+      if (typeof raw[key] === "boolean") value[key] = raw[key];
+      else errors.push("pet." + key);
+    }
+    if (own(raw, "kind") && raw.kind !== "cat") errors.push("pet.kind");
+    if (own(raw, "name")) {
+      const name = typeof raw.name === "string" ? raw.name.trim().slice(0, 24).trim() : "";
+      if (name) value.name = name;
+      else errors.push("pet.name");
+    }
+    const numbers = { size: [32, 160], speed: [0.5, 2] };
+    for (const [key, [min, max]] of Object.entries(numbers)) {
+      if (!own(raw, key)) continue;
+      if (isNumber(raw[key])) value[key] = clamp(raw[key], min, max);
+      else errors.push("pet." + key);
+    }
+    if (own(raw, "showOn")) {
+      if (SHOW_ON.includes(raw.showOn)) value.showOn = raw.showOn;
+      else errors.push("pet.showOn");
+    }
+  }
+
+  function validateWidgetData(raw) {
+    const errors = [];
+    const value = {};
+    if (!isPlainObject(raw)) return { ok: false, errors: ["widgetData"], value };
+    for (const key of Object.keys(raw)) {
+      if (BLOCKED.has(key)) continue;
+      if (Object.keys(value).length >= MAX_WIDGETS) {
+        errors.push("widgetData");
+        break;
+      }
+      const where = "widgetData." + key.slice(0, 40);
+      if (!ID_RE.test(key) || !isPlainObject(raw[key]) || jsonLength(raw[key]) >= MAX_DATA_VALUE) {
+        errors.push(where);
+        continue;
+      }
+      value[key] = cleanClone(raw[key]);
+    }
+    return { ok: errors.length === 0, errors, value };
   }
 
   function isDefaultHost(hostname) {
@@ -131,6 +293,9 @@
       }
     }
 
+    if (own(raw, "widgets")) validateWidgets(raw.widgets, value.widgets, errors);
+    if (own(raw, "pet")) validatePet(raw.pet, value.pet, errors);
+
     return { ok: errors.length === 0, errors, value };
   }
 
@@ -148,6 +313,7 @@
 
   const MIGRATIONS = Object.freeze({
     1: (raw) => ({ ...mergeOver(defaults(), raw), schemaVersion: 1 }),
+    2: (raw) => ({ ...mergeOver(defaults(), raw), schemaVersion: 2 }),
   });
 
   function migrate(raw, migrations = MIGRATIONS, target = VERSION) {
@@ -183,5 +349,8 @@
     return out;
   }
 
-  CO.schema = { VERSION, MAX_DOMAINS, MIGRATIONS, defaults, validate, migrate, resetPath, parseHost, isDefaultHost };
+  CO.schema = {
+    VERSION, MAX_DOMAINS, MAX_WIDGETS, MAX_DATA_VALUE, ID_RE, TYPE_RE, MIGRATIONS,
+    defaults, validate, validateWidgetData, migrate, resetPath, parseHost, isDefaultHost,
+  };
 })();

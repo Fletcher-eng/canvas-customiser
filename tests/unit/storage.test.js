@@ -64,7 +64,7 @@ test("legacy settings migrate with a backup first, keeping three", async () => {
   assert.equal(r.status, "ok");
   assert.deepEqual(plain(area.data.backups[0].data), legacy);
   assert.equal(area.data.backups[0].schemaVersion, 0);
-  assert.equal(area.data.settings.schemaVersion, 1);
+  assert.equal(area.data.settings.schemaVersion, 2);
   assert.equal(area.data.settings.theme.colours.bg, "#ffffff");
   for (let i = 0; i < 3; i++) {
     area.data.settings = { theme: { colours: { bg: "#00000" + i } } };
@@ -85,7 +85,7 @@ test("settings from a newer version are left alone", async () => {
   assert.equal(area.sets.length, 0);
   const after = await st.resetAll();
   assert.deepEqual(plain(after), plain(CO.schema.defaults()));
-  assert.equal(area.data.settings.schemaVersion, 1);
+  assert.equal(area.data.settings.schemaVersion, 2);
   assert.equal(area.data.backups[0].data.schemaVersion, 99);
 });
 
@@ -141,8 +141,9 @@ test("export has the expected shape and nothing private", async () => {
   const area = fakeArea({ settings: s, safeMode: true, themeCache: { v: 1, css: "x" }, health: {}, backups: [] });
   const out = JSON.parse(await store(area).exportJson());
   assert.equal(out.app, "easel");
-  assert.equal(out.exportVersion, 1);
-  assert.equal(out.schemaVersion, 1);
+  assert.equal(out.exportVersion, 2);
+  assert.equal(out.schemaVersion, 2);
+  assert.deepEqual(plain(out.data), { widgetData: {} });
   assert.equal(out.exportedAt, new Date(1700000000000).toISOString());
   assert.equal(out.settings.theme.colours.bg, "#112233");
   const text = JSON.stringify(out);
@@ -171,7 +172,7 @@ test("import rejects hostile or broken files without writing", async () => {
     good.replace('"bg":null', '"bg":"red;}body{display:none"'),
     '{"app":"easel","exportVersion":1,"settings":{"__proto__":{"polluted":true}}}',
     '{"__proto__":{"app":"easel"},"app":"easel","exportVersion":1,"settings":{}}',
-    " ".repeat(300000),
+    " ".repeat(1000001),
     '{"app":"other"}',
     good.replace('"app":"easel"', '"app":"other"'),
     good.replace('"exportVersion":1', '"exportVersion":"1"'),
@@ -198,4 +199,57 @@ test("a throwing area becomes a rejected promise", async () => {
   const st = store(area);
   await assert.rejects(st.load(), /invalidated/);
   await assert.rejects(st.save(CO.schema.defaults()), /invalidated/);
+});
+
+test("export carries widget data", async () => {
+  const area = fakeArea({ settings: CO.schema.defaults(), widgetData: { abcd1234: { text: "hello" } } });
+  const out = JSON.parse(await store(area).exportJson());
+  assert.deepEqual(out.data, { widgetData: { abcd1234: { text: "hello" } } });
+});
+
+test("a version 1 export imports and leaves widget data alone", async () => {
+  const v1 = { schemaVersion: 1, enabled: true, theme: { useBrandSeed: true, colours: { bg: "#123456" } }, domains: [] };
+  const file = JSON.stringify({ app: "easel", exportVersion: 1, schemaVersion: 1, settings: v1 });
+  const area = fakeArea({ widgetData: { abcd1234: { text: "keep" } } });
+  const r = await store(area).importJson(file);
+  assert.equal(r.ok, true, r.errors.join());
+  assert.equal(area.data.settings.schemaVersion, 2);
+  assert.equal(area.data.settings.theme.colours.bg, "#123456");
+  assert.deepEqual(area.data.widgetData, { abcd1234: { text: "keep" } });
+});
+
+test("a version 2 export writes widget data", async () => {
+  const src = fakeArea({ settings: CO.schema.defaults(), widgetData: { abcd1234: { text: "note" } } });
+  const file = await store(src).exportJson();
+  const area = fakeArea({ widgetData: { zzzz9999: { text: "old" } } });
+  const r = await store(area).importJson(file);
+  assert.equal(r.ok, true, r.errors.join());
+  assert.deepEqual(area.data.widgetData, { abcd1234: { text: "note" } });
+});
+
+test("an import with hostile widget data writes nothing", async () => {
+  const base = { app: "easel", exportVersion: 2, schemaVersion: 2, settings: CO.schema.defaults() };
+  const cases = [
+    JSON.stringify(base).replace(/}$/, ',"data":{"widgetData":{"__proto__":{"polluted":true}}}}'),
+    JSON.stringify({ ...base, data: { widgetData: { abcd1234: { text: "x".repeat(25000) } } } }),
+    JSON.stringify({ ...base, data: { widgetData: { "bad key": {} } } }),
+    JSON.stringify({ ...base, data: "nope" }),
+    JSON.stringify({ ...base, exportVersion: 3 }),
+  ];
+  for (const text of cases) {
+    const area = fakeArea({ widgetData: { abcd1234: { text: "keep" } } });
+    const r = await store(area).importJson(text);
+    assert.equal(r.ok, false, text.slice(0, 80));
+    assert.equal(area.sets.length, 0);
+    assert.deepEqual(area.data.widgetData, { abcd1234: { text: "keep" } });
+  }
+  assert.equal(({}).polluted, undefined);
+});
+
+test("reset and resetAll never touch widget data", async () => {
+  const area = fakeArea({ settings: CO.schema.defaults(), widgetData: { abcd1234: { text: "keep" } } });
+  const st = store(area);
+  await st.reset("widgets");
+  await st.resetAll();
+  assert.deepEqual(area.data.widgetData, { abcd1234: { text: "keep" } });
 });

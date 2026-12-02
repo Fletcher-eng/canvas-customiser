@@ -18,8 +18,8 @@ test("defaults are fresh, complete and valid", () => {
   const a = schema.defaults();
   const b = schema.defaults();
   assert.notEqual(a, b);
-  assert.equal(a.schemaVersion, 1);
-  assert.equal(schema.VERSION, 1);
+  assert.equal(a.schemaVersion, 2);
+  assert.equal(schema.VERSION, 2);
   assert.equal(a.enabled, true);
   assert.equal(a.theme.useBrandSeed, true);
   assert.deepEqual(plain(a.domains), []);
@@ -102,7 +102,7 @@ test("migrate treats non objects as invalid and gives defaults", () => {
 test("the real migration fills a legacy object", () => {
   const m = schema.migrate({ theme: { colours: { bg: "#fff" } } });
   assert.equal(m.changed, true);
-  assert.equal(m.value.schemaVersion, 1);
+  assert.equal(m.value.schemaVersion, 2);
   const v = schema.validate(m.value);
   assert.equal(v.ok, true, v.errors.join());
   assert.equal(v.value.theme.colours.bg, "#ffffff");
@@ -160,4 +160,132 @@ test("isDefaultHost only accepts real instructure hosts", () => {
   assert.equal(schema.isDefaultHost("school.instructure.com"), true);
   assert.equal(schema.isDefaultHost("instructure.com.evil.com"), false);
   assert.equal(schema.isDefaultHost("evilinstructure.com"), false);
+});
+
+function item(over = {}) {
+  return { id: "abcd1234", type: "clock", x: 0.5, y: 0.2, w: 300, h: 200, showOn: "dashboard", opacity: 1, config: {}, ...over };
+}
+
+function withItems(items) {
+  const s = schema.defaults();
+  s.widgets.items = items;
+  return s;
+}
+
+test("version 2 defaults have widgets and a pet", () => {
+  const d = schema.defaults();
+  assert.deepEqual(plain(d.widgets), { enabled: true, grid: 8, items: [] });
+  assert.deepEqual(plain(d.pet), { enabled: false, kind: "cat", name: "Pip", size: 64, speed: 1, followCursor: false, showOn: "everywhere" });
+});
+
+test("a version 1 object migrates to version 2 and keeps its colours", () => {
+  const v1 = { schemaVersion: 1, enabled: true, theme: { useBrandSeed: false, colours: { bg: "#112233" } }, domains: ["a.edu"] };
+  const m = schema.migrate(v1);
+  assert.equal(m.changed, true);
+  assert.equal(m.from, 1);
+  assert.equal(m.value.schemaVersion, 2);
+  const v = schema.validate(m.value);
+  assert.equal(v.ok, true, v.errors.join());
+  assert.equal(v.value.theme.colours.bg, "#112233");
+  assert.equal(v.value.theme.useBrandSeed, false);
+  assert.deepEqual(plain(v.value.domains), ["a.edu"]);
+  assert.deepEqual(plain(v.value.widgets), plain(schema.defaults().widgets));
+  assert.deepEqual(plain(v.value.pet), plain(schema.defaults().pet));
+});
+
+test("validate clamps widget numbers without an error", () => {
+  const r = schema.validate(withItems([item({ w: 5000, h: 1, x: -5, y: 9, opacity: 0 })]));
+  assert.equal(r.ok, true, r.errors.join());
+  const it = r.value.widgets.items[0];
+  assert.equal(it.w, 800);
+  assert.equal(it.h, 60);
+  assert.equal(it.x, 0);
+  assert.equal(it.y, 1);
+  assert.equal(it.opacity, 0.2);
+});
+
+test("validate drops a non number field with a field error", () => {
+  const r = schema.validate(withItems([item({ x: "left" })]));
+  assert.ok(r.errors.includes("widgets.items[0].x"));
+  assert.equal(r.value.widgets.items.length, 1);
+  assert.equal(typeof r.value.widgets.items[0].x, "number");
+});
+
+test("validate drops bad and duplicate items", () => {
+  const r = schema.validate(withItems([item({ type: "bad type!" }), item(), item(), "junk", item({ id: "A!" })]));
+  assert.equal(r.value.widgets.items.length, 1);
+  assert.ok(r.errors.includes("widgets.items[0]"));
+  assert.ok(r.errors.includes("widgets.items[2]"));
+  assert.ok(r.errors.includes("widgets.items[3]"));
+  assert.ok(r.errors.includes("widgets.items[4]"));
+});
+
+test("validate keeps at most 30 widgets", () => {
+  const items = Array.from({ length: 31 }, (_, i) => item({ id: "item" + i }));
+  const r = schema.validate(withItems(items));
+  assert.equal(r.value.widgets.items.length, 30);
+  assert.ok(r.errors.includes("widgets.items"));
+  const huge = Array.from({ length: 1000 }, (_, i) => item({ id: "item" + i }));
+  assert.equal(schema.validate(withItems(huge)).value.widgets.items.length, 30);
+});
+
+test("validate empties an oversize or odd widget config", () => {
+  const r = schema.validate(withItems([item({ config: { text: "x".repeat(5000) } })]));
+  assert.deepEqual(plain(r.value.widgets.items[0].config), {});
+  assert.ok(r.errors.includes("widgets.items[0].config"));
+  const r2 = schema.validate(withItems([item({ config: [1, 2] })]));
+  assert.deepEqual(plain(r2.value.widgets.items[0].config), {});
+  const r3 = schema.validate(withItems([item({ config: JSON.parse('{"a":1,"__proto__":{"polluted":true}}') })]));
+  assert.deepEqual(plain(r3.value.widgets.items[0].config), { a: 1 });
+  assert.equal(({}).polluted, undefined);
+});
+
+test("validate checks showOn, grid and enabled", () => {
+  const s = withItems([item({ showOn: "nowhere" })]);
+  s.widgets.grid = 7;
+  s.widgets.enabled = "yes";
+  const r = schema.validate(s);
+  assert.equal(r.value.widgets.items[0].showOn, "dashboard");
+  assert.equal(r.value.widgets.grid, 8);
+  assert.equal(r.value.widgets.enabled, true);
+  for (const e of ["widgets.items[0].showOn", "widgets.grid", "widgets.enabled"]) assert.ok(r.errors.includes(e), e);
+  const ok = schema.validate(withItems([item({ showOn: "everywhere" })]));
+  assert.equal(ok.value.widgets.items[0].showOn, "everywhere");
+});
+
+test("validate trims, clamps and defaults the pet", () => {
+  const s = schema.defaults();
+  s.pet = { enabled: true, kind: "dog", name: "  Pip  ", size: 500, speed: 0.1, followCursor: true, showOn: "dashboard" };
+  const r = schema.validate(s);
+  assert.equal(r.value.pet.name, "Pip");
+  assert.equal(r.value.pet.kind, "cat");
+  assert.ok(r.errors.includes("pet.kind"));
+  assert.equal(r.value.pet.size, 160);
+  assert.equal(r.value.pet.speed, 0.5);
+  assert.equal(r.value.pet.enabled, true);
+  assert.equal(r.value.pet.followCursor, true);
+  assert.equal(r.value.pet.showOn, "dashboard");
+  s.pet = { name: "x".repeat(40) };
+  assert.equal(schema.validate(s).value.pet.name.length, 24);
+});
+
+test("validateWidgetData checks keys and sizes", () => {
+  const good = schema.validateWidgetData({ abcd1234: { text: "hi" } });
+  assert.equal(good.ok, true);
+  assert.deepEqual(plain(good.value), { abcd1234: { text: "hi" } });
+  const badKey = schema.validateWidgetData({ "bad key": { text: "hi" } });
+  assert.equal(badKey.ok, false);
+  assert.deepEqual(plain(badKey.value), {});
+  const big = schema.validateWidgetData({ abcd1234: { text: "x".repeat(25000) } });
+  assert.equal(big.ok, false);
+  assert.deepEqual(plain(big.value), {});
+  const proto = schema.validateWidgetData(JSON.parse('{"__proto__":{"polluted":true},"abcd1234":{"a":1}}'));
+  assert.deepEqual(plain(proto.value), { abcd1234: { a: 1 } });
+  assert.equal(({}).polluted, undefined);
+  assert.equal(schema.validateWidgetData("nope").ok, false);
+  const many = {};
+  for (let i = 0; i < 31; i++) many["item" + i] = {};
+  const r = schema.validateWidgetData(many);
+  assert.equal(r.ok, false);
+  assert.equal(Object.keys(r.value).length, 30);
 });
