@@ -16,8 +16,9 @@ Earlier plans still apply. Changed or new:
 
 * Core scripts under 150 KB, all lazy modules together under 300 KB (raise in `tools/build.mjs` if needed and say so), package under 1 MB.
 * Settings schema moves to version 7 through a real migration. Older settings and exports must still import.
+* **Every new feature in this stage must call `CO.integrity.pageState` (Task 0) and do nothing on a suspended page.** The user script wrapper checks the same conditions at run time (route test, and for course pages the presence of a tool launch frame or a frame whose source host contains `quiz`) and returns without running the author's code.
 * **Custom code is never part of a normal settings export or of a theme file.** It has its own export and import with a plain warning and a confirm step. Imported custom code is saved **disabled**.
-* Custom JavaScript: off by default, behind a master switch with a written confirmation the first time, runs only through `chrome.userScripts` (`USER_SCRIPT` world), never fetched from anywhere, never evaluated by Easel itself (no `eval`, no `new Function`; the build still bans both), and **never runs on quiz taking pages, with no way to turn that on**. Safe mode stops it.
+* Custom JavaScript: off by default, behind a master switch with a written confirmation the first time, runs only through `chrome.userScripts` (`USER_SCRIPT` world), never fetched from anywhere, never evaluated by Easel itself (no `eval`, no `new Function`; the build still bans both), and **never runs on quiz taking pages or on suspended tool pages, with no way to turn that on**. Safe mode stops it.
 * `userScripts` is requested as an optional permission inside a click. Detect when the API is missing and show clear steps. Scripts are cleared on extension update, so register them again on install, update and startup.
 * Custom CSS cannot load anything from the network through Easel (`@import` rules are removed before saving and again before injecting). A `url(` in the author's own CSS is theirs to use, and the editor says it makes the page ask that address.
 * No em or en dashes anywhere. Avoid hyphens in prose and UI text. camelCase file names.
@@ -71,6 +72,21 @@ Availability = { state: "ready" | "noPermission" | "switchOff" | "unsupported", 
 ```
 
 ---
+
+### Task 0: Fix the Important review findings first
+
+**Why first:** an independent reviewer found real problems in earlier work (`docs/REVIEW_PART1.md`). One breaks the academic integrity rule, so nothing new is built until it is fixed, and the new code in this stage must use the fix.
+
+**Files:** whatever `docs/REVIEW_PART1.md` names. New: `src/core/integrity.js`. Test: new unit and integration tests per fix.
+
+* [ ] **Step 1:** Read the whole "Important" section of `docs/REVIEW_PART1.md` (and skim "Worth fixing"). Fix **every** Important finding, test first (watch the new test fail, fix, watch it pass). The ones already known are:
+  * **Quiz and tool pages.** New Quizzes and other LTI tools often start in an iframe with `src="about:blank"` and the quiz host is never visible, and the page address (`/courses/N/assignments/N`) is not a quiz route. Add `CO.integrity.pageState(doc, routeId, selectors): { suspended: boolean, reason: "quizRoute" | "toolFrame" | "quizFrame" | null }` in `src/core/integrity.js` (a core script, pure over a document like object). A page is **suspended** when the route is `neverTouch`, or when the route is `assignment` (or any course page) and the document contains a frame matching a new derived `toolLaunchFrames` element in `src/config/selectors.js` (`iframe#tool_content, iframe[data-lti-launch], iframe.tool_launch, .tool_content_wrapper iframe`), or contains any iframe whose `src` host contains `quiz`. A suspended page is treated exactly like a quiz take route: full teardown (`co:teardown`, stylesheet cleared, widgets, dock, pet, dark remap, tool frame filter, shortcuts, search, custom CSS and custom JS off, `data-co-state="neverTouch"`), and nothing starts on it. The injector re checks on load, on route change, and watches for tool frames being added later on course pages with a `MutationObserver` limited to added `iframe` nodes (disconnected when the page is not a course page). `dark/frames.js` must never filter or style such frames. Update every module that decides "may I run here" to call the one function. Tests: a fixture assignment page with a late inserted `iframe[src="about:blank"].tool_launch` inside `.tool_content_wrapper` suspends everything within 1.5 seconds and removing the frame resumes; a frame with a `quiz` host is never styled; widgets and the pet never appear; custom CSS never applies.
+  * **Bind lazy injection to the exact document.** In `src/background/serviceWorker.js` inject with `target: { tabId, documentIds: [sender.documentId] }` and refuse when `sender.documentId` is missing, so a fast navigation to a quiz page can never receive a module meant for the previous page. Test with a fake `scripting`.
+  * **Grade maths vs Canvas.** Follow the reviewer's description exactly: weights that add to more than 100 are not scaled down (a weight 100 group at 90 percent plus a weight 10 group at 100 percent gives 100 percent), and drop lowest and drop highest choose the kept set that gives the best group total (scores 0 of 1, 50 of 100 and 100 of 100 with drop lowest 1 give 99 percent, not 75). Implement the best total choice (exhaustive for groups up to 12 assignments, an iterative ratio search above that, always fast for 60 assignments), update every existing grade test that encoded the old behaviour, and keep the mismatch warning in the what if tool. Say in `docs/PHASE6_REPORT.md` that these rules come from the reviewer's knowledge of Canvas and were not checked on a real account.
+  * **Removing a feed must not remove school access.** `forget` in `src/options/feedsPanel.js` must only give back a host permission when no other feed uses that host, the host is not in `settings.domains`, and it is not a default Canvas host; the same on a failed first download. Test: a feed on the school's own custom domain is removed and the domain, its scripts and its permission survive.
+  * Any other finding marked Important in the report.
+* [ ] **Step 2:** Run `npm test` and `npm run test:int`; confirm PASS.
+* [ ] **Step 3: Commit** one commit per fix, message `Fix: <short name>`, then push the branch.
 
 ### Task 1: Schema version 7, keys and export rules
 
