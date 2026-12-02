@@ -289,3 +289,14 @@ test("validateWidgetData checks keys and sizes", () => {
   assert.equal(r.ok, false);
   assert.equal(Object.keys(r.value).length, 30);
 });
+
+test("a settings object of about 1 MB validates quickly and capped", () => {
+  const items = Array.from({ length: 2000 }, (_, i) => item({ id: "big" + i, config: { t: "x".repeat(500) } }));
+  const s = withItems(items);
+  assert.ok(JSON.stringify(s).length > 1000000);
+  const t0 = Date.now();
+  const r = schema.validate(s);
+  assert.ok(Date.now() - t0 < 500);
+  assert.equal(r.value.widgets.items.length, 30);
+  assert.ok(JSON.stringify(r.value).length < 30000);
+});
