@@ -7,7 +7,7 @@
 (function () {
   const CO = (globalThis.CO = globalThis.CO || {});
 
-  const MODULES = {"widgets": ["api/canvasApi.js", "widgets/util.js", "widgets/markdown.js", "widgets/styles.js", "widgets/registry.js", "widgets/data.js", "widgets/types/clock.js", "widgets/types/notes.js", "widgets/types/countdown.js", "widgets/types/courseCards.js", "widgets/types/todo.js", "grades/calc.js", "grades/data.js", "widgets/types/gpa.js", "widgets/pets.js", "widgets/editMode.js", "widgets/overlay.js", "widgets/boot.js"], "dark": ["dark/remap.js", "dark/frames.js", "dark/boot.js"], "look": ["look/background.js", "look/fonts.js", "look/boot.js"]};
+  const MODULES = {"widgets": ["api/canvasApi.js", "widgets/util.js", "widgets/markdown.js", "widgets/styles.js", "widgets/registry.js", "widgets/data.js", "widgets/types/clock.js", "widgets/types/notes.js", "widgets/types/countdown.js", "widgets/types/courseCards.js", "widgets/types/todo.js", "grades/calc.js", "grades/data.js", "widgets/types/gpa.js", "widgets/types/whatIf.js", "widgets/pets.js", "widgets/editMode.js", "widgets/overlay.js", "widgets/boot.js"], "dark": ["dark/remap.js", "dark/frames.js", "dark/boot.js"], "look": ["look/background.js", "look/fonts.js", "look/boot.js"]};
 
   // The same host rule as the injector, checked again here because a message
   // can come from any tab our content scripts run in, including custom

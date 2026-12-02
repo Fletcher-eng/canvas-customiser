@@ -91,6 +91,13 @@
     ".gradeTable{width:100%;border-collapse:collapse;font-size:13px}",
     ".gradeTable td{padding:2px 4px;border-bottom:1px solid " + BORDER + ";font-variant-numeric:tabular-nums}",
     ".gradeTable .gName{width:100%}",
+    ".whatIf select,.whatIf .wiTargetInput{max-width:100%}",
+    ".whatIf h3{margin:8px 0 4px;font-size:13px}",
+    ".wiList{list-style:none;margin:0;padding:0}",
+    ".wiRow{display:flex;align-items:center;gap:6px;padding:2px 0;border-bottom:1px solid " + BORDER + "}",
+    ".wiName{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis}",
+    ".wiRow .score{width:5.5em}",
+    ".wiProjected{font-weight:600}",
     ".alert{padding:6px 8px;margin:6px 0;border:1px solid " + DANGER + ";border-left-width:4px;border-radius:4px}",
 
     ".pet{position:fixed;left:0;bottom:0;pointer-events:auto;cursor:pointer;transition-property:transform;transition-timing-function:linear}",
