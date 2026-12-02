@@ -9,7 +9,7 @@ const fakeFetch = async (url) => {
   return { status: 200, redirected: false, headers: { get: () => null }, text: async () => "[]" };
 };
 const CO = loadCO(
-  ["core/ns.js", "core/colour.js", "core/tokens.js", "core/gradient.js", "config/schema.js", "api/canvasApi.js", "grades/calc.js", "grades/data.js"],
+  ["core/ns.js", "core/colour.js", "core/tokens.js", "core/gradient.js", "core/keys.js", "config/schema.js", "api/canvasApi.js", "grades/calc.js", "grades/data.js"],
   { location: { origin: "https://canvas.school.edu" }, fetch: fakeFetch, setTimeout, URL },
 );
 const G = CO.grades;

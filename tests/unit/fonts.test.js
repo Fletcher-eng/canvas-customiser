@@ -3,7 +3,7 @@ const test = require("node:test");
 const assert = require("node:assert/strict");
 const { loadCO, plain } = require("../helpers/load.js");
 
-const CO = loadCO(["core/ns.js", "core/colour.js", "core/tokens.js", "core/gradient.js", "config/schema.js", "look/fonts.js"], { URL });
+const CO = loadCO(["core/ns.js", "core/colour.js", "core/tokens.js", "core/gradient.js", "core/keys.js", "config/schema.js", "look/fonts.js"], { URL });
 const F = CO.fonts;
 
 // Written to look like a real Google Fonts reply: Cyrillic, Latin

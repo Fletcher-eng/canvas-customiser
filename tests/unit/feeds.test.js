@@ -10,7 +10,7 @@ const spyConsole = {};
 for (const k of ["log", "debug", "info", "warn", "error"]) spyConsole[k] = (...args) => consoleCalls.push(args.map(String).join(" "));
 
 const CO = loadCO(
-  ["core/ns.js", "core/colour.js", "core/tokens.js", "core/gradient.js", "config/schema.js", "core/netlog.js", "core/ics.js", "background/feeds.js"],
+  ["core/ns.js", "core/colour.js", "core/tokens.js", "core/gradient.js", "core/keys.js", "config/schema.js", "core/netlog.js", "core/ics.js", "background/feeds.js"],
   { console: spyConsole, URL, Intl, Date, TextDecoder, AbortController, setTimeout, clearTimeout },
 );
 const F = CO.feeds;

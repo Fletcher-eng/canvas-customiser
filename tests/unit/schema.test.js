@@ -3,7 +3,7 @@ const test = require("node:test");
 const assert = require("node:assert/strict");
 const { loadCO, plain } = require("../helpers/load.js");
 
-const CO = loadCO(["core/ns.js", "core/colour.js", "config/selectors.js", "core/tokens.js", "core/gradient.js", "config/schema.js"]);
+const CO = loadCO(["core/ns.js", "core/colour.js", "config/selectors.js", "core/tokens.js", "core/gradient.js", "core/keys.js", "config/schema.js"]);
 const { schema } = CO;
 
 function deepFreeze(o) {
@@ -18,8 +18,8 @@ test("defaults are fresh, complete and valid", () => {
   const a = schema.defaults();
   const b = schema.defaults();
   assert.notEqual(a, b);
-  assert.equal(a.schemaVersion, 5);
-  assert.equal(schema.VERSION, 5);
+  assert.equal(a.schemaVersion, 6);
+  assert.equal(schema.VERSION, 6);
   assert.equal(a.enabled, true);
   assert.equal(a.theme.useBrandSeed, true);
   assert.deepEqual(plain(a.domains), []);
@@ -102,7 +102,7 @@ test("migrate treats non objects as invalid and gives defaults", () => {
 test("the real migration fills a legacy object", () => {
   const m = schema.migrate({ theme: { colours: { bg: "#fff" } } });
   assert.equal(m.changed, true);
-  assert.equal(m.value.schemaVersion, 5);
+  assert.equal(m.value.schemaVersion, 6);
   const v = schema.validate(m.value);
   assert.equal(v.ok, true, v.errors.join());
   assert.equal(v.value.theme.colours.bg, "#ffffff");
@@ -183,7 +183,7 @@ test("a version 1 object migrates to the current version and keeps its colours",
   const m = schema.migrate(v1);
   assert.equal(m.changed, true);
   assert.equal(m.from, 1);
-  assert.equal(m.value.schemaVersion, 5);
+  assert.equal(m.value.schemaVersion, 6);
   const v = schema.validate(m.value);
   assert.equal(v.ok, true, v.errors.join());
   assert.equal(v.value.theme.colours.bg, "#112233");
@@ -317,7 +317,7 @@ test("a version 2 object migrates to the current version, keeps its colours and 
   const m = schema.migrate(v2Object());
   assert.equal(m.changed, true);
   assert.equal(m.from, 2);
-  assert.equal(m.value.schemaVersion, 5);
+  assert.equal(m.value.schemaVersion, 6);
   const v = schema.validate(m.value);
   assert.equal(v.ok, true, v.errors.join());
   assert.equal(v.value.theme.colours.bg, "#112233");
@@ -401,7 +401,7 @@ test("a version 3 object migrates to the current version, keeps colours and appe
   const m = schema.migrate(v3Object());
   assert.equal(m.changed, true);
   assert.equal(m.from, 3);
-  assert.equal(m.value.schemaVersion, 5);
+  assert.equal(m.value.schemaVersion, 6);
   const v = schema.validate(m.value);
   assert.equal(v.ok, true, v.errors.join());
   assert.equal(v.value.theme.colours.bg, "#112233");
@@ -494,7 +494,7 @@ test("a version 4 object migrates to version 5, keeps everything, gains grades a
   const m = schema.migrate(v4Object());
   assert.equal(m.changed, true);
   assert.equal(m.from, 4);
-  assert.equal(m.value.schemaVersion, 5);
+  assert.equal(m.value.schemaVersion, schema.VERSION);
   const v = schema.validate(m.value);
   assert.equal(v.ok, true, v.errors.join());
   assert.equal(v.value.theme.colours.bg, "#223344");
@@ -611,4 +611,128 @@ test("grades can be reset on their own", () => {
   s.grades.recordHistory = true;
   const out = schema.resetPath(s, "grades");
   assert.deepEqual(plain(out.grades), plain(schema.defaults().grades));
+});
+
+function v5Object() {
+  const s = schema.defaults();
+  delete s.layout;
+  delete s.privacy;
+  delete s.shortcuts;
+  delete s.bookmarks;
+  s.schemaVersion = 5;
+  s.theme.colours.bg = "#223344";
+  s.grades.scale = "five";
+  s.feeds = [{ id: "abcd1234", name: "Class", enabled: true }];
+  return s;
+}
+
+test("a version 5 object migrates to version 6, keeps everything, gains layout, privacy, shortcuts and bookmarks", () => {
+  const m = schema.migrate(v5Object());
+  assert.equal(m.changed, true);
+  assert.equal(m.from, 5);
+  assert.equal(m.value.schemaVersion, 6);
+  const v = schema.validate(m.value);
+  assert.equal(v.ok, true, v.errors.join());
+  assert.equal(v.value.theme.colours.bg, "#223344");
+  assert.equal(v.value.grades.scale, "five");
+  assert.equal(v.value.feeds.length, 1);
+  assert.deepEqual(plain(v.value.layout), plain(schema.defaults().layout));
+  assert.deepEqual(plain(v.value.privacy), plain(schema.defaults().privacy));
+  assert.deepEqual(plain(v.value.shortcuts), plain(schema.defaults().shortcuts));
+  assert.deepEqual(plain(v.value.bookmarks), []);
+  const odd = v5Object();
+  odd.bookmarks = "nope";
+  assert.deepEqual(plain(schema.migrate(odd).value.bookmarks), []);
+});
+
+test("stage 5 defaults match the shared types", () => {
+  const d = schema.defaults();
+  assert.deepEqual(plain(d.layout), { minimalNav: false, hideLogo: false, hideHelp: false, hideRightSide: false, hideBreadcrumbs: false, focusMode: false, compact: false, backToTop: true });
+  assert.deepEqual(plain(d.privacy), { enabled: false, blurNames: true, blurGrades: true, blurAmount: 6 });
+  assert.deepEqual(plain(d.shortcuts), { search: "Mod+K", privacy: "Alt+P", focus: "Alt+F", edit: "Alt+E", top: "" });
+  assert.deepEqual(plain(d.bookmarks), []);
+});
+
+test("layout and privacy switches are checked and blurAmount is clamped", () => {
+  const s = schema.defaults();
+  s.layout.focusMode = true;
+  s.layout.compact = "yes";
+  s.privacy.enabled = true;
+  s.privacy.blurAmount = 40;
+  const r = schema.validate(s);
+  assert.equal(r.value.layout.focusMode, true);
+  assert.equal(r.value.layout.compact, false);
+  assert.ok(r.errors.includes("layout.compact"));
+  assert.equal(r.value.privacy.enabled, true);
+  assert.equal(r.value.privacy.blurAmount, 14);
+  const low = schema.defaults();
+  low.privacy.blurAmount = 0;
+  assert.equal(schema.validate(low).value.privacy.blurAmount, 2);
+  const bad = schema.defaults();
+  bad.privacy.blurAmount = "6";
+  const rb = schema.validate(bad);
+  assert.equal(rb.value.privacy.blurAmount, 6);
+  assert.ok(rb.errors.includes("privacy.blurAmount"));
+});
+
+test("shortcuts are normalised, an empty one is kept and a bad one falls back with an error", () => {
+  const s = schema.defaults();
+  s.shortcuts = { search: "shift+mod+k", privacy: "", focus: "K", edit: 5, top: "F2", extra: "Mod+J" };
+  const r = schema.validate(s);
+  assert.equal(r.value.shortcuts.search, "Mod+Shift+K");
+  assert.equal(r.value.shortcuts.privacy, "");
+  assert.equal(r.value.shortcuts.focus, "Alt+F");
+  assert.equal(r.value.shortcuts.edit, "Alt+E");
+  assert.equal(r.value.shortcuts.top, "F2");
+  assert.equal(r.value.shortcuts.extra, undefined);
+  assert.ok(r.errors.includes("shortcuts.focus"));
+  assert.ok(r.errors.includes("shortcuts.edit"));
+  assert.ok(r.errors.includes("shortcuts.extra"));
+});
+
+test("bookmarks keep https URLs and paths, and drop bad ones with an error", () => {
+  const s = schema.defaults();
+  s.bookmarks = [
+    { id: "abcd1234", title: " Library ", url: "https://library.example.edu/search" },
+    { id: "abcd1235", title: "Bad", url: "javascript:alert(1)" },
+    { id: "abcd1236", title: "Grades", url: "/grades" },
+    { id: "abcd1234", title: "Twice", url: "/x" },
+    { id: "abcd1237", title: "Data", url: "data:text/html,hi" },
+    { id: "abcd1238", title: "Space", url: "/a b" },
+    { id: "abcd1239", title: "Other host", url: "//evil.test/x" },
+    { id: "abcd1240", title: "", url: "/y" },
+    { id: "abcd1241", title: "Long", url: "/" + "a".repeat(500) },
+    { id: "abcd1242", title: "Plain http", url: "http://example.edu/" },
+    { id: "BAD", title: "Bad id", url: "/z" },
+    { id: "abcd1243", title: "x".repeat(80), url: "https://example.edu/" },
+    { id: "abcd1244", title: "Back slash", url: "/\\evil.test" },
+  ];
+  const r = schema.validate(s);
+  assert.deepEqual(plain(r.value.bookmarks.map((b) => b.id)), ["abcd1234", "abcd1236", "abcd1243"]);
+  assert.equal(r.value.bookmarks[0].title, "Library");
+  assert.equal(r.value.bookmarks[2].title.length, 60);
+  for (const i of [1, 3, 4, 5, 6, 7, 8, 9, 10, 12]) assert.ok(r.errors.includes("bookmarks[" + i + "]"), String(i));
+  assert.equal(schema.validBookmarkUrl("https://a.example/"), true);
+  assert.equal(schema.validBookmarkUrl("javascript:alert(1)"), false);
+});
+
+test("bookmarks stop at 50", () => {
+  const s = schema.defaults();
+  s.bookmarks = [];
+  for (let i = 0; i < 51; i++) s.bookmarks.push({ id: "bm" + String(i).padStart(6, "0"), title: "B" + i, url: "/b" + i });
+  const r = schema.validate(s);
+  assert.equal(r.value.bookmarks.length, 50);
+  assert.ok(r.errors.includes("bookmarks"));
+});
+
+test("stage 5 settings reset one block at a time", () => {
+  const s = schema.validate(schema.defaults()).value;
+  s.layout.focusMode = true;
+  s.privacy.enabled = true;
+  s.shortcuts.search = "";
+  s.bookmarks = [{ id: "abcd1234", title: "A", url: "/a" }];
+  for (const key of ["layout", "privacy", "shortcuts", "bookmarks"]) {
+    const out = schema.resetPath(s, key);
+    assert.deepEqual(plain(out[key]), plain(schema.defaults()[key]), key);
+  }
 });

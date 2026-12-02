@@ -6,7 +6,7 @@
 (function () {
   const CO = (globalThis.CO = globalThis.CO || {});
 
-  const VERSION = 5;
+  const VERSION = 6;
   const MAX_DOMAINS = 20;
   const MAX_WIDGETS = 30;
   const MAX_CONFIG = 4000;
@@ -56,6 +56,11 @@
   const MAX_FEEDS = 10;
   const FEED_ID_RE = /^[a-z0-9]{8}$/;
   const COURSE_ID_RE = /^\d{1,20}$/;
+  const LAYOUT_FLAGS = ["minimalNav", "hideLogo", "hideHelp", "hideRightSide", "hideBreadcrumbs", "focusMode", "compact", "backToTop"];
+  const SHORTCUT_DEFAULTS = Object.freeze({ search: "Mod+K", privacy: "Alt+P", focus: "Alt+F", edit: "Alt+E", top: "" });
+  const MAX_BOOKMARKS = 50;
+  const BOOKMARK_ID_RE = /^[a-z0-9]{8}$/;
+  const MAX_BOOKMARK_URL = 500;
 
   function isPlainObject(v) {
     return v !== null && typeof v === "object" && !Array.isArray(v);
@@ -99,7 +104,17 @@
       },
       grades: gradeDefaults(),
       feeds: [],
+      layout: layoutDefaults(),
+      privacy: { enabled: false, blurNames: true, blurGrades: true, blurAmount: 6 },
+      shortcuts: { ...SHORTCUT_DEFAULTS },
+      bookmarks: [],
     };
+  }
+
+  function layoutDefaults() {
+    const out = {};
+    for (const flag of LAYOUT_FLAGS) out[flag] = flag === "backToTop";
+    return out;
   }
 
   function gradeDefaults() {
@@ -470,6 +485,82 @@
     return out;
   }
 
+  function validateBooleans(raw, value, where, keys, errors) {
+    if (!isPlainObject(raw)) {
+      errors.push(where);
+      return;
+    }
+    for (const key of keys) {
+      if (!own(raw, key)) continue;
+      if (typeof raw[key] === "boolean") value[key] = raw[key];
+      else errors.push(where + "." + key);
+    }
+  }
+
+  function validatePrivacy(raw, value, errors) {
+    validateBooleans(raw, value, "privacy", ["enabled", "blurNames", "blurGrades"], errors);
+    if (!isPlainObject(raw) || !own(raw, "blurAmount")) return;
+    if (isNumber(raw.blurAmount)) value.blurAmount = Math.round(clamp(raw.blurAmount, 2, 14));
+    else errors.push("privacy.blurAmount");
+  }
+
+  // An empty combo switches one action off; anything unreadable goes back
+  // to the default so a broken file can never leave search unreachable.
+  function validateShortcuts(raw, value, errors) {
+    if (!isPlainObject(raw)) {
+      errors.push("shortcuts");
+      return;
+    }
+    for (const key of Object.keys(raw)) {
+      if (BLOCKED.has(key)) continue;
+      if (!own(SHORTCUT_DEFAULTS, key)) {
+        errors.push("shortcuts." + key.slice(0, 24));
+        continue;
+      }
+      const n = CO.keys.normalise(raw[key]);
+      if (n === null) errors.push("shortcuts." + key);
+      else value[key] = n;
+    }
+  }
+
+  // Only https links and same site paths. "//host" and "/\\host" are read
+  // by browsers as another site, so a path must not start with either.
+  function validBookmarkUrl(url) {
+    if (typeof url !== "string" || url.length === 0 || url.length > MAX_BOOKMARK_URL) return false;
+    if (/[\s\u0000-\u001f\u007f\\]/.test(url)) return false;
+    if (url.startsWith("/")) return !url.startsWith("//");
+    // A plain host after https://, so no user name trick like https://a@b.
+    return /^https:\/\/[a-z0-9.-]+(:\d{1,5})?([/?#]|$)/i.test(url);
+  }
+
+  function bookmarkTitle(raw) {
+    return typeof raw === "string" ? raw.trim().slice(0, 60).trim() : "";
+  }
+
+  function validateBookmarks(raw, errors) {
+    const out = [];
+    if (!Array.isArray(raw)) {
+      errors.push("bookmarks");
+      return out;
+    }
+    const seen = new Set();
+    for (let i = 0; i < raw.length; i++) {
+      if (out.length >= MAX_BOOKMARKS) {
+        errors.push("bookmarks");
+        break;
+      }
+      const b = raw[i];
+      const title = isPlainObject(b) ? bookmarkTitle(b.title) : "";
+      if (!isPlainObject(b) || typeof b.id !== "string" || !BOOKMARK_ID_RE.test(b.id) || seen.has(b.id) || !title || !validBookmarkUrl(b.url)) {
+        errors.push("bookmarks[" + i + "]");
+        continue;
+      }
+      seen.add(b.id);
+      out.push({ id: b.id, title, url: b.url });
+    }
+    return out;
+  }
+
   function validateWidgetData(raw) {
     const errors = [];
     const value = {};
@@ -581,6 +672,10 @@
     if (own(raw, "look")) validateLook(raw.look, value.look, errors);
     if (own(raw, "grades")) validateGrades(raw.grades, value.grades, errors);
     if (own(raw, "feeds")) value.feeds = validateFeeds(raw.feeds, errors);
+    if (own(raw, "layout")) validateBooleans(raw.layout, value.layout, "layout", LAYOUT_FLAGS, errors);
+    if (own(raw, "privacy")) validatePrivacy(raw.privacy, value.privacy, errors);
+    if (own(raw, "shortcuts")) validateShortcuts(raw.shortcuts, value.shortcuts, errors);
+    if (own(raw, "bookmarks")) value.bookmarks = validateBookmarks(raw.bookmarks, errors);
     if (own(raw, "activeThemeId") && raw.activeThemeId !== null) {
       if (typeof raw.activeThemeId === "string" && THEME_ID_RE.test(raw.activeThemeId)) value.activeThemeId = raw.activeThemeId;
       else errors.push("activeThemeId");
@@ -612,6 +707,12 @@
     5: (raw) => {
       const out = { ...mergeOver(defaults(), raw), schemaVersion: 5 };
       if (!Array.isArray(out.feeds)) out.feeds = [];
+      return out;
+    },
+    // Adds layout, privacy, shortcuts and bookmarks; the same list rule.
+    6: (raw) => {
+      const out = { ...mergeOver(defaults(), raw), schemaVersion: 6 };
+      if (!Array.isArray(out.bookmarks)) out.bookmarks = [];
       return out;
     },
   });
@@ -652,6 +753,8 @@
   CO.schema = {
     VERSION, MAX_DOMAINS, MAX_WIDGETS, MAX_DATA_VALUE, ID_RE, TYPE_RE, MIGRATIONS,
     PRESETS, FAMILY_RE, THEME_ID_RE, SCALES, LETTERS, DEFAULT_CUTOFFS, COURSE_KINDS, MAX_FEEDS, MAX_OVERRIDES, FEED_ID_RE, PRIVATE_KEYS,
+    LAYOUT_FLAGS, SHORTCUT_DEFAULTS, MAX_BOOKMARKS, BOOKMARK_ID_RE, MAX_BOOKMARK_URL,
+    validBookmarkUrl, bookmarkTitle, layoutDefaults,
     defaults, gradeDefaults, validCutoffs, fontDefaults, validate, validateFont, validFamily, validateWidgetData, migrate, resetPath, parseHost, isDefaultHost,
   };
 })();

@@ -3,7 +3,7 @@ const test = require("node:test");
 const assert = require("node:assert/strict");
 const { loadCO, plain } = require("../helpers/load.js");
 
-const CO = loadCO(["core/ns.js", "core/colour.js", "core/tokens.js", "core/gradient.js", "config/schema.js", "grades/calc.js", "grades/data.js"]);
+const CO = loadCO(["core/ns.js", "core/colour.js", "core/tokens.js", "core/gradient.js", "core/keys.js", "config/schema.js", "grades/calc.js", "grades/data.js"]);
 const H = CO.grades.history;
 
 function fakeArea(initial = {}) {

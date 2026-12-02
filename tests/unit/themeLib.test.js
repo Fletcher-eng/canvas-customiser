@@ -4,7 +4,7 @@ const assert = require("node:assert/strict");
 const { loadCO, plain } = require("../helpers/load.js");
 
 const CO = loadCO(["core/ns.js", "core/colour.js", "config/selectors.js", "core/tokens.js", "core/gradient.js",
-  "config/schema.js", "core/themeLib.js"]);
+  "core/keys.js", "config/schema.js", "core/themeLib.js"]);
 const L = CO.themeLib;
 
 function theme(over = {}) {

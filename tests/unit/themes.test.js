@@ -7,7 +7,7 @@ const vm = require("node:vm");
 const { loadCO, plain } = require("../helpers/load.js");
 
 const CO = loadCO(["core/ns.js", "core/colour.js", "config/selectors.js", "core/tokens.js", "core/darkPresets.js",
-  "core/schedule.js", "core/gradient.js", "config/schema.js", "core/themes.js"]);
+  "core/schedule.js", "core/gradient.js", "core/keys.js", "config/schema.js", "core/themes.js"]);
 const S = CO.selectors;
 
 function theme(colours = {}, useBrandSeed = true) {

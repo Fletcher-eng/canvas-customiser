@@ -5,7 +5,7 @@ const fs = require("node:fs");
 const path = require("node:path");
 const { loadCO, plain, SRC } = require("../helpers/load.js");
 
-const CO = loadCO(["core/ns.js", "core/colour.js", "config/selectors.js", "core/tokens.js", "core/gradient.js", "config/schema.js",
+const CO = loadCO(["core/ns.js", "core/colour.js", "config/selectors.js", "core/tokens.js", "core/gradient.js", "core/keys.js", "config/schema.js",
   "core/storage.js", "core/safeMode.js", "background/domains.js", "background/lazy.js"]);
 const D = CO.domains;
 const plan = (x) => plain(D.planSync(x));
@@ -88,6 +88,6 @@ test("service worker DEPS list is the expected JSON array", () => {
   const text = fs.readFileSync(path.join(SRC, "background/serviceWorker.js"), "utf8");
   const m = /const DEPS = (\[[^\]]*\]);/.exec(text);
   assert.ok(m);
-  assert.deepEqual(JSON.parse(m[1]), ["core/ns.js", "core/colour.js", "core/tokens.js", "core/gradient.js", "config/schema.js",
+  assert.deepEqual(JSON.parse(m[1]), ["core/ns.js", "core/colour.js", "core/tokens.js", "core/gradient.js", "core/keys.js", "config/schema.js",
     "core/storage.js", "core/safeMode.js", "core/netlog.js", "core/ics.js", "background/domains.js", "background/lazy.js", "background/feeds.js"]);
 });

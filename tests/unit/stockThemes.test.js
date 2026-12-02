@@ -6,7 +6,7 @@ const path = require("node:path");
 const { loadCO, plain, SRC } = require("../helpers/load.js");
 
 const CO = loadCO(["core/ns.js", "core/colour.js", "config/selectors.js", "core/tokens.js", "core/darkPresets.js",
-  "core/schedule.js", "core/gradient.js", "config/schema.js", "core/themes.js", "core/themeLib.js"]);
+  "core/schedule.js", "core/gradient.js", "core/keys.js", "config/schema.js", "core/themes.js", "core/themeLib.js"]);
 const STOCK = JSON.parse(fs.readFileSync(path.join(SRC, "options/stockThemes.json"), "utf8"));
 const NAMES = ["Classic Canvas", "Midnight", "Forest", "Sunset", "Ocean", "Paper", "Lavender", "High contrast"];
 

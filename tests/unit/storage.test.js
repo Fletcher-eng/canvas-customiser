@@ -3,7 +3,7 @@ const test = require("node:test");
 const assert = require("node:assert/strict");
 const { loadCO, plain } = require("../helpers/load.js");
 
-const CO = loadCO(["core/ns.js", "core/colour.js", "config/selectors.js", "core/tokens.js", "core/gradient.js", "config/schema.js", "core/storage.js"]);
+const CO = loadCO(["core/ns.js", "core/colour.js", "config/selectors.js", "core/tokens.js", "core/gradient.js", "core/keys.js", "config/schema.js", "core/storage.js"]);
 
 function fakeArea(initial = {}) {
   const data = JSON.parse(JSON.stringify(initial));
@@ -64,7 +64,7 @@ test("legacy settings migrate with a backup first, keeping three", async () => {
   assert.equal(r.status, "ok");
   assert.deepEqual(plain(area.data.backups[0].data), legacy);
   assert.equal(area.data.backups[0].schemaVersion, 0);
-  assert.equal(area.data.settings.schemaVersion, 5);
+  assert.equal(area.data.settings.schemaVersion, CO.schema.VERSION);
   assert.equal(area.data.settings.theme.colours.bg, "#ffffff");
   for (let i = 0; i < 3; i++) {
     area.data.settings = { theme: { colours: { bg: "#00000" + i } } };
@@ -85,7 +85,7 @@ test("settings from a newer version are left alone", async () => {
   assert.equal(area.sets.length, 0);
   const after = await st.resetAll();
   assert.deepEqual(plain(after), plain(CO.schema.defaults()));
-  assert.equal(area.data.settings.schemaVersion, 5);
+  assert.equal(area.data.settings.schemaVersion, CO.schema.VERSION);
   assert.equal(area.data.backups[0].data.schemaVersion, 99);
 });
 
@@ -142,7 +142,7 @@ test("export has the expected shape and nothing private", async () => {
   const out = JSON.parse(await store(area).exportJson());
   assert.equal(out.app, "easel");
   assert.equal(out.exportVersion, 2);
-  assert.equal(out.schemaVersion, 5);
+  assert.equal(out.schemaVersion, CO.schema.VERSION);
   assert.deepEqual(plain(out.data), { widgetData: {} });
   assert.equal(out.exportedAt, new Date(1700000000000).toISOString());
   assert.equal(out.settings.theme.colours.bg, "#112233");
@@ -213,7 +213,7 @@ test("a version 1 export imports and leaves widget data alone", async () => {
   const area = fakeArea({ widgetData: { abcd1234: { text: "keep" } } });
   const r = await store(area).importJson(file);
   assert.equal(r.ok, true, r.errors.join());
-  assert.equal(area.data.settings.schemaVersion, 5);
+  assert.equal(area.data.settings.schemaVersion, CO.schema.VERSION);
   assert.equal(area.data.settings.theme.colours.bg, "#123456");
   assert.deepEqual(area.data.widgetData, { abcd1234: { text: "keep" } });
 });
@@ -269,7 +269,7 @@ test("a version 2 export still imports and gains appearance", async () => {
   const area = fakeArea({});
   const r = await store(area).importJson(JSON.stringify({ app: "easel", exportVersion: 2, schemaVersion: 2, settings: v2 }));
   assert.equal(r.ok, true, r.errors.join());
-  assert.equal(area.data.settings.schemaVersion, 5);
+  assert.equal(area.data.settings.schemaVersion, CO.schema.VERSION);
   assert.equal(area.data.settings.theme.colours.bg, "#123456");
   assert.equal(area.data.settings.appearance.mode, "off");
 });
@@ -317,7 +317,7 @@ test("a version 4 export still imports and gains grades and feeds", async () => 
   const area = fakeArea({ settings: CO.schema.defaults() });
   const r = await store(area).importJson(JSON.stringify({ app: "easel", exportVersion: 2, schemaVersion: 4, settings: v4 }));
   assert.equal(r.ok, true, r.errors.join());
-  assert.equal(area.data.settings.schemaVersion, 5);
+  assert.equal(area.data.settings.schemaVersion, CO.schema.VERSION);
   assert.equal(area.data.settings.theme.colours.bg, "#abcdef");
   assert.equal(area.data.settings.grades.scale, "standard4");
   assert.deepEqual(area.data.settings.feeds, []);
