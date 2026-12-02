@@ -19,6 +19,19 @@
   let settings = CO.schema.defaults();
   const pickers = {};
   const hexBoxes = {};
+  // Which set of colours the pickers edit: theme.colours or theme.darkColours.
+  let editing = "light";
+
+  function colourKey() {
+    return editing === "dark" ? "darkColours" : "colours";
+  }
+
+  // What an empty role falls back to, shown as the picker value and hint.
+  function fallbackFor(role) {
+    if (editing !== "dark") return CO.tokens.DEFAULTS[role];
+    const preset = CO.darkPresets[settings.appearance.preset] || CO.darkPresets.dark;
+    return preset[role];
+  }
 
   function say(text) {
     statusEl.textContent = text;
@@ -33,8 +46,9 @@
   }
 
   function setColour(role, value) {
-    settings.theme.colours[role] = value;
+    settings.theme[colourKey()][role] = value;
     saveSoon();
+    renderReport();
   }
 
   function buildRows() {
@@ -85,7 +99,7 @@
       reset.textContent = "Reset";
       reset.setAttribute("aria-label", "Reset " + CO.tokens.LABELS[role]);
       reset.addEventListener("click", () => {
-        store.reset("theme.colours." + role).then((next) => {
+        store.reset("theme." + colourKey() + "." + role).then((next) => {
           settings = next;
           render();
           say(CO.tokens.LABELS[role] + " is back to normal.");
@@ -109,11 +123,14 @@
     renderWidgets();
     seedBox.checked = settings.theme.useBrandSeed;
     for (const role of CO.tokens.ROLES) {
-      const value = settings.theme.colours[role];
-      pickers[role].value = sixDigit(value || CO.tokens.DEFAULTS[role]);
+      const value = settings.theme[colourKey()][role];
+      pickers[role].value = sixDigit(value || fallbackFor(role));
+      hexBoxes[role].placeholder = fallbackFor(role);
       // Leave a box alone while someone is typing in it.
       if (document.activeElement !== hexBoxes[role]) hexBoxes[role].value = value || "";
     }
+    renderAppearance();
+    renderReport();
     domainList.replaceChildren();
     for (const host of settings.domains) {
       const li = document.createElement("li");
@@ -128,6 +145,116 @@
       domainList.append(li);
     }
   }
+
+  for (const radio of document.querySelectorAll('input[name="editing"]')) {
+    radio.addEventListener("change", () => {
+      if (!radio.checked) return;
+      editing = radio.value === "dark" ? "dark" : "light";
+      render();
+    });
+  }
+
+  // Appearance: dark mode, its style and its schedule.
+  const ap = {
+    mode: document.getElementById("appearanceMode"),
+    preset: document.getElementById("appearancePreset"),
+    swatch: document.getElementById("presetSwatch"),
+    kind: document.getElementById("scheduleKind"),
+    from: document.getElementById("scheduleFrom"),
+    to: document.getElementById("scheduleTo"),
+    lat: document.getElementById("scheduleLat"),
+    lon: document.getElementById("scheduleLon"),
+    remap: document.getElementById("appearanceRemap"),
+    tools: document.getElementById("appearanceTools"),
+  };
+  for (const name of CO.darkPresets.NAMES) {
+    const o = document.createElement("option");
+    o.value = name;
+    o.textContent = CO.darkPresets.LABELS[name];
+    ap.preset.append(o);
+  }
+
+  function renderAppearance() {
+    const a = settings.appearance;
+    ap.mode.value = a.mode;
+    ap.preset.value = a.preset;
+    ap.kind.value = a.schedule.kind;
+    setIfIdle(ap.from, a.schedule.from.padStart(5, "0"));
+    setIfIdle(ap.to, a.schedule.to.padStart(5, "0"));
+    setIfIdle(ap.lat, a.schedule.lat === null ? "" : a.schedule.lat);
+    setIfIdle(ap.lon, a.schedule.lon === null ? "" : a.schedule.lon);
+    ap.remap.checked = a.remap;
+    ap.tools.checked = a.darkenTools;
+    const preset = CO.darkPresets[a.preset] || CO.darkPresets.dark;
+    ap.swatch.replaceChildren();
+    for (const role of ["bg", "surface", "text", "link", "accent"]) {
+      const chip = document.createElement("span");
+      chip.style.background = preset[role];
+      ap.swatch.append(chip);
+    }
+  }
+
+  function reportFor(title, palette) {
+    const head = document.createElement("li");
+    const fails = CO.themes.contrastReport(palette);
+    if (!fails.length) {
+      head.textContent = "All " + title + " colours are easy to read.";
+      contrastList.append(head);
+      return;
+    }
+    head.textContent = "Some " + title + " colours are hard to read:";
+    contrastList.append(head);
+    for (const f of fails) {
+      const li = document.createElement("li");
+      li.className = "fail";
+      const ratio = Number.isFinite(f.ratio) ? f.ratio.toFixed(1) : "not readable";
+      li.textContent = CO.tokens.LABELS[f.fg] + " on " + CO.tokens.LABELS[f.bg] + " is " + ratio + " to 1, needs " + f.min;
+      contrastList.append(li);
+    }
+  }
+
+  const contrastList = document.getElementById("contrastReport");
+  function renderReport() {
+    contrastList.replaceChildren();
+    reportFor("light", CO.themes.lightPalette(settings));
+    reportFor("dark", CO.themes.effectiveColours(settings, true));
+  }
+
+  function setAppearance(change, message) {
+    change(settings.appearance);
+    saveSoon();
+    render();
+    if (message) say(message);
+  }
+
+  ap.mode.addEventListener("change", () => {
+    const text = { off: "Dark mode is off.", on: "Dark mode is on.", schedule: "Dark mode follows the schedule." };
+    setAppearance((a) => { a.mode = ap.mode.value; }, text[ap.mode.value]);
+  });
+  ap.preset.addEventListener("change", () => setAppearance((a) => { a.preset = ap.preset.value; }));
+  ap.kind.addEventListener("change", () => setAppearance((a) => { a.schedule.kind = ap.kind.value; }));
+  for (const [input, key] of [[ap.from, "from"], [ap.to, "to"]]) {
+    input.addEventListener("change", () => {
+      if (CO.schedule.parseTime(input.value) === null) {
+        say("Pick a time like 19:00.");
+        return;
+      }
+      setAppearance((a) => { a.schedule[key] = input.value; });
+    });
+  }
+  for (const [input, key, limit, word] of [[ap.lat, "lat", 90, "Latitude"], [ap.lon, "lon", 180, "Longitude"]]) {
+    input.addEventListener("change", () => {
+      const text = input.value.trim();
+      const n = Number(text);
+      if (text !== "" && !(Number.isFinite(n) && n >= -limit && n <= limit)) {
+        say(word + " must be between minus " + limit + " and " + limit + ".");
+        return;
+      }
+      setAppearance((a) => { a.schedule[key] = text === "" ? null : n; });
+    });
+  }
+  ap.remap.addEventListener("change", () => setAppearance((a) => { a.remap = ap.remap.checked; }));
+  ap.tools.addEventListener("change", () => setAppearance((a) => { a.darkenTools = ap.tools.checked; }));
 
   seedBox.addEventListener("change", () => {
     settings.theme.useBrandSeed = seedBox.checked;

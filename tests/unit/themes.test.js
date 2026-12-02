@@ -186,3 +186,25 @@ test("dark css has a paint rule using every role variable", () => {
   const css = CO.themes.cssFor(s, S, { dark: true });
   for (const r of CO.tokens.ROLES) assert.ok(css.includes("var(" + CO.tokens.cssVar(r) + ") !important"), r);
 });
+
+test("contrastReport finds failing pairs and passes the presets", () => {
+  for (const name of CO.darkPresets.NAMES) {
+    assert.deepEqual(plain(CO.themes.contrastReport(CO.darkPresets[name])), [], name);
+  }
+  const bad = { ...CO.darkPresets.dark, link: "#222222" };
+  const r = plain(CO.themes.contrastReport(bad));
+  assert.equal(r.length, 1);
+  assert.equal(r[0].fg, "link");
+  assert.equal(r[0].bg, "surface");
+  assert.equal(r[0].min, 4.5);
+  assert.ok(r[0].ratio < 4.5);
+  assert.equal(CO.themes.CONTRAST_RULES.length, 9);
+});
+
+test("lightPalette fills empty light roles with the plain defaults", () => {
+  const s = settingsWith({ bg: "#112233" });
+  const p = plain(CO.themes.lightPalette(s));
+  assert.equal(p.bg, "#112233");
+  assert.equal(p.text, CO.tokens.DEFAULTS.text);
+  assert.deepEqual(plain(CO.themes.contrastReport(CO.themes.lightPalette(settingsWith()))), []);
+});

@@ -82,3 +82,16 @@ li {
 .state {
   font-weight: 600;
 }
+
+.modeGroup {
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  margin: 10px 0;
+  padding: 4px 8px 8px;
+  display: flex;
+  gap: 12px;
+}
+
+.modeGroup legend {
+  padding: 0 4px;
+}

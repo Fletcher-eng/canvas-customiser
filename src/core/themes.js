@@ -95,5 +95,32 @@
     return lines.join("\n");
   }
 
-  CO.themes = { BUILD_VERSION, paintedRoles, buildCss, cssFor, effectiveColours };
+  // The readability rules every palette is held to, foreground first. The
+  // presets are tested against these, and the options page reports on them.
+  const CONTRAST_RULES = Object.freeze([
+    ["text", "bg", 7], ["text", "surface", 7], ["textMuted", "bg", 4.5], ["textMuted", "surface", 4.5],
+    ["link", "surface", 4.5], ["onAccent", "accent", 4.5], ["onNav", "nav", 4.5], ["onButton", "button", 4.5],
+    ["accent", "surface", 3],
+  ].map((r) => Object.freeze(r)));
+
+  function contrastReport(palette) {
+    const out = [];
+    for (const [fg, bg, min] of CONTRAST_RULES) {
+      const ratio = CO.colour.contrast(palette[fg], palette[bg]);
+      // NaN, from a colour that cannot be read, fails as well.
+      if (!(ratio >= min)) out.push({ fg, bg, ratio, min });
+    }
+    return out;
+  }
+
+  // The light palette as the student sees it in settings: their own colours
+  // over the plain defaults, since school colours are only known on Canvas.
+  function lightPalette(settings) {
+    const own = effectiveColours(settings, false);
+    const out = {};
+    for (const role of CO.tokens.ROLES) out[role] = own[role] || CO.tokens.DEFAULTS[role];
+    return out;
+  }
+
+  CO.themes = { BUILD_VERSION, CONTRAST_RULES, paintedRoles, buildCss, cssFor, effectiveColours, contrastReport, lightPalette };
 })();

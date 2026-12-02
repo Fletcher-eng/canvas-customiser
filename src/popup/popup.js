@@ -34,9 +34,26 @@
   const popupStatus = document.getElementById("popupStatus");
   const store = CO.getStore();
 
+  const modeRadios = [...document.querySelectorAll('input[name="darkMode"]')];
+
   async function showWidgets() {
     const { settings } = await store.load();
     widgetsBox.checked = settings.widgets.enabled;
+    for (const r of modeRadios) r.checked = r.value === settings.appearance.mode;
+  }
+
+  for (const radio of modeRadios) {
+    radio.addEventListener("change", async () => {
+      if (!radio.checked) return;
+      try {
+        const { settings } = await store.load();
+        settings.appearance.mode = radio.value;
+        await store.save(settings);
+      } catch (err) {
+        popupStatus.textContent = err.message;
+        showWidgets().catch(() => {});
+      }
+    });
   }
 
   widgetsBox.addEventListener("change", async () => {

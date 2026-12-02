@@ -59,6 +59,7 @@
   // It holds colours and addresses only, because the page can read it.
   const MIRROR_KEY = "easelBoot";
   const MIRROR_MAX = 300000;
+  const SIX_HOURS = 6 * 3600000;
 
   function readMirror(storage) {
     let text = null;
@@ -239,7 +240,25 @@
       }
     }
 
+    // One timer for the next schedule boundary. It is capped at six hours
+    // so a clock or time zone change corrects itself without a reload.
+    let timer = null;
+    function disarm() {
+      if (timer !== null) win.clearTimeout(timer);
+      timer = null;
+    }
+    function arm(settings) {
+      if (!win || typeof win.setTimeout !== "function" || !CO.schedule) return;
+      disarm();
+      const now = Date.now();
+      const next = CO.schedule.nextChange(settings.appearance, new Date(now), deviceDark());
+      if (next === null) return;
+      const delay = Math.min(Math.max(next - now + 250, 1000), SIX_HOURS);
+      timer = win.setTimeout(CO.guard(refresh, "darkTimer"), delay);
+    }
+
     function refresh() {
+      if (win && typeof win.clearTimeout === "function") disarm();
       if (notCanvas) return;
       // Checked before safe mode so a quiz always reads neverTouch, and
       // before the mirror so a quiz visit cannot wipe the saved theme.
@@ -269,6 +288,7 @@
       paint(css);
       setState("on");
       setDark(dark);
+      arm(settings);
       if (dark && wantsDarkModule(settings) && typeof CO.lazyLoad === "function") CO.lazyLoad("dark");
       mirror.css = css;
       saveMirror(mirror);
@@ -311,6 +331,22 @@
       }
       if (relevant) refresh();
     }, "liveUpdate"));
+
+    // The device can switch between light and dark at any time, and a tab
+    // left in the background may have slept through a schedule boundary.
+    if (win && typeof win.matchMedia === "function") {
+      try {
+        const mq = win.matchMedia("(prefers-color-scheme: dark)");
+        if (mq && typeof mq.addEventListener === "function") mq.addEventListener("change", CO.guard(refresh, "deviceDark"));
+      } catch (_) {
+        // Without the query, device mode reads as light, which is safe.
+      }
+    }
+    if (typeof doc.addEventListener === "function") {
+      doc.addEventListener("visibilitychange", CO.guard(() => {
+        if (!doc.hidden) refresh();
+      }, "visible"));
+    }
 
     // Without a window there is no in page navigation to watch, as in tests.
     if (win && win.location && typeof win.setInterval === "function") {

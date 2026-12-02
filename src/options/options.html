@@ -11,13 +11,66 @@
     <h1>Easel settings</h1>
     <p id="status" class="status" role="status" aria-live="polite"></p>
 
+    <section aria-labelledby="appearanceHeading">
+      <h2 id="appearanceHeading">Appearance</h2>
+      <div class="row">
+        <label for="appearanceMode">Dark mode</label>
+        <select id="appearanceMode">
+          <option value="off">Off</option>
+          <option value="on">Always dark</option>
+          <option value="schedule">On a schedule</option>
+        </select>
+      </div>
+      <div class="row">
+        <label for="appearancePreset">Dark style</label>
+        <select id="appearancePreset"></select>
+        <span id="presetSwatch" class="swatch" aria-hidden="true"></span>
+      </div>
+      <div class="row">
+        <label for="scheduleKind">Schedule</label>
+        <select id="scheduleKind">
+          <option value="device">Follow my device</option>
+          <option value="hours">Between set times</option>
+          <option value="sunset">From sunset to sunrise</option>
+        </select>
+      </div>
+      <div class="row">
+        <label for="scheduleFrom">Dark from</label>
+        <input type="time" id="scheduleFrom">
+        <label for="scheduleTo">until</label>
+        <input type="time" id="scheduleTo">
+      </div>
+      <div class="row">
+        <label for="scheduleLat">Latitude</label>
+        <input type="number" id="scheduleLat" min="-90" max="90" step="0.1">
+        <label for="scheduleLon">Longitude</label>
+        <input type="number" id="scheduleLon" min="-180" max="180" step="0.1">
+      </div>
+      <p class="help">Latitude and longitude are optional and only used for sunset times. They never leave this device. Without them, the set times are used.</p>
+      <div class="row">
+        <label for="appearanceRemap">Darken hard coded areas</label>
+        <input type="checkbox" role="switch" id="appearanceRemap">
+      </div>
+      <div class="row">
+        <label for="appearanceTools">Darken external tools (can change their colours)</label>
+        <input type="checkbox" role="switch" id="appearanceTools">
+      </div>
+    </section>
+
     <section aria-labelledby="coloursHeading">
       <h2 id="coloursHeading">Colours</h2>
+      <fieldset class="editGroup">
+        <legend>Editing</legend>
+        <label><input type="radio" name="editing" id="editLight" value="light" checked> Light colours</label>
+        <label><input type="radio" name="editing" id="editDark" value="dark"> Dark colours</label>
+      </fieldset>
       <div class="row">
         <input type="checkbox" id="useBrandSeed">
         <label for="useBrandSeed">Start from my school colours</label>
       </div>
       <div id="colourRows"></div>
+      <h3>Contrast report</h3>
+      <ul id="contrastReport" aria-live="polite"></ul>
     </section>
 
     <section aria-labelledby="domainsHeading">
