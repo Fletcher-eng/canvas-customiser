@@ -8,6 +8,7 @@ You add, move and resize them in edit mode, from the dock at the bottom right or
 There is also a small cat that walks along the bottom of the page, if you switch it on.
 Stage 3A adds dark mode with four styles and a schedule: turn it on from the popup or in settings under Appearance.
 Stage 3B adds themes, pasted palettes, gradient headers, a background picture and fonts in settings; a Google font is the only thing ever downloaded, and only when you ask, with every request shown in the Network log.
+Stage 4 adds grade tools (GPA, What if, Grade trend) and calendar feeds from any iCal link, such as Google Classroom, shown in a new Agenda widget and the to do list; see `docs/PHASE4_REPORT.md`.
 
 ## Commands
 
