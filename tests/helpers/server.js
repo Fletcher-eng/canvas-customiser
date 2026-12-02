@@ -16,13 +16,17 @@ const SPLIT = "<!-- split -->";
 const LOGIN_PAGE = "<!doctype html><html><head><title>Log In to Canvas</title></head><body><form>Log in</form></body></html>";
 
 function defaultState() {
-  return { coursePages: 1, rateLimitNext: 0, loginPage: false, hideGrades: false, delayMs: 0, fontMode: "ok", coursesFixture: "courses", feedMode: "ok" };
+  return { coursePages: 1, rateLimitNext: 0, loginPage: false, hideGrades: false, delayMs: 0, fontMode: "ok", coursesFixture: "courses", feedMode: "ok", plannerFixture: "planner", nowMs: 0 };
 }
 
 // Planner fixtures hold "@day:N@HH:MM" and "@today" so due dates stay
 // relative to the moment the test runs, in local time like the widget.
-function resolveDates(text) {
+function resolveDates(text, nowMs) {
+  // "@min:N" is N minutes from the test's own fixed clock, so countdowns
+  // can be checked exactly.
+  const base = Number(nowMs) > 0 ? Number(nowMs) : Math.floor(Date.now() / 60000) * 60000;
   return text
+    .replace(/@min:(-?\d+)/g, (_, m) => new Date(base + Number(m) * 60000).toISOString())
     .replace(/@day:(-?\d+)@(\d\d):(\d\d)/g, (_, d, h, m) => {
       const now = new Date();
       return new Date(now.getFullYear(), now.getMonth(), now.getDate() + Number(d), Number(h), Number(m)).toISOString();
@@ -36,8 +40,8 @@ function resolveDates(text) {
     });
 }
 
-function readJson(name) {
-  return JSON.parse(resolveDates(fs.readFileSync(path.join(API, name), "utf8")));
+function readJson(name, nowMs) {
+  return JSON.parse(resolveDates(fs.readFileSync(path.join(API, name), "utf8"), nowMs));
 }
 
 function apiAnswer(url, state, origin) {
@@ -69,7 +73,10 @@ function apiAnswer(url, state, origin) {
     return { body: list.filter((x) => String(x.name || x.title).toLowerCase().includes(term)), headers: {} };
   }
   if (url.pathname === "/api/v1/users/self/colors") return { body: readJson("colors.json"), headers: {} };
-  if (url.pathname === "/api/v1/planner/items") return { body: readJson("planner.json"), headers: {} };
+  if (url.pathname === "/api/v1/planner/items") {
+    const fixture = /^[A-Za-z]{1,40}$/.test(String(state.plannerFixture)) ? state.plannerFixture : "planner";
+    return { body: readJson(fixture + ".json", state.nowMs), headers: {} };
+  }
   return null;
 }
 

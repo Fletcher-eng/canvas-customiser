@@ -384,6 +384,7 @@
   const WIDGET_LABELS = {
     clock: "Clock", notes: "Notes", countdown: "Countdown", courseCards: "Courses", todo: "To do",
     gpa: "GPA", whatIf: "What if", gradeTrend: "Grade trend", agenda: "Agenda",
+    nextDue: "Next due", bookmarks: "Quick links",
   };
   const el = (id) => document.getElementById(id);
   const widgetsEnabled = el("widgetsEnabled");

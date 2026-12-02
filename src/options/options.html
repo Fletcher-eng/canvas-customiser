@@ -202,6 +202,25 @@
       </div>
     </section>
 
+    <section aria-labelledby="bookmarksHeading" id="bookmarksSection">
+      <h2 id="bookmarksHeading">Bookmarks</h2>
+      <p class="help">Quick links for the search box and the Quick links widget. Use an address that starts with https:// or a Canvas page path that starts with /.</p>
+      <div class="row">
+        <label for="bookmarkTitle">Link title</label>
+        <input type="text" id="bookmarkTitle" maxlength="60" autocomplete="off">
+      </div>
+      <div class="row">
+        <label for="bookmarkUrl">Link address</label>
+        <input type="text" id="bookmarkUrl" maxlength="500" autocomplete="off" spellcheck="false" placeholder="https://library.myschool.edu">
+        <button type="button" id="addBookmark">Add bookmark</button>
+      </div>
+      <p id="bookmarkStatus" role="status"></p>
+      <ul id="bookmarkList" class="bookmarkList"></ul>
+      <div class="row">
+        <button type="button" id="resetBookmarks">Reset bookmarks</button>
+      </div>
+    </section>
+
     <section aria-labelledby="appearanceHeading">
       <h2 id="appearanceHeading">Appearance</h2>
       <div class="row">

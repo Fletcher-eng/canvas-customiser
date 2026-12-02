@@ -21,11 +21,11 @@ test("hostOk accepts Canvas hosts only", () => {
 });
 
 test("the widgets module lists its files in load order", () => {
-  assert.deepEqual(plain(Object.keys(CO.lazy.MODULES)), ["widgets", "dark", "look", "search"]);
+  assert.deepEqual(plain(Object.keys(CO.lazy.MODULES)), ["widgets", "dark", "look", "search", "layout"]);
   const list = CO.lazy.MODULES.widgets;
   assert.equal(list[0], "api/canvasApi.js");
   assert.equal(list[list.length - 1], "widgets/boot.js");
-  assert.equal(list.length, 22);
+  assert.equal(list.length, 24);
   assert.ok(list.indexOf("widgets/feedData.js") < list.indexOf("widgets/types/todo.js"));
   // Grade code rides in the widgets module, before the palette is built,
   // so the grade widgets can be picked like any other.

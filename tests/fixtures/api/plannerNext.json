@@ -1,0 +1,32 @@
+[
+  {
+    "plannable_id": "301", "plannable_type": "assignment", "course_id": "101", "context_name": "Biology",
+    "plannable_date": "@min:-30", "html_url": "/courses/101/assignments/301",
+    "plannable": { "id": "301", "title": "Late worksheet", "due_at": "@min:-30" },
+    "submissions": { "submitted": false, "missing": true }
+  },
+  {
+    "plannable_id": "302", "plannable_type": "assignment", "course_id": "101", "context_name": "Biology",
+    "plannable_date": "@min:45", "html_url": "/courses/101/assignments/302",
+    "plannable": { "id": "302", "title": "Quick quiz <b>prep</b>", "due_at": "@min:45" },
+    "submissions": { "submitted": false }
+  },
+  {
+    "plannable_id": "303", "plannable_type": "assignment", "course_id": "102", "context_name": "Chemistry 2",
+    "plannable_date": "@min:190", "html_url": "/courses/102/assignments/303",
+    "plannable": { "id": "303", "title": "Lab write up", "due_at": "@min:190" },
+    "submissions": { "submitted": false }
+  },
+  {
+    "plannable_id": "304", "plannable_type": "assignment", "course_id": "103", "context_name": "History",
+    "plannable_date": "@min:3120", "html_url": "/courses/103/assignments/304",
+    "plannable": { "id": "304", "title": "Essay draft", "due_at": "@min:3120" },
+    "submissions": { "submitted": false }
+  },
+  {
+    "plannable_id": "305", "plannable_type": "assignment", "course_id": "103", "context_name": "History",
+    "plannable_date": "@min:60", "html_url": "/courses/103/assignments/305",
+    "plannable": { "id": "305", "title": "Handed in already", "due_at": "@min:60" },
+    "submissions": { "submitted": true }
+  }
+]
