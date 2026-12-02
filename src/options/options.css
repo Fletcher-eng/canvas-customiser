@@ -236,3 +236,13 @@ h3 {
   border-radius: 6px;
   border: 1px solid var(--line);
 }
+
+.netlog {
+  padding-left: 1.2em;
+}
+
+.netlog .when {
+  color: var(--muted);
+  margin-right: 8px;
+  font-variant-numeric: tabular-nums;
+}

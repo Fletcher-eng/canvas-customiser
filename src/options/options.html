@@ -231,6 +231,15 @@
       </div>
     </section>
 
+    <section aria-labelledby="netlogHeading">
+      <h2 id="netlogHeading">Network log</h2>
+      <p class="help">Every request Easel makes to a site outside your school is listed here. Requests to your own Canvas are not listed, because they go to the page you are already on.</p>
+      <ul id="netlogList" class="netlog"></ul>
+      <div class="row">
+        <button type="button" id="netlogClear">Clear log</button>
+      </div>
+    </section>
+
     <section aria-labelledby="backupHeading">
       <h2 id="backupHeading">Backup</h2>
       <div class="row">
@@ -264,9 +273,11 @@
   <script src="../core/safeMode.js"></script>
   <script src="../background/domains.js"></script>
   <script src="../core/palette.js"></script>
+  <script src="../core/netlog.js"></script>
   <script src="options.js"></script>
   <script src="themesPanel.js"></script>
   <script src="../look/background.js"></script>
   <script src="lookPanel.js"></script>
+  <script src="netlogPanel.js"></script>
 </body>
 </html>
