@@ -34,21 +34,31 @@
     return m.invalid || m.tooNew ? CO.schema.defaults() : CO.schema.validate(m.value).value;
   }
 
-  // Widgets can be switched on, or safe mode off, while the page is open.
-  // Listening here means the module still arrives without a reload.
-  function watchForWidgets(routeId) {
-    CO.ext.storage.onChanged.addListener(CO.guard(async (changes, areaName) => {
-      if (areaName !== "local" || !(changes[CO.KEYS.settings] || changes[CO.KEYS.safeMode])) return;
-      if (document.documentElement.dataset.coWidgets === "on") return;
-      const got = (await CO.ext.storage.local.get([CO.KEYS.settings, CO.KEYS.safeMode])) || {};
-      const settings = readSettings(got[CO.KEYS.settings]);
-      const decision = CO.injector.decide({
-        hostname: location.hostname, pathname: location.pathname, settings, safe: got[CO.KEYS.safeMode] === true,
-      });
-      if (decision.apply && document.documentElement.dataset.coState !== "notCanvas" && wantsWidgets(settings, routeId)) {
-        await CO.lazyLoad("widgets");
-      }
+  // Asks for the modules the current route wants. The route is read fresh
+  // each time because Canvas can change pages in page without a reload.
+  async function loadWanted() {
+    if (document.documentElement.dataset.coWidgets === "on") return;
+    const route = CO.route.detect(location.pathname, CO.selectors.routes);
+    if (route.neverTouch) return;
+    const got = (await CO.ext.storage.local.get([CO.KEYS.settings, CO.KEYS.safeMode])) || {};
+    const settings = readSettings(got[CO.KEYS.settings]);
+    const decision = CO.injector.decide({
+      hostname: location.hostname, pathname: location.pathname, settings, safe: got[CO.KEYS.safeMode] === true,
+    });
+    if (decision.apply && document.documentElement.dataset.coState !== "notCanvas" && wantsWidgets(settings, route.id)) {
+      await CO.lazyLoad("widgets");
+    }
+  }
+
+  // Widgets can be switched on, or safe mode off, while the page is open,
+  // and the page can move to the dashboard in page. Listening for both means
+  // the module still arrives without a reload.
+  function watchForWidgets() {
+    CO.ext.storage.onChanged.addListener(CO.guard((changes, areaName) => {
+      if (areaName !== "local" || !(changes[CO.KEYS.settings] || changes[CO.KEYS.safeMode])) return undefined;
+      return loadWanted();
     }, "widgetWatch"));
+    document.addEventListener("co:route", CO.guard(() => loadWanted(), "routeWatch"));
   }
 
   async function boot() {
@@ -62,7 +72,7 @@
     const got = (await ext.storage.local.get([K.settings, K.safeMode])) || {};
     const settings = readSettings(got[K.settings]);
     // Only the top frame gets widgets; frames still get the health check.
-    if (window.top === window) watchForWidgets(route.id);
+    if (window.top === window) watchForWidgets();
     const decision = CO.injector.decide({
       hostname: location.hostname,
       pathname: location.pathname,

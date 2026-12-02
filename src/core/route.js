@@ -46,5 +46,40 @@
     return "unknown";
   }
 
-  CO.route = { detect, isCanvasDocument, layout };
+  // Canvas changes pages with history.pushState in places, which reloads no
+  // script. The navigation event is quick where it exists; the poll is the
+  // fallback, and skips hidden tabs so they cost nothing.
+  function createWatcher({ win, doc, onChange, interval = 1000 }) {
+    let last = win.location.pathname;
+    function check() {
+      const now = win.location.pathname;
+      if (now === last) return;
+      const from = last;
+      last = now;
+      try {
+        onChange(now, from);
+      } catch (err) {
+        try {
+          console.debug("[Easel] route change stopped:", err && err.message);
+        } catch (_) {
+          // console can be replaced by the page.
+        }
+      }
+    }
+    const nav = win.navigation;
+    const onNav = () => check();
+    if (nav && typeof nav.addEventListener === "function") nav.addEventListener("currententrychange", onNav);
+    const timer = win.setInterval(() => {
+      if (!doc.hidden) check();
+    }, interval);
+    return {
+      check,
+      stop() {
+        win.clearInterval(timer);
+        if (nav && typeof nav.removeEventListener === "function") nav.removeEventListener("currententrychange", onNav);
+      },
+    };
+  }
+
+  CO.route = { detect, isCanvasDocument, layout, createWatcher };
 })();

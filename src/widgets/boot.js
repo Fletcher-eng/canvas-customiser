@@ -95,6 +95,15 @@
       return false;
     });
 
+    // The injector says when the page moves in page into or out of a quiz.
+    // The overlay's own route poll dies with the overlay, so resume is the
+    // only way widgets come back after a quiz visit.
+    doc.addEventListener("co:teardown", CO.guard(() => {
+      W.data.flush().catch(() => {});
+      teardown();
+    }, "widgets teardown"));
+    doc.addEventListener("co:resume", CO.guard(() => sync(), "widgets resume"));
+
     // Typed note text must reach storage before the page goes away.
     win.addEventListener("pagehide", () => { W.data.flush().catch(() => {}); });
 

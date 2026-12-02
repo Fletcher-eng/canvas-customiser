@@ -121,7 +121,31 @@
     return CO.schema.validate(m.value).value;
   }
 
-  async function start({ ext, doc, loc, storage, createSheet: makeSheet }) {
+  // Every mark Easel leaves on Canvas elements. A quiz reached in page must
+  // carry none of them, so teardown strips the lot in one pass.
+  const MARK_ATTRS = ["data-co-s", "data-co-t", "data-co-b", "data-co-tool"];
+
+  function stripMarks(doc) {
+    const root = doc.documentElement;
+    if (root && root.removeAttribute) {
+      root.removeAttribute("data-co-dark");
+      root.removeAttribute("data-co-remap");
+      root.removeAttribute("data-co-remap-done");
+    }
+    if (typeof doc.querySelectorAll !== "function") return;
+    const sel = MARK_ATTRS.map((a) => "[" + a + "]").join(",");
+    for (const el of doc.querySelectorAll(sel)) for (const a of MARK_ATTRS) el.removeAttribute(a);
+  }
+
+  function emit(doc, type) {
+    try {
+      doc.dispatchEvent(new Event(type));
+    } catch (_) {
+      // Event can be missing outside a browser; listeners just miss it.
+    }
+  }
+
+  async function start({ ext, doc, loc, win, storage, createSheet: makeSheet }) {
     // Step 1 is synchronous on purpose: quiz pages must not even see a storage read.
     const route = CO.route.detect(loc.pathname, CO.selectors.routes);
     if (route.neverTouch) return;
@@ -193,6 +217,13 @@
 
     function refresh() {
       if (notCanvas) return;
+      // Checked before safe mode so a quiz always reads neverTouch, and
+      // before the mirror so a quiz visit cannot wipe the saved theme.
+      if (CO.route.detect(loc.pathname, CO.selectors.routes).neverTouch) {
+        clear();
+        setState("neverTouch");
+        return;
+      }
       const settings = loadSettings(rawSettings);
       const mirror = { v: CO.themes.BUILD_VERSION, css: "", safe, domains: settings.domains.slice() };
       if (safe) {
@@ -253,11 +284,32 @@
       }
       if (relevant) refresh();
     }, "liveUpdate"));
+
+    // Without a window there is no in page navigation to watch, as in tests.
+    if (win && win.location && typeof win.setInterval === "function") {
+      CO.route.createWatcher({
+        win,
+        doc,
+        onChange: CO.guard((to, from) => {
+          const wasNever = CO.route.detect(from, CO.selectors.routes).neverTouch;
+          const isNever = CO.route.detect(to, CO.selectors.routes).neverTouch;
+          refresh();
+          if (isNever) {
+            stripMarks(doc);
+            if (!wasNever) emit(doc, "co:teardown");
+          } else if (wasNever) {
+            emit(doc, "co:resume");
+          }
+          // Lets the idle boot script ask for modules this route wants.
+          emit(doc, "co:route");
+        }, "routeChange"),
+      });
+    }
   }
 
-  CO.injector = { decide, createSheet, start, readMirror, mirrorDecision, MIRROR_KEY };
+  CO.injector = { decide, createSheet, start, readMirror, mirrorDecision, stripMarks, MIRROR_KEY };
 
   if (CO.ext && CO.ext.storage && typeof document !== "undefined" && typeof location !== "undefined") {
-    CO.guard(start, "injector")({ ext: CO.ext, doc: document, loc: location });
+    CO.guard(start, "injector")({ ext: CO.ext, doc: document, loc: location, win: window });
   }
 })();
