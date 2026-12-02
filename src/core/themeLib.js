@@ -132,5 +132,101 @@
     return { ok: r.ok, errors: r.errors, theme: r.ok ? r.value : null };
   }
 
-  CO.themeLib = { MAX_NAME, validateTheme, fromSettings, applyToSettings, toText, fromText };
+  // Stock themes are not stored, so their id comes from the name.
+  function stockId(theme) {
+    return "stock" + String((theme && theme.name) || "").replace(/[^A-Za-z0-9]/g, "").slice(0, 35);
+  }
+
+  const MAX_THEMES = 40;
+  const ID_RE = /^[a-z0-9]{8}$/;
+  const ID_CHARS = "abcdefghijklmnopqrstuvwxyz0123456789";
+
+  // The same shape as CO.wutil.newId, kept here because the widget helpers
+  // are not loaded on the settings page.
+  function newId(random) {
+    let s = "";
+    for (let i = 0; i < 8; i++) s += ID_CHARS[Math.min(ID_CHARS.length - 1, Math.floor(random() * ID_CHARS.length))];
+    return s;
+  }
+
+  function createLibrary(area, opts = {}) {
+    const random = opts.random || Math.random;
+    const KEY = (CO.KEYS && CO.KEYS.themeLibrary) || "themeLibrary";
+
+    // Only entries that still pass the checks come back, so a damaged
+    // store can never feed bad data to the page.
+    async function read() {
+      const got = (await area.get([KEY])) || {};
+      const raw = got[KEY];
+      const out = {};
+      if (!isPlainObject(raw)) return out;
+      for (const id of Object.keys(raw)) {
+        if (!ID_RE.test(id)) continue;
+        const r = validateTheme(raw[id]);
+        if (r.ok) out[id] = r.value;
+      }
+      return out;
+    }
+
+    async function write(lib) {
+      await area.set({ [KEY]: lib });
+    }
+
+    function freshId(lib) {
+      for (let i = 0; i < 100; i++) {
+        const id = newId(random);
+        if (!own(lib, id)) return id;
+      }
+      throw new Error("Could not make a new theme id. Try again.");
+    }
+
+    async function list() {
+      const lib = await read();
+      return Object.keys(lib).map((id) => ({ id, theme: lib[id] }));
+    }
+
+    async function add(theme) {
+      const r = validateTheme(theme);
+      if (!r.ok) throw new Error("This theme is not valid: " + r.errors.join(", "));
+      const lib = await read();
+      if (Object.keys(lib).length >= MAX_THEMES) throw new Error("You can keep up to " + MAX_THEMES + " themes. Delete one first.");
+      const id = freshId(lib);
+      lib[id] = r.value;
+      await write(lib);
+      return id;
+    }
+
+    async function need(id) {
+      const lib = await read();
+      if (typeof id !== "string" || !own(lib, id)) throw new Error("That theme was not found.");
+      return lib;
+    }
+
+    async function duplicate(id) {
+      const lib = await need(id);
+      const copy = clone(lib[id]);
+      copy.name = (copy.name + " copy").slice(0, MAX_NAME).trim();
+      return add(copy);
+    }
+
+    async function remove(id) {
+      const lib = await need(id);
+      delete lib[id];
+      await write(lib);
+    }
+
+    async function rename(id, name) {
+      const clean = cleanName(name);
+      if (!clean) throw new Error("Type a name for the theme.");
+      const lib = await need(id);
+      lib[id].name = clean;
+      await write(lib);
+    }
+
+    return { list, save: add, duplicate, remove, rename };
+  }
+
+  CO.themeLib = {
+    MAX_NAME, MAX_THEMES, validateTheme, fromSettings, applyToSettings, toText, fromText, stockId, createLibrary,
+  };
 })();

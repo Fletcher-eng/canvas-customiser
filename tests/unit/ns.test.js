@@ -14,11 +14,12 @@ function fakeTimers() {
   };
 }
 
-test("KEYS has exactly the six storage keys", () => {
+test("KEYS has exactly the ten storage keys", () => {
   const CO = loadCO(["core/ns.js"]);
   assert.deepEqual(plain(CO.KEYS), {
     settings: "settings", backups: "backups", themeCache: "themeCache", safeMode: "safeMode", health: "health",
-    widgetData: "widgetData",
+    widgetData: "widgetData", themeLibrary: "themeLibrary", backgroundImage: "backgroundImage", fonts: "fonts",
+    networkLog: "networkLog",
   });
 });
 

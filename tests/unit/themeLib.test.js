@@ -117,3 +117,83 @@ test("fromSettings and applyToSettings copy only the look", () => {
   assert.equal(target.theme.colours.bg, null, "input untouched");
   assert.equal(CO.schema.validate(out).ok, true);
 });
+
+function fakeArea() {
+  const data = {};
+  let writes = 0;
+  return {
+    data,
+    get writes() { return writes; },
+    async get(keys) {
+      const out = {};
+      for (const k of [].concat(keys)) if (k in data) out[k] = JSON.parse(JSON.stringify(data[k]));
+      return out;
+    },
+    async set(obj) {
+      writes++;
+      for (const [k, v] of Object.entries(obj)) data[k] = JSON.parse(JSON.stringify(v));
+    },
+  };
+}
+
+function seq() {
+  let n = 0;
+  return () => ((n++ * 0.137) % 1);
+}
+
+test("library save, list, duplicate, rename and remove", async () => {
+  const area = fakeArea();
+  const lib = L.createLibrary(area, { random: seq() });
+  const id = await lib.save(theme({ name: "Mine" }));
+  assert.match(id, /^[a-z0-9]{8}$/);
+  let list = await lib.list();
+  assert.equal(list.length, 1);
+  assert.equal(list[0].id, id);
+  assert.equal(list[0].theme.name, "Mine");
+  assert.ok(area.data.themeLibrary[id]);
+
+  const copy = await lib.duplicate(id);
+  assert.notEqual(copy, id);
+  list = await lib.list();
+  assert.equal(list.length, 2);
+  assert.equal(list.find((x) => x.id === copy).theme.name, "Mine copy");
+
+  await lib.rename(copy, "Renamed");
+  assert.equal(area.data.themeLibrary[copy].name, "Renamed");
+  await assert.rejects(lib.rename(copy, "   "));
+
+  await lib.remove(id);
+  assert.deepEqual(Object.keys(area.data.themeLibrary), [copy]);
+  await assert.rejects(lib.duplicate("nope0000"));
+});
+
+test("duplicate cuts a long name to 40 characters", async () => {
+  const lib = L.createLibrary(fakeArea(), { random: seq() });
+  const id = await lib.save(theme({ name: "y".repeat(40) }));
+  const copy = await lib.duplicate(id);
+  const t = (await lib.list()).find((x) => x.id === copy).theme;
+  assert.equal(t.name.length, 40);
+});
+
+test("the 41st save is refused", async () => {
+  const area = fakeArea();
+  const lib = L.createLibrary(area, { random: Math.random });
+  for (let i = 0; i < 40; i++) await lib.save(theme({ name: "T" + i }));
+  await assert.rejects(lib.save(theme({ name: "one more" })), /40/);
+  assert.equal(Object.keys(area.data.themeLibrary).length, 40);
+});
+
+test("a theme that fails validation is never written", async () => {
+  const area = fakeArea();
+  const lib = L.createLibrary(area, { random: seq() });
+  await assert.rejects(lib.save(theme({ colours: { bg: "red;}body{display:none" } })));
+  assert.equal(area.writes, 0);
+  assert.equal(area.data.themeLibrary, undefined);
+});
+
+test("list skips stored entries that are broken", async () => {
+  const area = fakeArea();
+  area.data.themeLibrary = { abcd1234: theme(), "BAD ID": theme(), zzzz9999: { app: "x" } };
+  const list = await L.createLibrary(area).list();
+  assert.deepEqual(plain(list.map((x) => x.id)), ["abcd1234"]);
+});

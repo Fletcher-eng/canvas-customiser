@@ -17,6 +17,10 @@
     safeMode: "safeMode",
     health: "health",
     widgetData: "widgetData",
+    themeLibrary: "themeLibrary",
+    backgroundImage: "backgroundImage",
+    fonts: "fonts",
+    networkLog: "networkLog",
   });
 
   // Timers are injectable so tests can drive time without waiting.
