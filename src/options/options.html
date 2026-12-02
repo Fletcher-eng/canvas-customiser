@@ -39,6 +39,38 @@
       <p id="paletteCheck"></p>
     </section>
 
+    <section aria-labelledby="lookHeading" id="lookSection">
+      <h2 id="lookHeading">Look</h2>
+      <p id="lookStatus" class="status" role="status" aria-live="polite"></p>
+      <h3>Gradient header</h3>
+      <div class="row">
+        <label for="gradEnabled">Gradient header</label>
+        <input type="checkbox" role="switch" id="gradEnabled">
+      </div>
+      <div class="row">
+        <label for="gradTarget">Show on</label>
+        <select id="gradTarget">
+          <option value="nav">Main menu</option>
+          <option value="navAndWidgets">Main menu and widget title bars</option>
+        </select>
+      </div>
+      <div class="row">
+        <label for="gradAngle">Angle</label>
+        <input type="range" id="gradAngle" min="0" max="360" step="5">
+      </div>
+      <div class="row">
+        <label for="gradSpeed">Speed</label>
+        <input type="range" id="gradSpeed" min="0" max="3" step="0.5">
+        <span class="help">Needs motion allowed in your system settings</span>
+      </div>
+      <ul id="gradStops" class="stopList"></ul>
+      <div class="row">
+        <button type="button" id="gradAddStop">Add stop</button>
+      </div>
+      <div id="gradPreview" class="gradPreview" aria-hidden="true"></div>
+      <p id="gradNote"></p>
+    </section>
+
     <section aria-labelledby="appearanceHeading">
       <h2 id="appearanceHeading">Appearance</h2>
       <div class="row">
@@ -200,5 +232,6 @@
   <script src="../core/palette.js"></script>
   <script src="options.js"></script>
   <script src="themesPanel.js"></script>
+  <script src="lookPanel.js"></script>
 </body>
 </html>

@@ -200,3 +200,32 @@ h3 {
   box-sizing: border-box;
   font: inherit;
 }
+
+.stopList {
+  list-style: none;
+  padding: 0;
+  margin: 6px 0;
+  display: grid;
+  gap: 4px;
+}
+
+.stopList input[type="number"] {
+  width: 5em;
+}
+
+.gradPreview {
+  height: 32px;
+  border-radius: 6px;
+  border: 1px solid var(--line);
+  margin: 6px 0;
+}
+
+.warn {
+  color: #b3261e;
+}
+
+@media (prefers-color-scheme: dark) {
+  .warn {
+    color: #ff8a80;
+  }
+}

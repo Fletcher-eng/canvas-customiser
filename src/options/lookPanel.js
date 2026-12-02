@@ -1,0 +1,204 @@
+/*
+ * lookPanel.js: the Look section of the settings page (gradient header,
+ * and later the background image and fonts). Writes are queued one after
+ * another, because sliders fire many events and each one reads then saves.
+ */
+(function () {
+  const CO = globalThis.CO;
+  const ext = CO.ext;
+  const store = CO.getStore();
+  const $ = (id) => document.getElementById(id);
+
+  const statusEl = $("lookStatus");
+  const g = {
+    enabled: $("gradEnabled"), target: $("gradTarget"), angle: $("gradAngle"), speed: $("gradSpeed"),
+    stops: $("gradStops"), add: $("gradAddStop"), preview: $("gradPreview"), note: $("gradNote"),
+  };
+
+  let settings = CO.schema.defaults();
+  // The stops being edited. They can drop below two while the student is
+  // working, which storage never holds, so they live here.
+  let stops = settings.look.gradient.stops.map((s) => ({ ...s }));
+
+  function say(text) {
+    statusEl.textContent = text;
+  }
+
+  let chain = Promise.resolve();
+  function update(change) {
+    chain = chain.then(async () => {
+      const { settings: current } = await store.load();
+      change(current);
+      await store.save(current);
+      settings = current;
+    }).catch((err) => say(err.message));
+    return chain;
+  }
+
+  function average(list) {
+    const sum = { r: 0, g: 0, b: 0 };
+    for (const s of list) {
+      const c = CO.colour.parseToRgba(s.colour);
+      sum.r += c.r;
+      sum.g += c.g;
+      sum.b += c.b;
+    }
+    const hex = (n) => Math.round(n / list.length).toString(16).padStart(2, "0");
+    return "#" + hex(sum.r) + hex(sum.g) + hex(sum.b);
+  }
+
+  function renderNote() {
+    if (stops.length < 2) {
+      g.note.textContent = "";
+      return;
+    }
+    const onNav = CO.themes.lightPalette(settings).onNav;
+    const ratio = CO.colour.contrast(onNav, average(stops));
+    if (ratio >= 4.5) {
+      g.note.className = "";
+      g.note.textContent = "Main menu text is easy to read on this gradient.";
+    } else {
+      g.note.className = "warn";
+      g.note.textContent = "Main menu text may be hard to read on this gradient (" + ratio.toFixed(1) + " to 1, needs 4.5). Try darker colours or change Main menu text and icons.";
+    }
+  }
+
+  function renderPreview() {
+    const css = stops.length >= 2 ? CO.gradient.css({ ...settings.look.gradient, enabled: true, stops }) : "";
+    g.preview.style.backgroundImage = css || "none";
+  }
+
+  function saveStops() {
+    if (stops.length < 2) return update((s) => { s.look.gradient.enabled = false; });
+    const copy = stops.map((x) => ({ ...x }));
+    return update((s) => { s.look.gradient.stops = copy; });
+  }
+
+  function stopRow(stop, i) {
+    const li = document.createElement("li");
+    li.className = "row";
+    const colour = document.createElement("input");
+    colour.type = "color";
+    colour.value = stop.colour.slice(0, 7);
+    colour.setAttribute("aria-label", "Stop " + (i + 1) + " colour");
+    colour.addEventListener("input", () => {
+      stops[i].colour = colour.value;
+      renderPreview();
+      renderNote();
+      saveStops();
+    });
+    const pos = document.createElement("input");
+    pos.type = "number";
+    pos.min = "0";
+    pos.max = "100";
+    pos.value = String(stop.pos);
+    pos.setAttribute("aria-label", "Stop " + (i + 1) + " position");
+    pos.addEventListener("change", () => {
+      const n = Number(pos.value);
+      if (!Number.isFinite(n)) return;
+      stops[i].pos = Math.min(100, Math.max(0, n));
+      stops.sort((a, b) => a.pos - b.pos);
+      renderStops();
+      saveStops();
+    });
+    const pct = document.createElement("span");
+    pct.textContent = "%";
+    const remove = document.createElement("button");
+    remove.type = "button";
+    remove.textContent = "Remove";
+    remove.setAttribute("aria-label", "Remove stop " + (i + 1));
+    remove.addEventListener("click", () => {
+      if (stops.length <= 1) {
+        say("Keep at least one colour. Add another to turn the gradient back on.");
+        return;
+      }
+      stops.splice(i, 1);
+      if (stops.length < 2) {
+        say("A gradient needs at least two colours, so it is off for now.");
+        g.enabled.checked = false;
+      }
+      renderStops();
+      saveStops();
+    });
+    li.append(colour, pos, pct, remove);
+    return li;
+  }
+
+  function renderStops() {
+    g.stops.replaceChildren(...stops.map(stopRow));
+    renderPreview();
+    renderNote();
+  }
+
+  function setIfIdle(input, value) {
+    if (document.activeElement !== input) input.value = String(value);
+  }
+
+  function render() {
+    const grad = settings.look.gradient;
+    g.enabled.checked = grad.enabled;
+    g.target.value = grad.target;
+    setIfIdle(g.angle, grad.angle);
+    setIfIdle(g.speed, grad.speed);
+    // Storage wins unless the student is in the middle of a short list.
+    if (stops.length >= 2 && document.activeElement && !g.stops.contains(document.activeElement)) {
+      stops = grad.stops.map((s) => ({ ...s }));
+    }
+    renderStops();
+  }
+
+  g.enabled.addEventListener("change", () => {
+    if (g.enabled.checked && stops.length < 2) {
+      g.enabled.checked = false;
+      say("Add a second colour first. A gradient needs at least two.");
+      return;
+    }
+    const copy = stops.map((x) => ({ ...x }));
+    const on = g.enabled.checked;
+    update((s) => {
+      s.look.gradient.stops = copy;
+      s.look.gradient.enabled = on;
+    });
+    say(on ? "The gradient header is on." : "The gradient header is off.");
+  });
+  g.target.addEventListener("change", () => update((s) => { s.look.gradient.target = g.target.value; }));
+  g.angle.addEventListener("input", () => {
+    const n = Number(g.angle.value);
+    settings.look.gradient.angle = n;
+    renderPreview();
+    update((s) => { s.look.gradient.angle = n; });
+  });
+  g.speed.addEventListener("input", () => {
+    const n = Number(g.speed.value);
+    update((s) => { s.look.gradient.speed = n; });
+  });
+  g.add.addEventListener("click", () => {
+    if (stops.length >= CO.gradient.MAX_STOPS) {
+      say("A gradient can have up to 5 colours.");
+      return;
+    }
+    const last = stops[stops.length - 1] || { colour: "#0374b5", pos: 0 };
+    stops.push({ colour: last.colour, pos: 100 });
+    if (stops.length >= 2) {
+      // Spread the stops evenly so a new one is never hidden under another.
+      stops.forEach((s, i) => { s.pos = Math.round((i * 100) / (stops.length - 1)); });
+    }
+    renderStops();
+    saveStops();
+    say("Stop " + stops.length + " was added.");
+  });
+
+  ext.storage.onChanged.addListener((changes, areaName) => {
+    if (areaName !== "local" || !changes[CO.KEYS.settings]) return;
+    settings = CO.schema.validate(CO.schema.migrate(changes[CO.KEYS.settings].newValue).value).value;
+    render();
+  });
+
+  CO.lookPanel = { update, say, getSettings: () => settings };
+
+  store.load().then((r) => {
+    settings = r.settings;
+    stops = settings.look.gradient.stops.map((s) => ({ ...s }));
+    render();
+  }, (err) => say(err.message));
+})();
