@@ -145,6 +145,11 @@
     }
   }
 
+  function wantsDarkModule(settings) {
+    const a = settings.appearance || {};
+    return a.remap !== false || a.darkenTools !== false;
+  }
+
   async function start({ ext, doc, loc, win, storage, createSheet: makeSheet }) {
     // Step 1 is synchronous on purpose: quiz pages must not even see a storage read.
     const route = CO.route.detect(loc.pathname, CO.selectors.routes);
@@ -199,6 +204,25 @@
     function clear() {
       sheet.clear();
       applied = null;
+      setDark(false);
+    }
+
+    function deviceDark() {
+      try {
+        return Boolean(win && win.matchMedia && win.matchMedia("(prefers-color-scheme: dark)").matches);
+      } catch (_) {
+        return false;
+      }
+    }
+
+    function isDarkNow(settings) {
+      return Boolean(CO.schedule) && CO.schedule.isDark(settings.appearance, new Date(), deviceDark());
+    }
+
+    function setDark(on) {
+      if (!root || typeof root.setAttribute !== "function") return;
+      if (on) root.setAttribute("data-co-dark", "1");
+      else root.removeAttribute("data-co-dark");
     }
 
     // The cached CSS goes on first, straight from the single storage read,
@@ -240,9 +264,12 @@
         saveMirror(decision.reason === "host" ? null : mirror);
         return;
       }
-      const css = CO.themes.cssFor(settings, CO.selectors);
+      const dark = isDarkNow(settings);
+      const css = CO.themes.cssFor(settings, CO.selectors, { dark });
       paint(css);
       setState("on");
+      setDark(dark);
+      if (dark && wantsDarkModule(settings) && typeof CO.lazyLoad === "function") CO.lazyLoad("dark");
       mirror.css = css;
       saveMirror(mirror);
       if (!cached || cached.v !== CO.themes.BUILD_VERSION || cached.css !== css) {
@@ -307,7 +334,7 @@
     }
   }
 
-  CO.injector = { decide, createSheet, start, readMirror, mirrorDecision, stripMarks, MIRROR_KEY };
+  CO.injector = { decide, createSheet, start, readMirror, mirrorDecision, stripMarks, wantsDarkModule, MIRROR_KEY };
 
   if (CO.ext && CO.ext.storage && typeof document !== "undefined" && typeof location !== "undefined") {
     CO.guard(start, "injector")({ ext: CO.ext, doc: document, loc: location, win: window });

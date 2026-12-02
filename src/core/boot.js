@@ -37,17 +37,19 @@
   // Asks for the modules the current route wants. The route is read fresh
   // each time because Canvas can change pages in page without a reload.
   async function loadWanted() {
-    if (document.documentElement.dataset.coWidgets === "on") return;
+    const root = document.documentElement;
     const route = CO.route.detect(location.pathname, CO.selectors.routes);
-    if (route.neverTouch) return;
+    if (route.neverTouch || window.top !== window) return;
     const got = (await CO.ext.storage.local.get([CO.KEYS.settings, CO.KEYS.safeMode])) || {};
     const settings = readSettings(got[CO.KEYS.settings]);
     const decision = CO.injector.decide({
       hostname: location.hostname, pathname: location.pathname, settings, safe: got[CO.KEYS.safeMode] === true,
     });
-    if (decision.apply && document.documentElement.dataset.coState !== "notCanvas" && wantsWidgets(settings, route.id)) {
-      await CO.lazyLoad("widgets");
-    }
+    if (!decision.apply || root.dataset.coState === "notCanvas") return;
+    // The injector owns the dark decision and marks it; this only fetches
+    // the code that follows the mark.
+    if (root.getAttribute("data-co-dark") === "1" && CO.injector.wantsDarkModule(settings)) CO.lazyLoad("dark");
+    if (root.dataset.coWidgets !== "on" && wantsWidgets(settings, route.id)) await CO.lazyLoad("widgets");
   }
 
   // Widgets can be switched on, or safe mode off, while the page is open,
@@ -81,9 +83,9 @@
     });
     if (!decision.apply) return;
 
-    // Widgets need no Canvas markup, so they do not wait for the health
-    // check, which can take six seconds when an element is missing.
-    if (window.top === window && wantsWidgets(settings, route.id)) CO.lazyLoad("widgets");
+    // Widgets and dark mode need no Canvas markup, so they do not wait for
+    // the health check, which can take six seconds when an element is missing.
+    CO.guard(loadWanted, "loadWanted")();
     const ctx = { routeId: route.id, layoutId: CO.route.layout(document, CO.selectors) };
     const health = await CO.health.run(CO.selectors, ctx, document);
     await ext.storage.local.set({ [K.health]: { ts: Date.now(), ...health } });

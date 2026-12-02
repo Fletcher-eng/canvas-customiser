@@ -3,7 +3,7 @@ const test = require("node:test");
 const assert = require("node:assert/strict");
 const { loadCO } = require("../helpers/load.js");
 
-const CO = loadCO(["core/ns.js", "core/colour.js", "config/selectors.js", "core/tokens.js"]);
+const CO = loadCO(["core/ns.js", "core/colour.js", "config/selectors.js", "core/tokens.js", "core/themes.js"]);
 const S = CO.selectors;
 const ROLES = CO.tokens.ROLES;
 const UNSAFE = /[{};<>\\]/;
@@ -56,5 +56,27 @@ test("every feature has pages, layout and needs", () => {
     assert.ok(Array.isArray(f.pages) && f.pages.length > 0, k);
     assert.equal(typeof f.layout, "string", k);
     assert.ok(Array.isArray(f.needs), k);
+  }
+});
+
+const SAFE_SELECTOR = /^[^{};<>\\]+$/;
+
+test("every one of the 16 roles has at least one paint rule with a real target", () => {
+  assert.deepEqual([...CO.themes.paintedRoles(S)], [...ROLES]);
+  for (const p of S.paint) {
+    for (const key of p.targets) assert.ok(SAFE_SELECTOR.test(S.elements[key].css), key);
+  }
+});
+
+test("new Stage 3A elements are derived and unverified, and never match a class hash", () => {
+  const added = ["textInputs", "textAreas", "selectBoxes", "primaryButtons", "secondaryButtons", "dialogs", "tables",
+    "tableHeads", "crumbBar", "crumbLinks", "rceChrome", "rules", "mutedText", "errorText", "successText", "focusRing",
+    "navBadges", "reactLayers"];
+  for (const key of added) {
+    const e = S.elements[key];
+    assert.ok(e, key);
+    assert.equal(e.status, "unverified", key);
+    assert.equal(e.source, "derived", key);
+    assert.ok(!/css-[a-z0-9]{4,}/.test(e.css), key + " matches a generated hash");
   }
 });

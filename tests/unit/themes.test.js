@@ -50,10 +50,11 @@ test("onNav paints both color and fill", () => {
   assert.ok(rule.includes("fill:var(--co-on-nav) !important"));
 });
 
-test("accent has no paint rule yet, so only the variable changes", () => {
+test("accent paints badges and the focus ring", () => {
   const css = CO.themes.buildCss(theme({ accent: "#abcdef" }), S);
   assert.ok(css.includes("--co-accent:#abcdef;"));
-  assert.ok(!css.includes("!important"));
+  assert.ok(css.includes("outline-color:var(--co-accent) !important"));
+  assert.ok(css.includes("background-color:var(--co-accent) !important"));
 });
 
 test("output is deterministic", () => {
@@ -84,7 +85,7 @@ test("cssFor is empty when disabled", () => {
 });
 
 test("paintedRoles lists roles with real targets", () => {
-  assert.deepEqual(plain(CO.themes.paintedRoles(S)), ["bg", "surface", "surfaceRaised", "text", "link", "nav", "onNav"]);
+  assert.deepEqual(plain(CO.themes.paintedRoles(S)), plain(CO.tokens.ROLES));
 });
 
 test("resolve without brand seed gives the plain default", () => {
@@ -178,4 +179,10 @@ test("dark css is empty when Easel is off", () => {
   const s = settingsWith({}, {}, { mode: "on" });
   s.enabled = false;
   assert.equal(CO.themes.cssFor(s, S, { dark: true }), "");
+});
+
+test("dark css has a paint rule using every role variable", () => {
+  const s = settingsWith({}, {}, { mode: "on" });
+  const css = CO.themes.cssFor(s, S, { dark: true });
+  for (const r of CO.tokens.ROLES) assert.ok(css.includes("var(" + CO.tokens.cssVar(r) + ") !important"), r);
 });

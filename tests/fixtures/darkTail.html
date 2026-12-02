@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Dark tail test page</title>
+  <style>
+    body { background-color: #fafafa; color: #333333; margin: 0; }
+    /* Hard coded colours, the kind no selector list keeps up with. */
+    .whiteBox { background-color: #ffffff; color: #2d3b45; border: 1px solid #e8eaec; padding: 4px; }
+    .greyInner { background-color: #f4f4f4; }
+    .css-1abc-view { background-color: #ffffff; }
+    .darkText { color: #2d3b45; }
+    .filler { background-color: #ffffff; color: #2d3b45; }
+  </style>
+</head>
+<body>
+  <div id="application" class="ic-app">
+    <header id="header" class="ic-app-header">
+      <ul id="menu" class="ic-app-header__menu-list">
+        <li><a class="ic-app-header__menu-list-link" href="/"><span class="menu-item__text">Dashboard</span></a></li>
+      </ul>
+    </header>
+    <div id="wrapper" class="ic-Layout-wrapper">
+      <div id="main" class="ic-Layout-columns">
+        <div id="content-wrapper">
+          <div id="content" role="main">
+            <div id="whiteBox" class="whiteBox">
+              Outer text
+              <div id="greyInner" class="greyInner"><p id="darkText" class="darkText">Hard coded dark text</p></div>
+            </div>
+            <div id="reactBox" class="css-1abc-view"><span id="reactText" class="darkText">React text</span></div>
+            <button id="blueButton" type="button" style="background-color: #0374b5; color: #ffffff">Go</button>
+            <p id="mutedLine" style="color: #8b969e">A quiet line</p>
+            <p><span id="blueLink" role="link" style="color: #0e68b3">not a real link</span> <a id="realLink" href="/courses/1" style="color: #0e68b3">a link</a></p>
+            <img id="pic" alt="" width="10" height="10" src="data:image/gif;base64,R0lGODlhAQABAIAAAP///wAAACH5BAEAAAAALAAAAAABAAEAAAICRAEAOw==">
+            <span class="fs-exclude" id="avatar"><img alt="" width="10" height="10" src="data:image/gif;base64,R0lGODlhAQABAIAAAP///wAAACH5BAEAAAAALAAAAAABAAEAAAICRAEAOw=="> Avatar name</span>
+            <div id="filler"></div>
+            <script>
+              // Builds the filler at parse time so it exists before Easel runs.
+              (function () {
+                var n = Number(new URLSearchParams(location.search).get("n")) || 3000;
+                var box = document.getElementById("filler");
+                var frag = document.createDocumentFragment();
+                for (var i = 0; i < n; i++) {
+                  var d = document.createElement("div");
+                  d.className = i % 2 ? "filler" : "darkText";
+                  d.textContent = "Row " + i;
+                  frag.appendChild(d);
+                }
+                box.appendChild(frag);
+              })();
+            </script>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</body>
+</html>

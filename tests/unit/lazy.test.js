@@ -21,7 +21,7 @@ test("hostOk accepts Canvas hosts only", () => {
 });
 
 test("the widgets module lists its files in load order", () => {
-  assert.deepEqual(plain(Object.keys(CO.lazy.MODULES)), ["widgets"]);
+  assert.deepEqual(plain(Object.keys(CO.lazy.MODULES)), ["widgets", "dark"]);
   const list = CO.lazy.MODULES.widgets;
   assert.equal(list[0], "api/canvasApi.js");
   assert.equal(list[list.length - 1], "widgets/boot.js");
@@ -34,4 +34,10 @@ test("MODULES is one JSON compatible statement", () => {
   const m = /const MODULES = (\{.*\});/.exec(text);
   assert.ok(m);
   assert.deepEqual(JSON.parse(m[1]), plain(CO.lazy.MODULES));
+});
+
+test("the dark module ends with its boot file", () => {
+  const list = CO.lazy.MODULES.dark;
+  assert.equal(list[0], "dark/remap.js");
+  assert.equal(list[list.length - 1], "dark/boot.js");
 });

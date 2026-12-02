@@ -118,6 +118,29 @@
       globalNavIcons: { css: "#menu svg", status: "unverified", source: "derived from outline, eyeball in browser" },
       // Buttons are links in Canvas too, so they are excluded here to keep button colours intact.
       contentLinks:   { css: "#content a:not([class*=\"Button\"]):not([class*=\"baseButton\"]):not(.btn)", status: "unverified", source: "derived from outline, eyeball in browser" },
+
+      // Stage 3A: enough targets that every colour role paints something, so a dark
+      // palette reaches forms, buttons, dialogs and tables. None of these were probed.
+      textInputs:     { css: "input[type=\"text\"], input[type=\"search\"], input[type=\"email\"], input[type=\"number\"], input[type=\"password\"], input[type=\"url\"], input[type=\"date\"], input:not([type])", status: "unverified", source: "derived" },
+      textAreas:      { css: "textarea", status: "unverified", source: "derived" },
+      selectBoxes:    { css: "select", status: "unverified", source: "derived" },
+      primaryButtons: { css: ".Button--primary, .btn-primary", status: "unverified", source: "derived" },
+      secondaryButtons: { css: ".Button:not(.Button--primary):not(.Button--link):not(.Button--danger):not(.Button--success), .btn:not(.btn-primary):not(.btn-danger):not(.btn-success)", status: "unverified", source: "derived" },
+      dialogs:        { css: ".ui-dialog, .ui-menu, [role=\"dialog\"]", status: "unverified", source: "derived" },
+      dialogTitles:   { css: ".ui-dialog-titlebar", status: "unverified", source: "derived" },
+      tables:         { css: ".ic-Table, .ic-Table td, .ic-Table th", status: "unverified", source: "derived" },
+      tableHeads:     { css: ".ic-Table thead th, .ic-Table thead td", status: "unverified", source: "derived" },
+      crumbBar:       { css: ".ic-app-nav-toggle-and-crumbs", status: "unverified", source: "derived" },
+      crumbLinks:     { css: "#breadcrumbs a", status: "unverified", source: "derived" },
+      rceChrome:      { css: ".tox .tox-toolbar, .tox .tox-toolbar__primary, .tox .tox-menubar, .tox .tox-statusbar, .tox .tox-editor-header", status: "unverified", source: "derived" },
+      rules:          { css: "hr", status: "unverified", source: "derived" },
+      mutedText:      { css: "small, .subtitle, .ic-description", status: "unverified", source: "derived" },
+      errorText:      { css: ".alert-error, .error_text", status: "unverified", source: "derived" },
+      successText:    { css: ".alert-success", status: "unverified", source: "derived" },
+      focusRing:      { css: "#application :focus-visible", status: "unverified", source: "derived" },
+      navBadges:      { css: ".menu-item__badge, .nav-badge", status: "unverified", source: "derived" },
+      // React layers. The class hash changes per build, so only the stable suffix is matched.
+      reactLayers:    { css: "[class*=\"-modal__\"], [class*=\"-popover\"], [class*=\"-tray\"]", status: "unverified", source: "derived" },
     },
 
     // Which elements each feature needs, per page and layout. This drives the health check:
@@ -134,12 +157,22 @@
     // A Canvas change should only ever need an edit here. The generated stylesheet is built from this.
     paint: [
       { role: "bg",            props: ["background-color"], targets: ["page", "app", "wrapper"] },
-      { role: "surface",       props: ["background-color"], targets: ["contentWrapper", "content"] },
-      { role: "surfaceRaised", props: ["background-color"], targets: ["courseNav", "rightSide"] },
-      { role: "text",          props: ["color"],            targets: ["content", "courseNav", "rightSide"] },
-      { role: "link",          props: ["color"],            targets: ["contentLinks"] },
+      { role: "surface",       props: ["background-color"], targets: ["contentWrapper", "content", "textInputs", "textAreas", "selectBoxes", "dialogs", "reactLayers"] },
+      { role: "surfaceRaised", props: ["background-color"], targets: ["courseNav", "rightSide", "secondaryButtons", "tableHeads", "rceChrome", "dialogTitles"] },
+      { role: "text",          props: ["color"],            targets: ["content", "courseNav", "rightSide", "textInputs", "textAreas", "selectBoxes", "secondaryButtons", "dialogs", "reactLayers", "rceChrome", "crumbBar", "dialogTitles"] },
+      { role: "textMuted",     props: ["color"],            targets: ["mutedText"] },
+      { role: "border",        props: ["border-color"],     targets: ["textInputs", "textAreas", "selectBoxes", "tables", "rules"] },
+      { role: "link",          props: ["color"],            targets: ["contentLinks", "crumbLinks"] },
+      { role: "accent",        props: ["background-color"], targets: ["navBadges"] },
+      { role: "accent",        props: ["outline-color"],    targets: ["focusRing"] },
+      { role: "onAccent",      props: ["color"],            targets: ["navBadges"] },
       { role: "nav",           props: ["background-color"], targets: ["globalNav", "mobileHeader"] },
       { role: "onNav",         props: ["color", "fill"],    targets: ["globalNavLinks", "globalNavIcons"] },
+      { role: "header",        props: ["background-color"], targets: ["crumbBar"] },
+      { role: "button",        props: ["background-color", "border-color"], targets: ["primaryButtons"] },
+      { role: "onButton",      props: ["color"],            targets: ["primaryButtons"] },
+      { role: "danger",        props: ["color"],            targets: ["errorText"] },
+      { role: "success",       props: ["color"],            targets: ["successText"] },
     ],
   };
 })();

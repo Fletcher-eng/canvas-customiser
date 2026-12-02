@@ -78,7 +78,11 @@ function handler(delayMs, ctl) {
       apiRequest(req, res, url, ctl);
       return;
     }
-    const file = url.pathname === "/notcanvas" ? "notCanvas.html" : "canvasLike.html";
+    // ?fixture=name serves another page at any path, so a route such as
+    // the dashboard can be tested with different markup.
+    const named = url.searchParams.get("fixture");
+    let file = url.pathname === "/notcanvas" ? "notCanvas.html" : "canvasLike.html";
+    if (named && /^[A-Za-z]{1,40}$/.test(named) && fs.existsSync(path.join(FIXTURES, named + ".html"))) file = named + ".html";
     const html = fs.readFileSync(path.join(FIXTURES, file), "utf8");
     res.writeHead(200, { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-store" });
     if (!delayMs || !html.includes(SPLIT)) {
