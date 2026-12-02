@@ -146,7 +146,7 @@
  * probe.js: a one off diagnostic for Phase 0. It is NOT part of the extension.
  * Do not use this file directly. Use probeAll.js, which is selectors.draft.js plus this file.
  *
- * It is read only. It looks at the page and makes two GET requests to your own Canvas.
+ * It is read only. It looks at the page and makes three GET requests to your own Canvas.
  * It reports field NAMES only. It never reports your grades, names, course ids or school address.
  */
 (async () => {
@@ -203,15 +203,42 @@
     }
   }
 
+  // The planner item shape is not confirmed yet. This lists field NAMES of
+  // the first item and of its nested parts, never their values.
+  async function plannerShape() {
+    try {
+      const res = await fetch("/api/v1/planner/items?per_page=2", {
+        credentials: "same-origin",
+        headers: { Accept: "application/json+canvas-string-ids" },
+      });
+      const json = JSON.parse((await res.text()).replace(/^while\(1\);/, ""));
+      const first = Array.isArray(json) ? json[0] : null;
+      const keysOf = (v) => (v && typeof v === "object" && !Array.isArray(v) ? Object.keys(v).join(", ") : typeof v);
+      return {
+        path: "/api/v1/planner/items",
+        status: res.status,
+        count: Array.isArray(json) ? json.length : "not a list",
+        item: keysOf(first),
+        plannable: first ? keysOf(first.plannable) : "",
+        submissions: first ? keysOf(first.submissions) : "",
+        planner_override: first ? keysOf(first.planner_override) : "",
+      };
+    } catch (err) {
+      return { path: "/api/v1/planner/items", error: String(err) };
+    }
+  }
+
   const api = [];
   api.push(await peek("/api/v1/users/self/colors"));
   api.push(await peek("/api/v1/courses?per_page=2&include[]=total_scores&enrollment_state=active"));
+  const planner = await plannerShape();
 
   console.table(elements);
   console.table(brand);
   console.table(api);
+  console.table([planner]);
 
-  const report = JSON.stringify({ route, path, day: new Date().toISOString().slice(0, 10), elements, brand, api });
+  const report = JSON.stringify({ route, path, day: new Date().toISOString().slice(0, 10), elements, brand, api, planner });
   // copy() is a DevTools helper. If it is missing, print the text so it can be copied by hand.
   if (typeof copy === "function") {
     copy(report);

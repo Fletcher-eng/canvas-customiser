@@ -145,6 +145,7 @@ canvas-organiser/
 2. Themes and dark mode. Done: dark mode on dashboard, course, assignment, grades and inbox, including iframes.
 3. Dashboard. Done: cards, notes, to do list on classic and new layouts, or degrade cleanly.
 3B. Widgets, edit mode and pets (new). Done: add, move, resize and remove widgets in edit mode, a pet walks around, layouts are saved per profile, nothing shows on quiz pages.
+   Phase 2 done (2026-12-02): widgets, edit mode and the cat are built, see docs/PHASE2_REPORT.md.
 4. Grades and API. Done: numbers match Canvas, pagination and rate limits handled.
 4B. Calendar feeds (new). Done: a Google Classroom or Google Calendar feed shows its due dates in the to do list and agenda widget, with the network log showing exactly what was fetched.
 5. Layout and navigation.
