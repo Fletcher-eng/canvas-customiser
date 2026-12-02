@@ -1,0 +1,43 @@
+[
+  {
+    "plannable_id": "201", "plannable_type": "assignment", "course_id": "101", "context_name": "Biology",
+    "plannable_date": "@day:-2@10:00", "html_url": "/courses/101/assignments/201",
+    "plannable": { "id": "201", "title": "Cell diagram", "due_at": "@day:-2@10:00" },
+    "submissions": { "submitted": false, "excused": false, "missing": true }
+  },
+  {
+    "plannable_id": "202", "plannable_type": "assignment", "course_id": "103", "context_name": "History <img src=x onerror=\"window.__pwned=1\">",
+    "plannable_date": "@today", "html_url": "/courses/103/assignments/202",
+    "plannable": { "id": "202", "title": "Essay <img src=x onerror=\"window.__pwned=1\">", "due_at": "@today" },
+    "submissions": { "submitted": false }
+  },
+  {
+    "plannable_id": "203", "plannable_type": "discussion_topic", "course_id": "102", "context_name": "Chemistry 2",
+    "plannable_date": "@day:2@09:00", "html_url": "/courses/102/discussion_topics/203",
+    "plannable": { "id": "203", "title": "Lab safety talk", "todo_date": "@day:2@09:00" },
+    "submissions": false
+  },
+  {
+    "plannable_id": "204", "plannable_type": "assignment", "course_id": "101", "context_name": "Biology",
+    "plannable_date": "@day:9@09:00", "html_url": "/courses/101/assignments/204",
+    "plannable": { "id": "204", "title": "Field trip form", "due_at": "@day:9@09:00" },
+    "submissions": { "submitted": false }
+  },
+  {
+    "plannable_id": "205", "plannable_type": "quiz", "course_id": "102", "context_name": "Chemistry 2",
+    "plannable_date": "@day:1@11:00", "html_url": "/courses/102/quizzes/205",
+    "plannable": { "id": "205", "title": "Atoms quiz", "due_at": "@day:1@11:00" },
+    "submissions": { "submitted": false }
+  },
+  {
+    "plannable_id": "206", "plannable_type": "planner_note",
+    "plannable_date": "@day:3@08:00",
+    "plannable": { "id": "206", "title": "Buy a calculator", "todo_date": "@day:3@08:00", "details": "" }
+  },
+  {
+    "plannable_id": "207", "plannable_type": "assignment", "course_id": "103", "context_name": "History",
+    "plannable_date": "@day:1@15:00", "html_url": "/courses/103/assignments/207",
+    "plannable": { "id": "207", "title": "Already handed in", "due_at": "@day:1@15:00" },
+    "submissions": { "submitted": true }
+  }
+]
