@@ -1,0 +1,165 @@
+# Manual test checklist for a real Canvas
+
+The automatic tests run on fake Canvas pages on this computer. Only you can check the real thing. Work down this list on your own Canvas, tick each line, and write anything odd in the last section.
+
+Tips:
+
+* Use your normal school Canvas, logged in as yourself.
+* Turn on Privacy mode before you take any screenshot to send back.
+* If a page looks broken, turn on Safe mode in the popup (or press Alt+Shift+S, or add `?easel_safe=1` to the address), then note what you saw.
+* Lines marked "unverified" check a guess the builder could not test. They matter most.
+* Lines marked "added in Stage 5" or "added in Stage 6" are for features that may not be in your build yet. Skip them if the control is not there, and write "not there".
+
+## 1. Install and load
+
+| Check | Expected | Done |
+| --- | --- | --- |
+| Run `npm run build`, open `chrome://extensions`, turn on Developer mode, Load unpacked, pick `dist/chrome` | Easel appears with no red error | [ ] |
+| Pin Easel and click its icon | The popup opens with Safe mode, Dark mode, Privacy, Focus, Compact, Show widgets | [ ] |
+| Click Open settings | The settings page opens in a tab | [ ] |
+| Open your Canvas dashboard | The page loads normally, no error banner | [ ] |
+| If your Canvas address does not end in instructure.com: add it under School domains, allow it, reload | Easel works on your address too | [ ] |
+| Popup, Page health list | Most features say OK; note any that say "Not working here" and what it could not find | [ ] |
+| Run `docs/phase0/probeAll.js` on the dashboard, a course page and the grades page and send back the output | Output has field names only, no names or grades | [ ] |
+
+## 2. Dashboard widgets
+
+| Check | Expected | Done |
+| --- | --- | --- |
+| Click "Add a starter set" in the dock (bottom right) | Clock, Courses, To do and Notes appear | [ ] |
+| Edit widgets, drag a widget by its move button, drag a corner | It moves and resizes; it stays there after a reload | [ ] |
+| With the move button focused, use arrow keys and Shift plus arrows | It moves and resizes; Escape leaves edit mode | [ ] |
+| Widgets do not cover Canvas pop ups (open the account menu, a date picker, a dialog) | Canvas pop ups show above widgets (unverified: widgets sit at z index 1000) | [ ] |
+| Clock: try 12 hour, seconds and date | The clock follows each setting | [ ] |
+| Notes: type `# Title`, `* item`, `* [ ] box`, `**bold**`, Done | It shows as formatted text | [ ] |
+| Countdown: pick a date | It counts down; it says Done at the time | [ ] |
+| Courses: compare with your Canvas cards | Same courses, colours and nicknames; hidden grades say Hidden | [ ] |
+| To do: compare with the Canvas planner or To Do list | Same items and due dates, overdue first (unverified: the planner item shape) | [ ] |
+| To do: tick an item, then look in Canvas | It hides in Easel only; Canvas is unchanged | [ ] |
+| Agenda: with a feed added (section 6) | Today, Tomorrow and the next days, in your time zone | [ ] |
+| The cat: Settings, Widgets and pet, Show the cat | It walks, sits and sleeps; never on a quiz page | [ ] |
+| Move to another page inside Canvas without reloading (new dashboard) | Widgets come back within about a second | [ ] |
+| Next due and Quick links widgets (added in Stage 5) | Next due shows countdowns; Quick links opens your links | [ ] |
+
+## 3. Dark mode
+
+| Check | Expected | Done |
+| --- | --- | --- |
+| Popup, Dark mode On, for each style: Dark, Dim, AMOLED black, Pastel dark | The whole page turns dark and text stays readable | [ ] |
+| Reload a dark page five times | No white flash before it turns dark (unverified: no flash on reload on a real network) | [ ] |
+| Look at forms, buttons, dialogs, tables and the rich text editor toolbar | All dark and readable (unverified: every dark selector is derived) | [ ] |
+| Look at newer React parts: the new assignment view, pop up menus, the new dashboard | Dark, maybe a moment late (unverified: the runtime darkening pass on React areas) | [ ] |
+| Find a white box that stays white, switch off Darken hard coded areas | Note which box; the page should still be usable | [ ] |
+| An external tool in a frame (for example a video or a publisher tool) | Inverted to look dark; photos may look odd. Darken external tools off turns it off | [ ] |
+| Settings, Appearance, Schedule between set times (for example now until in two minutes) | It turns dark and back at those times | [ ] |
+| Schedule from sunset to sunrise with your latitude and longitude | It follows sunset; the numbers stay on the device | [ ] |
+
+## 4. Themes and look
+
+| Check | Expected | Done |
+| --- | --- | --- |
+| Themes, Use on each ready made theme | The page changes at once; text stays readable | [ ] |
+| Main menu links, icons and the links inside page content | All take the theme colour (unverified: `globalNavLinks`, `globalNavIcons`, `contentLinks`) | [ ] |
+| Buttons that Canvas builds as links | Note any that look wrong after painting | [ ] |
+| Save current look as a theme, Export, then Import theme file | The theme comes back the same | [ ] |
+| Paste colours, Preview, Use these colours | All 16 colour roles fill and stay readable | [ ] |
+| Look, Gradient header, on the main menu | The menu shows the gradient (unverified: main menu gradient target) | [ ] |
+| Look, Background image, with blur and tint | The picture shows behind content; note any white part covering it (unverified: see through wrappers) | [ ] |
+| Look, Font: a font on your computer, then a Google font with Download and use | Chrome asks first; the font changes; Network log lists the download (unverified: font targets) | [ ] |
+| Look, Text size above 100% | Text grows; check that pop ups and menus still open in the right place | [ ] |
+
+## 5. Grades
+
+| Check | Expected | Done |
+| --- | --- | --- |
+| Add the GPA widget, set credits and Honors or AP in Grades | The GPA uses your scale; courses with no grade are left out | [ ] |
+| Work out one course GPA by hand | It matches the widget | [ ] |
+| Add What if, pick a course | Each assignment shows its real score (unverified: assignment groups shape) | [ ] |
+| Compare What if's percent with your Canvas grades page | Within 0.5; if not, a warning shows. Note the course and why (late rules, drops, grading periods) | [ ] |
+| Type a target percent | It shows the average you need on the work left | [ ] |
+| Switch on grade history, open the dashboard on two days, add Grade trend | One point a day per course | [ ] |
+
+## 6. Calendar feed
+
+| Check | Expected | Done |
+| --- | --- | --- |
+| Copy your Google Classroom calendar's Secret address in iCal format (see `docs/PHASE4_REPORT.md`) | You have a link starting with https | [ ] |
+| Calendar feeds, Feed title, paste the link, Add feed, allow the site | The list shows the title, the site and when it loaded | [ ] |
+| Agenda and To do | Classroom due dates appear, tagged Calendar, at the right times | [ ] |
+| Network log | Lists the feed site, never the full link | [ ] |
+| Remove the feed | It leaves the Agenda and the list | [ ] |
+
+## 7. Layout and privacy
+
+| Check | Expected | Done |
+| --- | --- | --- |
+| Layout, Slim main menu | Only icons; the page content moves left to fit with no gap and no overlap (unverified: the margin is a guess) | [ ] |
+| Hide the school logo, Help item, right side panel, breadcrumbs, one at a time | Only that part goes; the page still scrolls (unverified: layout rules) | [ ] |
+| Popup, Focus mode | Only the content shows, centred; an "Exit focus mode" button shows (unverified: layout rules) | [ ] |
+| Press Escape, or click Exit focus mode | Everything comes back | [ ] |
+| Popup, Compact mode on a course page and a table page | Less spacing, nothing cut off | [ ] |
+| Back to top button (added in Stage 5) | Shows after you scroll down; brings you back up | [ ] |
+| Popup, Privacy mode | Your name, avatar and grades on the grades page are blurred (unverified: privacy blur targets) | [ ] |
+| Privacy mode on the dashboard with Courses and GPA | Grade badges and the GPA are blurred, course names are not | [ ] |
+| Privacy mode, find any name or grade still visible | Note where. Names inside to do titles are known not to be blurred | [ ] |
+| The dock shows "Privacy mode on" while it is on | The note is visible | [ ] |
+
+## 8. Search and shortcuts (added in Stage 5)
+
+| Check | Expected | Done |
+| --- | --- | --- |
+| Press Ctrl+K (Cmd+K on a Mac) on the dashboard | The search box opens | [ ] |
+| Type part of a course name, Enter | That course opens | [ ] |
+| On a course page, type part of an assignment name | It appears after a short pause | [ ] |
+| Press Ctrl+K while typing in a comment box or the rich text editor | Search does not open | [ ] |
+| Alt+P, Alt+F, Alt+E | Privacy, focus and edit mode toggle | [ ] |
+| Settings, Shortcuts, Change one, then use it | The new keys work without a reload | [ ] |
+
+## 9. Custom CSS (added in Stage 6)
+
+| Check | Expected | Done |
+| --- | --- | --- |
+| New snippet `body { outline: 3px solid red; }` for the Dashboard only | Red outline on the dashboard, not on a course page | [ ] |
+| Turn the snippet off, then the master switch off | The outline goes each time, without a reload | [ ] |
+| Open a quiz | No custom CSS on the quiz | [ ] |
+
+## 10. Custom JavaScript (added in Stage 6)
+
+| Check | Expected | Done |
+| --- | --- | --- |
+| Settings, Custom JavaScript, read the status panel | It says what to do next, never blank | [ ] |
+| Click "Allow custom scripts" | Chrome asks for the user scripts permission | [ ] |
+| Chrome 138 or newer: open `chrome://extensions`, click Details on Easel, turn on "Allow User Scripts", come back and press "Check again" | The panel says ready | [ ] |
+| Older Chrome: turn on Developer mode on `chrome://extensions` instead | The panel says ready | [ ] |
+| Turn on the master switch | A warning asks you to confirm first | [ ] |
+| Save a script `document.title = "Easel test";` for every page, reload | The tab title changes (unverified: real user script runs were never tested in a browser) | [ ] |
+| Save a script with an error, reload | The error shows under Last errors; the rest of Easel still works | [ ] |
+| Open a quiz | The script does not run there | [ ] |
+
+## 11. Profiles and per course (added in Stage 6)
+
+| Check | Expected | Done |
+| --- | --- | --- |
+| Save a light profile and a dark profile, switch in the popup | The open tab repaints at once | [ ] |
+| Change a colour, then switch | It warns about unsaved changes first | [ ] |
+| Map the dark profile to one course | That course is dark, others and the dashboard are not, with no flash | [ ] |
+
+## 12. Resets and safe mode
+
+| Check | Expected | Done |
+| --- | --- | --- |
+| Popup, Safe mode on | Every Easel change goes away on every tab | [ ] |
+| Safe mode off | Everything comes back | [ ] |
+| Alt+Shift+S on a Canvas page | Safe mode toggles | [ ] |
+| Add `?easel_safe=1` to a Canvas address | Easel stays off on that page | [ ] |
+| Open a quiz (taking it, the page ending in `/take`), also a New Quiz | Easel does nothing at all there (unverified: New Quizzes were never checked) | [ ] |
+| Settings, Backup, Reset everything | Settings go back to the start; a backup is kept | [ ] |
+| Master reset (added in Stage 6): type RESET | Every Easel key is cleared; Easel works like a new install | [ ] |
+
+## 13. What looked wrong
+
+Write anything odd here: the page, what you did, what you saw, and a screenshot with Privacy mode on.
+
+*
+*
+*

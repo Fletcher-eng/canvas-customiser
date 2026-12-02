@@ -1,0 +1,115 @@
+# Store listing
+
+Draft text for the Chrome Web Store (and later addons.mozilla.org). Everything here must stay true of the code. Lines marked "added in Stage 5" or "added in Stage 6" describe planned features that Stage 7B must confirm or remove before publishing.
+
+## Single purpose statement
+
+Lets a student change how Canvas LMS looks and is organised in their own browser: themes, dark mode, layout, dashboard widgets and a local grade calculator. Everything runs on the device.
+
+## Name
+
+* **Easel** (working name). Store title: "Easel for Canvas LMS".
+* Alternative 1: **Paintbox for Canvas LMS**.
+* Alternative 2: **Desk Tidy for Canvas LMS**.
+
+Trademark note: Instructure owns the name Canvas. Use "for Canvas LMS" only as a description, never as the name itself, use no Canvas or Instructure logo, and say "not affiliated with Instructure" in the description. Search the store for each name before choosing, to avoid a clash.
+
+## Short description (under 132 characters)
+
+Themes, dark mode, widgets and grade tools for Canvas LMS, in your own browser. Free, no account, no tracking.
+
+(110 characters.)
+
+## Long description
+
+Easel lets you make Canvas LMS look and work the way you like, in your own browser. It is free, needs no account, has no ads and does no tracking. Not affiliated with Instructure.
+
+**Look**
+* Your own colours for every part of the page, with a contrast report
+* Eight ready made themes, your own saved themes, and theme files to share
+* Paste any colour codes and get a readable palette
+* Gradient headers, a background picture with blur and tint, and fonts (from your computer or Google Fonts)
+
+**Dark mode**
+* Four styles: Dark, Dim, AMOLED black and Pastel dark
+* Always on, or on a schedule (set times, your device, or sunset to sunrise)
+
+**Dashboard widgets**
+* Clock, Notes (with simple Markdown), Countdown, Courses, To do, Agenda, GPA, What if and Grade trend
+* Move and resize them in edit mode, with the mouse or the keyboard
+* An optional cat that walks along the bottom of the page
+
+**Grades, on your device only**
+* GPA with your own scale, credits and Honors or AP
+* What if scores and the average you need for a target
+* An optional daily grade history
+
+**Calendar feeds**
+* Add any iCal link, such as a Google Classroom calendar, to the Agenda and To do widgets
+
+**Layout and privacy**
+* Slim main menu, hide the logo, Help item, right side panel or breadcrumbs
+* Focus mode and compact mode
+* Privacy mode blurs names, pictures and grades for screenshots
+* Search with Ctrl or Cmd plus K, rebindable shortcuts, a back to top button, Next due and Quick links widgets (added in Stage 5)
+
+**Power tools (added in Stage 6)**
+* Your own custom CSS, per page
+* Your own custom JavaScript, off by default, through the browser's user scripts feature
+* Profiles you switch with one click, and a different look per course
+* A master reset
+
+**Safe by design**
+* Never runs on quiz taking pages
+* Only reads from Canvas, never changes anything there
+* Nothing leaves your device unless you switch it on: Google font downloads and calendar feed downloads, each shown in a Network log
+* Safe mode (popup, Alt+Shift+S, or easel_safe=1 in the address) turns everything off at once
+
+**Honest limits**
+* Works on Canvas sites at an instructure.com address. Other school addresses work after you add them in settings and allow them.
+* Canvas changes its pages often. Some parts may not be styled yet, and some selectors have not been checked on every school's Canvas.
+* Grade numbers are an estimate. Your school's own rules can differ, and the What if widget warns when its number differs from Canvas.
+* Made for Chrome and other Chromium browsers. A Firefox build exists but has not been tested in Firefox yet.
+
+## Privacy practices answer sheet
+
+| Question | Answer | Why |
+| --- | --- | --- |
+| Single purpose | The statement above | |
+| Personally identifiable information | Not collected | Nothing is sent to the author or any server |
+| Health, financial, authentication, personal communications, location | Not collected | Sunset times use a latitude and longitude typed by the student, kept on the device |
+| Web history, user activity | Not collected | Pages are read on the device only, to restyle them |
+| Website content | Not collected | Canvas pages and Canvas data are read on the device only; nothing is transmitted |
+| Sold to third parties | No | |
+| Used for purposes unrelated to the single purpose | No | |
+| Used for creditworthiness or lending | No | |
+| Remote code | No | Every script is in the package |
+| Permission justifications | See `docs/PERMISSIONS.md` | |
+| Privacy policy link | PRIVACY POLICY LINK PLACEHOLDER (publish `docs/PRIVACY.md` and paste its address) | |
+
+The data categories are ticked "not collected" because Chrome counts data as collected only when it leaves the device for the developer or someone else. Google font and calendar downloads go straight to the site the student picked, are switched on by the student, and carry no Canvas data.
+
+## Screenshots to take (1280 by 800)
+
+Before each one, turn on Privacy mode or use a test account, and check that no real name, picture, grade or course name a classmate could know is visible.
+
+1. The dashboard with a ready made theme and the starter widgets (Clock, Courses, To do, Notes).
+2. The same dashboard in dark mode (Dim or Dark), to show dark mode.
+3. Edit mode, with one widget being moved and the Add widget list open.
+4. The What if and GPA widgets with made up scores.
+5. The settings page, Themes and Look sections, with a gradient header and a background picture.
+6. The Agenda widget with a calendar feed, plus the popup open beside it.
+
+## Keywords
+
+Canvas LMS, dark mode, theme, student, dashboard, widgets, GPA, grade calculator, to do, calendar, Google Classroom, focus mode.
+
+## Category
+
+Education (Chrome Web Store: Productivity is the fallback if Education is not offered).
+
+## Links
+
+* Support: SUPPORT LINK PLACEHOLDER
+* Source code: SOURCE LINK PLACEHOLDER
+* Privacy policy: PRIVACY POLICY LINK PLACEHOLDER
