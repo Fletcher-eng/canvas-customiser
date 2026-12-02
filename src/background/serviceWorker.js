@@ -3,7 +3,7 @@
  * and loads DEPS with importScripts; Firefox lists the same files in
  * background.scripts, so the build checks that both lists agree.
  */
-const DEPS = ["core/ns.js", "core/colour.js", "core/tokens.js", "config/schema.js", "core/storage.js", "core/safeMode.js", "background/domains.js"];
+const DEPS = ["core/ns.js", "core/colour.js", "core/tokens.js", "config/schema.js", "core/storage.js", "core/safeMode.js", "background/domains.js", "background/lazy.js"];
 // importScripts resolves paths against this file, which lives in background/,
 // so each path is made absolute from the extension root.
 if (typeof importScripts === "function") importScripts(...DEPS.map((p) => "/" + p));
@@ -28,6 +28,41 @@ if (typeof importScripts === "function") importScripts(...DEPS.map((p) => "/" + 
     await queueSync();
   }
 
+  // Keyed by document so a second quick request for the same page does not
+  // run the module files twice. The set is trimmed because a long lived
+  // worker would otherwise keep every page ever seen.
+  const injected = new Set();
+
+  async function lazyLoad(message, sender) {
+    const name = message.module;
+    if (!sender.tab || typeof sender.tab.id !== "number" || sender.frameId !== 0) throw new Error("Only a top frame tab may ask");
+    if (typeof name !== "string" || !Object.prototype.hasOwnProperty.call(CO.lazy.MODULES, name)) {
+      throw new Error("Unknown module");
+    }
+    let hostname = "";
+    try {
+      hostname = new URL(sender.url).hostname;
+    } catch (_) {
+      throw new Error("Bad page address");
+    }
+    const { settings } = await CO.getStore().load();
+    if (!CO.lazy.hostOk(hostname, settings, CO.testHosts)) throw new Error("Not a Canvas address");
+    const key = name + ":" + (sender.documentId || sender.tab.id + ":" + sender.url);
+    if (injected.has(key)) return;
+    if (injected.size > 500) injected.clear();
+    injected.add(key);
+    try {
+      await ext.scripting.executeScript({
+        target: { tabId: sender.tab.id, frameIds: [0] },
+        files: CO.lazy.MODULES[name],
+        world: "ISOLATED",
+      });
+    } catch (err) {
+      injected.delete(key);
+      throw err;
+    }
+  }
+
   async function toggleSafeMode() {
     const area = ext.storage.local;
     const next = !(await CO.safeMode.get(area));
@@ -49,6 +84,13 @@ if (typeof importScripts === "function") importScripts(...DEPS.map((p) => "/" + 
     if (message.type === "domains:sync") {
       queueSync().then(
         (result) => sendResponse({ ok: true, result }),
+        (err) => sendResponse({ ok: false, error: String(err && err.message) }),
+      );
+      return true;
+    }
+    if (message.type === "lazy:load") {
+      lazyLoad(message, sender).then(
+        () => sendResponse({ ok: true }),
         (err) => sendResponse({ ok: false, error: String(err && err.message) }),
       );
       return true;

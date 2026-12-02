@@ -20,11 +20,13 @@
       "core/storage.js",
       "core/safeMode.js",
       "background/domains.js",
+      "background/lazy.js",
       "background/serviceWorker.js"
     ]
   },
 
   "permissions": ["storage", "scripting"],
+  "host_permissions": ["https://*.instructure.com/*"],
   "optional_host_permissions": ["https://*/*"],
 
   "content_scripts": [

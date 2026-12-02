@@ -10,7 +10,7 @@ const ROOT = path.join(__dirname, "..", "..");
 const DASHES = new RegExp("[" + String.fromCharCode(0x2013) + String.fromCharCode(0x2014) + "]");
 
 function build(args) {
-  const out = fs.mkdtempSync(path.join(os.tmpdir(), "easelBuild"));
+  const out = path.join(fs.mkdtempSync(path.join(os.tmpdir(), "easelBuild")), "out");
   const r = spawnSync(process.execPath, [path.join(ROOT, "tools/build.mjs"), "--out", out, ...args], { encoding: "utf8" });
   return { out, code: r.status, stdout: r.stdout, stderr: r.stderr };
 }
@@ -47,6 +47,19 @@ test("normal build succeeds with a valid manifest", () => {
   for (const cs of m.content_scripts) assert.ok(!cs.matches.includes("http://127.0.0.1/*"));
   assert.ok(!("optional_permissions" in m));
   assert.ok(!fs.readFileSync(path.join(b.out, "core/ns.js"), "utf8").includes("testHosts"));
+  assert.deepEqual(m.host_permissions, ["https://*.instructure.com/*"]);
+  assert.match(b.stdout, /Lazy modules: [0-9.]+ KB of 120\.0 KB/);
+});
+
+test("the build fails when a lazy module file is missing", () => {
+  const src = path.join(fs.mkdtempSync(path.join(os.tmpdir(), "easelSrc")), "src");
+  fs.cpSync(path.join(ROOT, "src"), src, { recursive: true });
+  const lazyFile = path.join(src, "background/lazy.js");
+  const text = fs.readFileSync(lazyFile, "utf8").replace('"widgets/boot.js"', '"widgets/missing.js"');
+  fs.writeFileSync(lazyFile, text);
+  const b = build(["--src", src]);
+  assert.equal(b.code, 1);
+  assert.match(b.stderr, /widgets\/missing\.js/);
 });
 
 test("test build adds the local test hosts", () => {
@@ -54,7 +67,7 @@ test("test build adds the local test hosts", () => {
   assert.equal(b.code, 0, b.stderr + b.stdout);
   const m = JSON.parse(fs.readFileSync(path.join(b.out, "manifest.json"), "utf8"));
   for (const cs of m.content_scripts) assert.ok(cs.matches.includes("http://127.0.0.1/*"));
-  assert.deepEqual(m.host_permissions, ["https://canvas.myschool.test/*"]);
+  assert.deepEqual(m.host_permissions, ["https://*.instructure.com/*", "https://canvas.myschool.test/*", "http://127.0.0.1/*"]);
   assert.match(m.name, /\(TEST BUILD\)$/);
   for (const f of manifestFiles(m)) assert.ok(fs.existsSync(path.join(b.out, f)), f);
 });

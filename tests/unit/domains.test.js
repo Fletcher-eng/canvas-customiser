@@ -6,7 +6,7 @@ const path = require("node:path");
 const { loadCO, plain, SRC } = require("../helpers/load.js");
 
 const CO = loadCO(["core/ns.js", "core/colour.js", "config/selectors.js", "core/tokens.js", "config/schema.js",
-  "core/storage.js", "core/safeMode.js", "background/domains.js"]);
+  "core/storage.js", "core/safeMode.js", "background/domains.js", "background/lazy.js"]);
 const D = CO.domains;
 const plan = (x) => plain(D.planSync(x));
 
@@ -89,5 +89,5 @@ test("service worker DEPS list is the expected JSON array", () => {
   const m = /const DEPS = (\[[^\]]*\]);/.exec(text);
   assert.ok(m);
   assert.deepEqual(JSON.parse(m[1]), ["core/ns.js", "core/colour.js", "core/tokens.js", "config/schema.js",
-    "core/storage.js", "core/safeMode.js", "background/domains.js"]);
+    "core/storage.js", "core/safeMode.js", "background/domains.js", "background/lazy.js"]);
 });

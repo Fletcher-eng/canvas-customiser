@@ -6,15 +6,18 @@ import { dirname, join, relative } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
-const SRC = join(ROOT, "src");
 const PACKAGE_LIMIT = 1024 * 1024;
 const CORE_LIMIT = 150 * 1024;
+const LAZY_LIMIT = 120 * 1024;
 const TEST_MATCH = "http://127.0.0.1/*";
 const TEST_HOST_PERMISSION = "https://canvas.myschool.test/*";
 
 const args = process.argv.slice(2);
 const isTest = args.includes("--test");
 const outIndex = args.indexOf("--out");
+// --src lets the build tests point at a broken copy of the source.
+const srcIndex = args.indexOf("--src");
+const SRC = srcIndex >= 0 ? args[srcIndex + 1] : join(ROOT, "src");
 const OUT = outIndex >= 0 ? args[outIndex + 1] : join(ROOT, "dist", isTest ? "chromeTest" : "chrome");
 
 const problems = [];
@@ -36,7 +39,7 @@ const manifest = JSON.parse(readFileSync(manifestPath, "utf8"));
 
 if (isTest) {
   manifest.name += " (TEST BUILD)";
-  manifest.host_permissions = [TEST_HOST_PERMISSION];
+  manifest.host_permissions = [...(manifest.host_permissions || []), TEST_HOST_PERMISSION, TEST_MATCH];
   for (const cs of manifest.content_scripts) {
     cs.matches.push(TEST_MATCH);
     // Mirror the quiz exclusion for plain http so the test build behaves like the real one.
@@ -75,6 +78,31 @@ if (!depsMatch) {
   }
 }
 
+// Lazy modules: parsed the same way as DEPS, and every file must exist.
+const lazySizeFiles = new Set();
+const lazySource = readFileSync(join(SRC, "background/lazy.js"), "utf8");
+const modulesMatch = /const MODULES = (\{.*\});/.exec(lazySource);
+if (!modulesMatch) {
+  problems.push("lazy.js has no MODULES object");
+} else {
+  let modules = {};
+  try {
+    modules = JSON.parse(modulesMatch[1]);
+  } catch (_) {
+    problems.push("MODULES in lazy.js is not JSON");
+  }
+  for (const [name, files] of Object.entries(modules)) {
+    if (!Array.isArray(files)) {
+      problems.push("Lazy module " + name + " is not a list");
+      continue;
+    }
+    for (const f of files) {
+      if (!existsSync(join(OUT, f))) problems.push("Missing file named in lazy module " + name + ": " + f);
+      else lazySizeFiles.add(f);
+    }
+  }
+}
+
 // Code safety checks on the source.
 const LITERAL_ASSIGN = /\.innerHTML\s*=\s*("[^"$\\]*"|'[^'$\\]*'|`[^`$\\]*`)\s*;/;
 for (const file of walk(SRC)) {
@@ -90,11 +118,14 @@ for (const file of walk(SRC)) {
 
 const total = walk(OUT).reduce((sum, f) => sum + statSync(f).size, 0);
 const coreSize = [...core].reduce((sum, f) => sum + (existsSync(join(OUT, f)) ? statSync(join(OUT, f)).size : 0), 0);
+const lazySize = [...lazySizeFiles].reduce((sum, f) => sum + statSync(join(OUT, f)).size, 0);
 const kb = (n) => (n / 1024).toFixed(1) + " KB";
 
 console.log("Built " + relative(ROOT, OUT) + (isTest ? " (test build)" : ""));
 console.log("Package size: " + kb(total) + " of " + kb(PACKAGE_LIMIT));
 console.log("Core scripts: " + kb(coreSize) + " of " + kb(CORE_LIMIT));
+console.log("Lazy modules: " + kb(lazySize) + " of " + kb(LAZY_LIMIT));
+if (lazySize > LAZY_LIMIT) problems.push("Lazy modules are over 120 KB");
 if (total > PACKAGE_LIMIT) problems.push("Package is over 1 MB");
 if (coreSize > CORE_LIMIT) problems.push("Core scripts are over 150 KB");
 

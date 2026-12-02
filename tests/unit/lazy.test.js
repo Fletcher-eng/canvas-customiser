@@ -1,0 +1,37 @@
+"use strict";
+const test = require("node:test");
+const assert = require("node:assert/strict");
+const fs = require("node:fs");
+const path = require("node:path");
+const { loadCO, plain, SRC } = require("../helpers/load.js");
+
+const CO = loadCO(["core/ns.js", "core/colour.js", "config/selectors.js", "core/tokens.js", "config/schema.js", "background/lazy.js"]);
+
+test("hostOk accepts Canvas hosts only", () => {
+  const d = CO.schema.defaults();
+  assert.equal(CO.lazy.hostOk("school.instructure.com", d), true);
+  assert.equal(CO.lazy.hostOk("instructure.com.evil.com", d), false);
+  assert.equal(CO.lazy.hostOk("evilinstructure.com", d), false);
+  assert.equal(CO.lazy.hostOk("canvas.myschool.edu", d), false);
+  assert.equal(CO.lazy.hostOk("canvas.myschool.edu", { ...d, domains: ["canvas.myschool.edu"] }), true);
+  assert.equal(CO.lazy.hostOk("127.0.0.1", d), false);
+  assert.equal(CO.lazy.hostOk("127.0.0.1", d, ["127.0.0.1"]), true);
+  assert.equal(CO.lazy.hostOk("", d, ["127.0.0.1"]), false);
+  assert.equal(CO.lazy.hostOk(undefined, null), false);
+});
+
+test("the widgets module lists its files in load order", () => {
+  assert.deepEqual(plain(Object.keys(CO.lazy.MODULES)), ["widgets"]);
+  const list = CO.lazy.MODULES.widgets;
+  assert.equal(list[0], "api/canvasApi.js");
+  assert.equal(list[list.length - 1], "widgets/boot.js");
+  assert.equal(list.length, 15);
+  for (const f of list) assert.ok(fs.existsSync(path.join(SRC, f)), f);
+});
+
+test("MODULES is one JSON compatible statement", () => {
+  const text = fs.readFileSync(path.join(SRC, "background/lazy.js"), "utf8");
+  const m = /const MODULES = (\{.*\});/.exec(text);
+  assert.ok(m);
+  assert.deepEqual(JSON.parse(m[1]), plain(CO.lazy.MODULES));
+});

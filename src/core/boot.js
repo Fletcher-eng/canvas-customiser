@@ -1,11 +1,55 @@
 /*
- * boot.js: runs at document_idle, after the page has mostly loaded. For now it
- * only runs the health check and saves the result for the popup. Later phases
- * start features from here, each one gated by that result.
+ * boot.js: runs at document_idle, after the page has mostly loaded. It runs
+ * the health check for the popup, then asks the service worker for feature
+ * modules this page needs, so their code never loads on pages without them.
  */
 (function () {
   const CO = globalThis.CO;
   if (!CO || !CO.ext || !CO.ext.storage || typeof document === "undefined") return;
+
+  const asked = new Map();
+  // Resolves to false instead of throwing, because a missing service worker
+  // or a reloaded extension must never break the Canvas page.
+  CO.lazyLoad = function lazyLoad(module) {
+    if (!asked.has(module)) {
+      const p = Promise.resolve()
+        .then(() => CO.ext.runtime.sendMessage({ type: "lazy:load", module }))
+        .then((r) => Boolean(r && r.ok), () => false);
+      asked.set(module, p);
+      p.then((ok) => { if (!ok) asked.delete(module); });
+    }
+    return asked.get(module);
+  };
+
+  function wantsWidgets(settings, routeId) {
+    const w = settings.widgets;
+    if (!w || !w.enabled) return false;
+    if (routeId === "dashboard") return true;
+    if (w.items.some((item) => item.showOn === "everywhere")) return true;
+    return Boolean(settings.pet && settings.pet.enabled);
+  }
+
+  function readSettings(raw) {
+    const m = CO.schema.migrate(raw);
+    return m.invalid || m.tooNew ? CO.schema.defaults() : CO.schema.validate(m.value).value;
+  }
+
+  // Widgets can be switched on, or safe mode off, while the page is open.
+  // Listening here means the module still arrives without a reload.
+  function watchForWidgets(routeId) {
+    CO.ext.storage.onChanged.addListener(CO.guard(async (changes, areaName) => {
+      if (areaName !== "local" || !(changes[CO.KEYS.settings] || changes[CO.KEYS.safeMode])) return;
+      if (document.documentElement.dataset.coWidgets === "on") return;
+      const got = (await CO.ext.storage.local.get([CO.KEYS.settings, CO.KEYS.safeMode])) || {};
+      const settings = readSettings(got[CO.KEYS.settings]);
+      const decision = CO.injector.decide({
+        hostname: location.hostname, pathname: location.pathname, settings, safe: got[CO.KEYS.safeMode] === true,
+      });
+      if (decision.apply && document.documentElement.dataset.coState !== "notCanvas" && wantsWidgets(settings, routeId)) {
+        await CO.lazyLoad("widgets");
+      }
+    }, "widgetWatch"));
+  }
 
   async function boot() {
     const ext = CO.ext;
@@ -16,8 +60,9 @@
     if (root.dataset.coState === "notCanvas") return;
 
     const got = (await ext.storage.local.get([K.settings, K.safeMode])) || {};
-    const m = CO.schema.migrate(got[K.settings]);
-    const settings = m.invalid || m.tooNew ? CO.schema.defaults() : CO.schema.validate(m.value).value;
+    const settings = readSettings(got[K.settings]);
+    // Only the top frame gets widgets; frames still get the health check.
+    if (window.top === window) watchForWidgets(route.id);
     const decision = CO.injector.decide({
       hostname: location.hostname,
       pathname: location.pathname,
@@ -26,6 +71,9 @@
     });
     if (!decision.apply) return;
 
+    // Widgets need no Canvas markup, so they do not wait for the health
+    // check, which can take six seconds when an element is missing.
+    if (window.top === window && wantsWidgets(settings, route.id)) CO.lazyLoad("widgets");
     const ctx = { routeId: route.id, layoutId: CO.route.layout(document, CO.selectors) };
     const health = await CO.health.run(CO.selectors, ctx, document);
     await ext.storage.local.set({ [K.health]: { ts: Date.now(), ...health } });
