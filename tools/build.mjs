@@ -7,6 +7,7 @@ import { cpSync, existsSync, readFileSync, readdirSync, rmSync, statSync, writeF
 import { dirname, join, relative, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 import { deflateRawSync } from "node:zlib";
+import { audit, formatFinding } from "./audit.mjs";
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
 const PACKAGE_LIMIT = 1024 * 1024;
@@ -161,18 +162,9 @@ function buildOne(target, OUT) {
     }
   }
 
-  // Code safety checks on the source.
-  const LITERAL_ASSIGN = /\.innerHTML\s*=\s*("[^"$\\]*"|'[^'$\\]*'|`[^`$\\]*`)\s*;/;
-  for (const file of walk(SRC)) {
-    if (!file.endsWith(".js")) continue;
-    const text = readFileSync(file, "utf8");
-    const rel = relative(ROOT, file);
-    if (/\beval\s*\(/.test(text)) problems.push(rel + " uses eval");
-    if (/new\s+Function\b/.test(text)) problems.push(rel + " uses new Function");
-    for (const line of text.split("\n")) {
-      if (/\.innerHTML\s*=/.test(line) && !LITERAL_ASSIGN.test(line)) problems.push(rel + " assigns innerHTML from a value");
-    }
-  }
+  // Code safety scans run on the source, so a problem names the file to fix.
+  // Budgets are left to the checks below, which measure the built folder.
+  for (const f of audit(SRC).findings) if (f.rule !== "budget") problems.push(formatFinding(f));
 
   const total = walk(OUT).reduce((sum, f) => sum + statSync(f).size, 0);
   const coreSize = [...core].reduce((sum, f) => sum + (existsSync(join(OUT, f)) ? statSync(join(OUT, f)).size : 0), 0);
