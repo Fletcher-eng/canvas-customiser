@@ -137,5 +137,100 @@
     };
   }
 
+  // The opt in history: one percentage per course per local day, and no
+  // names, so even a copy of storage says little about the student.
+  const MAX_POINTS = 180;
+  const MAX_COURSES = 40;
+  const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
+
+  function localDate(ms) {
+    const d = new Date(ms);
+    const pad = (n) => String(n).padStart(2, "0");
+    return d.getFullYear() + "-" + pad(d.getMonth() + 1) + "-" + pad(d.getDate());
+  }
+
+  function cleanHistory(raw) {
+    const out = {};
+    if (!isObj(raw)) return out;
+    for (const id of Object.keys(raw)) {
+      if (Object.keys(out).length >= MAX_COURSES) break;
+      if (!/^\d{1,20}$/.test(id) || !Array.isArray(raw[id])) continue;
+      const points = raw[id]
+        .filter((p) => isObj(p) && typeof p.d === "string" && DATE_RE.test(p.d) && typeof p.s === "number" && Number.isFinite(p.s))
+        .map((p) => ({ d: p.d, s: p.s }))
+        .slice(-MAX_POINTS);
+      if (points.length) out[id] = points;
+    }
+    return out;
+  }
+
+  async function list(area) {
+    const key = CO.KEYS.gradeHistory;
+    const got = (await area.get([key])) || {};
+    return cleanHistory(got[key]);
+  }
+
+  // Writes run one after another, so two widgets loading at once cannot
+  // both read the old list and lose a point.
+  let chain = Promise.resolve();
+  function record(area, days, now = () => Date.now()) {
+    const next = chain.then(async () => {
+      const got = (await area.get([CO.KEYS.settings])) || {};
+      if (!readSettings(got[CO.KEYS.settings]).grades.recordHistory) return;
+      if (!isObj(days)) return;
+      const hist = await list(area);
+      const d = localDate(now());
+      let changed = false;
+      for (const id of Object.keys(days)) {
+        const s = days[id];
+        if (!/^\d{1,20}$/.test(id) || typeof s !== "number" || !Number.isFinite(s)) continue;
+        if (!hist[id] && Object.keys(hist).length >= MAX_COURSES) continue;
+        const points = hist[id] || [];
+        const value = Math.round(s * 100) / 100;
+        const at = points.findIndex((p) => p.d === d);
+        if (at >= 0) points[at] = { d, s: value };
+        else points.push({ d, s: value });
+        points.sort((a, b) => (a.d < b.d ? -1 : a.d > b.d ? 1 : 0));
+        hist[id] = points.slice(-MAX_POINTS);
+        changed = true;
+      }
+      if (changed) await area.set({ [CO.KEYS.gradeHistory]: hist });
+    });
+    chain = next.catch(() => {});
+    return next;
+  }
+
+  function clear(area) {
+    const next = chain.then(() => area.remove(CO.KEYS.gradeHistory));
+    chain = next.catch(() => {});
+    return next;
+  }
+
+  // One course's points, or for "" the average of every course that has a
+  // point on each date.
+  function series(hist, courseId) {
+    if (courseId) return Array.isArray(hist[courseId]) ? hist[courseId].slice() : [];
+    const byDate = new Map();
+    for (const points of Object.values(hist)) {
+      for (const p of points) {
+        const e = byDate.get(p.d) || { sum: 0, n: 0 };
+        e.sum += p.s;
+        e.n += 1;
+        byDate.set(p.d, e);
+      }
+    }
+    return [...byDate.keys()].sort().slice(-MAX_POINTS).map((d) => ({ d, s: Math.round((byDate.get(d).sum / byDate.get(d).n) * 100) / 100 }));
+  }
+
+  // Used by the course cards and GPA widgets after they load Canvas's own
+  // current scores. Hidden grades have no percent, so they are never saved.
+  function recordRows(rows) {
+    const days = {};
+    for (const r of Array.isArray(rows) ? rows : []) if (r && r.currentScore !== null) days[r.id] = r.currentScore;
+    return record(CO.ext.storage.local, days).catch(() => {});
+  }
+
+  G.history = { record, list, clear, series, recordRows, localDate, MAX_POINTS, MAX_COURSES };
+
   Object.assign(G, { normaliseGroups, courseRows, displayName, readSettings, watchSettings });
 })();

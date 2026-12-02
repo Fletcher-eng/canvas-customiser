@@ -162,6 +162,17 @@
     update((s) => { s.grades.scale = scaleEl.value; });
   });
 
+  $("gradeHistory").addEventListener("change", () => {
+    const on = $("gradeHistory").checked;
+    update((s) => { s.grades.recordHistory = on; });
+    say(on ? "Grade history is on. A point is saved each day you open Canvas." : "Grade history is off. Nothing new is saved.");
+  });
+
+  $("deleteGradeHistory").addEventListener("click", () => {
+    if (!confirm("Delete every saved grade point on this device?")) return;
+    CO.grades.history.clear(ext.storage.local).then(() => say("Grade history was deleted."), (err) => say(err.message));
+  });
+
   $("resetGrades").addEventListener("click", () => {
     store.reset("grades").then((next) => {
       settings = next;

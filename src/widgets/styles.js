@@ -98,6 +98,10 @@
     ".wiName{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis}",
     ".wiRow .score{width:5.5em}",
     ".wiProjected{font-weight:600}",
+    ".trendChart svg{display:block;max-height:160px}",
+    ".trendChart .axis{stroke:" + BORDER + ";stroke-width:1}",
+    ".trendChart .line{fill:none;stroke:" + ACCENT + ";stroke-width:2;stroke-linejoin:round}",
+    ".trendChart .tick{fill:" + MUTED + ";font-size:10px}",
     ".alert{padding:6px 8px;margin:6px 0;border:1px solid " + DANGER + ";border-left-width:4px;border-radius:4px}",
 
     ".pet{position:fixed;left:0;bottom:0;pointer-events:auto;cursor:pointer;transition-property:transform;transition-timing-function:linear}",

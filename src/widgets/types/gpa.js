@@ -98,12 +98,13 @@
         });
         table.appendChild(tbody);
         el.replaceChildren(head, table);
-        if (G.history) G.history.recordRows(rows);
       }
 
       const loader = W.loader(doc, async () => {
         const courses = await ctx.api.courses();
-        return Array.isArray(courses) ? courses : [];
+        const list = Array.isArray(courses) ? courses : [];
+        G.history.recordRows(G.courseRows(list, "current"));
+        return list;
       }, (state) => {
         if (state.loading && last.value) return;
         last = state;

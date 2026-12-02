@@ -158,7 +158,10 @@
         } catch (_) {
           // Cards still work with Canvas's own course colours.
         }
-        return { courses: Array.isArray(courses) ? courses : [], colours };
+        const list = Array.isArray(courses) ? courses : [];
+        // The opt in grade history; it checks the setting itself.
+        if (CO.grades && CO.grades.history) CO.grades.history.recordRows(CO.grades.courseRows(list, "current"));
+        return { courses: list, colours };
       }, (state) => {
         // Keep showing the old cards while a refresh is loading.
         if (state.loading && last.value) return;
