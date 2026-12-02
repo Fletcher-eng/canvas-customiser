@@ -3,7 +3,7 @@ const test = require("node:test");
 const assert = require("node:assert/strict");
 const { loadCO, plain } = require("../helpers/load.js");
 
-const CO = loadCO(["core/ns.js", "core/colour.js", "config/selectors.js", "core/tokens.js", "config/schema.js"]);
+const CO = loadCO(["core/ns.js", "core/colour.js", "config/selectors.js", "core/tokens.js", "core/gradient.js", "config/schema.js"]);
 const { schema } = CO;
 
 function deepFreeze(o) {
@@ -18,8 +18,8 @@ test("defaults are fresh, complete and valid", () => {
   const a = schema.defaults();
   const b = schema.defaults();
   assert.notEqual(a, b);
-  assert.equal(a.schemaVersion, 3);
-  assert.equal(schema.VERSION, 3);
+  assert.equal(a.schemaVersion, 4);
+  assert.equal(schema.VERSION, 4);
   assert.equal(a.enabled, true);
   assert.equal(a.theme.useBrandSeed, true);
   assert.deepEqual(plain(a.domains), []);
@@ -102,7 +102,7 @@ test("migrate treats non objects as invalid and gives defaults", () => {
 test("the real migration fills a legacy object", () => {
   const m = schema.migrate({ theme: { colours: { bg: "#fff" } } });
   assert.equal(m.changed, true);
-  assert.equal(m.value.schemaVersion, 3);
+  assert.equal(m.value.schemaVersion, 4);
   const v = schema.validate(m.value);
   assert.equal(v.ok, true, v.errors.join());
   assert.equal(v.value.theme.colours.bg, "#ffffff");
@@ -178,12 +178,12 @@ test("version 2 defaults have widgets and a pet", () => {
   assert.deepEqual(plain(d.pet), { enabled: false, kind: "cat", name: "Pip", size: 64, speed: 1, followCursor: false, showOn: "everywhere" });
 });
 
-test("a version 1 object migrates to version 3 and keeps its colours", () => {
+test("a version 1 object migrates to version 4 and keeps its colours", () => {
   const v1 = { schemaVersion: 1, enabled: true, theme: { useBrandSeed: false, colours: { bg: "#112233" } }, domains: ["a.edu"] };
   const m = schema.migrate(v1);
   assert.equal(m.changed, true);
   assert.equal(m.from, 1);
-  assert.equal(m.value.schemaVersion, 3);
+  assert.equal(m.value.schemaVersion, 4);
   const v = schema.validate(m.value);
   assert.equal(v.ok, true, v.errors.join());
   assert.equal(v.value.theme.colours.bg, "#112233");
@@ -313,11 +313,11 @@ function v2Object() {
   };
 }
 
-test("a version 2 object migrates to version 3, keeps its colours and gains appearance", () => {
+test("a version 2 object migrates to version 4, keeps its colours and gains appearance", () => {
   const m = schema.migrate(v2Object());
   assert.equal(m.changed, true);
   assert.equal(m.from, 2);
-  assert.equal(m.value.schemaVersion, 3);
+  assert.equal(m.value.schemaVersion, 4);
   const v = schema.validate(m.value);
   assert.equal(v.ok, true, v.errors.join());
   assert.equal(v.value.theme.colours.bg, "#112233");
@@ -384,4 +384,97 @@ test("hostile appearance values cannot add prototype keys", () => {
   assert.equal(v.value.appearance.x, undefined);
   assert.equal({}.x, undefined);
   assert.equal(v.value.appearance.schedule.y, undefined);
+});
+
+function v3Object() {
+  const s = schema.defaults();
+  delete s.look;
+  delete s.activeThemeId;
+  s.schemaVersion = 3;
+  s.theme.colours.bg = "#112233";
+  s.appearance.mode = "on";
+  s.appearance.preset = "dim";
+  return s;
+}
+
+test("a version 3 object migrates to version 4, keeps colours and appearance, gains look", () => {
+  const m = schema.migrate(v3Object());
+  assert.equal(m.changed, true);
+  assert.equal(m.from, 3);
+  assert.equal(m.value.schemaVersion, 4);
+  const v = schema.validate(m.value);
+  assert.equal(v.ok, true, v.errors.join());
+  assert.equal(v.value.theme.colours.bg, "#112233");
+  assert.equal(v.value.appearance.mode, "on");
+  assert.equal(v.value.appearance.preset, "dim");
+  assert.equal(v.value.activeThemeId, null);
+  assert.deepEqual(plain(v.value.look), plain(schema.defaults().look));
+});
+
+test("look defaults match the shared types", () => {
+  const l = schema.defaults().look;
+  assert.equal(l.gradient.enabled, false);
+  assert.equal(l.gradient.target, "nav");
+  assert.equal(l.gradient.angle, 90);
+  assert.equal(l.gradient.speed, 0);
+  assert.equal(l.gradient.stops.length, 2);
+  assert.deepEqual(plain(l.background), { enabled: false, blur: 0, opacity: 1, overlayColour: "#000000", overlayOpacity: 0.35, fit: "cover" });
+  assert.deepEqual(plain(l.font), { family: "", source: "system", size: 100, weight: 0, lineHeight: 0 });
+});
+
+test("font family accepts plain names and refuses css characters", () => {
+  for (const family of ["Open Sans", "Georgia", "Trebuchet MS", "St. Mark's_1"]) {
+    const s = schema.defaults();
+    s.look.font.family = family;
+    const r = schema.validate(s);
+    assert.equal(r.ok, true, family);
+    assert.equal(r.value.look.font.family, family);
+  }
+  for (const family of ["A;b", 'x"y', "a{b}", "x".repeat(61), "a\\b", 5]) {
+    const s = schema.defaults();
+    s.look.font.family = family;
+    const r = schema.validate(s);
+    assert.equal(r.ok, false, String(family));
+    assert.ok(r.errors.includes("look.font.family"));
+    assert.equal(r.value.look.font.family, "");
+  }
+});
+
+test("look numbers are range checked", () => {
+  const s = schema.defaults();
+  s.look.font = { family: "", source: "google", size: 500, weight: 650, lineHeight: 9 };
+  s.look.background = { enabled: true, blur: 99, opacity: 0, overlayColour: "#abc", overlayOpacity: 5, fit: "contain" };
+  s.look.gradient = { ...s.look.gradient, angle: -5, speed: 10, target: "navAndWidgets" };
+  const r = schema.validate(s);
+  assert.equal(r.value.look.font.size, 140);
+  assert.equal(r.value.look.font.weight, 700);
+  assert.equal(r.value.look.font.lineHeight, 2);
+  assert.equal(r.value.look.font.source, "google");
+  assert.equal(r.value.look.background.blur, 30);
+  assert.equal(r.value.look.background.opacity, 0.1);
+  assert.equal(r.value.look.background.overlayColour, "#aabbcc");
+  assert.equal(r.value.look.background.overlayOpacity, 0.9);
+  assert.equal(r.value.look.background.fit, "contain");
+  assert.equal(r.value.look.gradient.angle, 0);
+  assert.equal(r.value.look.gradient.speed, 3);
+  assert.equal(r.value.look.gradient.target, "navAndWidgets");
+
+  const bad = schema.defaults();
+  bad.look = { font: { source: "web", weight: "bold" }, background: { overlayColour: "red;}", fit: "tile", enabled: "yes" }, gradient: "x" };
+  bad.activeThemeId = "has space";
+  const rb = schema.validate(bad);
+  assert.equal(rb.ok, false);
+  for (const e of ["look.font.source", "look.font.weight", "look.background.overlayColour", "look.background.fit", "look.background.enabled", "look.gradient", "activeThemeId"]) {
+    assert.ok(rb.errors.includes(e), e + " in " + rb.errors.join());
+  }
+  assert.deepEqual(plain(rb.value.look), plain(schema.defaults().look));
+  assert.equal(rb.value.activeThemeId, null);
+});
+
+test("activeThemeId keeps a library or stock id", () => {
+  for (const id of ["abcd1234", "stockMidnight"]) {
+    const s = schema.defaults();
+    s.activeThemeId = id;
+    assert.equal(schema.validate(s).value.activeThemeId, id);
+  }
 });

@@ -12,7 +12,7 @@ const { loadCO } = require("./load.js");
 const ROOT = path.join(__dirname, "..", "..");
 const DIST = path.join(ROOT, "dist", "chromeTest");
 
-const CO = loadCO(["core/ns.js", "core/colour.js", "core/tokens.js", "config/schema.js"]);
+const CO = loadCO(["core/ns.js", "core/colour.js", "core/tokens.js", "core/gradient.js", "config/schema.js"]);
 
 let built = false;
 function buildOnce() {

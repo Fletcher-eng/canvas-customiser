@@ -4,7 +4,7 @@ const assert = require("node:assert/strict");
 const { loadCO, plain } = require("../helpers/load.js");
 
 function fresh() {
-  return loadCO(["core/ns.js", "core/colour.js", "config/selectors.js", "core/tokens.js", "config/schema.js",
+  return loadCO(["core/ns.js", "core/colour.js", "config/selectors.js", "core/tokens.js", "core/gradient.js", "config/schema.js",
     "widgets/util.js", "widgets/registry.js", "widgets/data.js"]);
 }
 const CO = fresh();

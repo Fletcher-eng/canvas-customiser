@@ -6,7 +6,7 @@
 (function () {
   const CO = (globalThis.CO = globalThis.CO || {});
 
-  const VERSION = 3;
+  const VERSION = 4;
   const MAX_DOMAINS = 20;
   const MAX_WIDGETS = 30;
   const MAX_CONFIG = 4000;
@@ -21,6 +21,13 @@
   // The same rule as CO.schedule.parseTime, kept here because schema.js
   // loads in places schedule.js does not, such as the service worker.
   const TIME_RE = /^(\d{1,2}):(\d{2})$/;
+  // Font names end up quoted inside generated CSS, so only characters that
+  // cannot end a string or a rule are allowed.
+  const FAMILY_RE = /^[A-Za-z0-9 ._']{0,60}$/;
+  const SOURCES = ["system", "google"];
+  const FITS = ["cover", "contain"];
+  // Library ids are 8 characters; stock themes use readable ids.
+  const THEME_ID_RE = /^[A-Za-z0-9]{1,40}$/;
   // Ranges and the value used when a stored field is not a number at all.
   const ITEM_NUMBERS = {
     x: { min: 0, max: 1, def: 0.05 },
@@ -66,7 +73,17 @@
       domains: [],
       widgets: { enabled: true, grid: 8, items: [] },
       pet: { enabled: false, kind: "cat", name: "Pip", size: 64, speed: 1, followCursor: false, showOn: "everywhere" },
+      activeThemeId: null,
+      look: {
+        gradient: CO.gradient.defaults(),
+        background: { enabled: false, blur: 0, opacity: 1, overlayColour: "#000000", overlayOpacity: 0.35, fit: "cover" },
+        font: fontDefaults(),
+      },
     };
+  }
+
+  function fontDefaults() {
+    return { family: "", source: "system", size: 100, weight: 0, lineHeight: 0 };
   }
 
   function isNumber(v) {
@@ -250,6 +267,77 @@
     }
   }
 
+  function validFamily(name) {
+    return typeof name === "string" && FAMILY_RE.test(name);
+  }
+
+  // Shared with theme files, so a font there obeys the same rules.
+  function validateFont(raw, where, errors) {
+    const value = fontDefaults();
+    if (!isPlainObject(raw)) {
+      errors.push(where);
+      return value;
+    }
+    if (own(raw, "family")) {
+      const family = typeof raw.family === "string" ? raw.family.trim() : raw.family;
+      if (validFamily(family)) value.family = family;
+      else errors.push(where + ".family");
+    }
+    pick(raw, value, "source", SOURCES, where, errors);
+    if (own(raw, "size")) {
+      if (isNumber(raw.size)) value.size = Math.round(clamp(raw.size, 80, 140));
+      else errors.push(where + ".size");
+    }
+    if (own(raw, "weight")) {
+      // 0 means the page's own weight; anything else snaps to a real step.
+      if (!isNumber(raw.weight)) errors.push(where + ".weight");
+      else if (raw.weight !== 0) value.weight = clamp(Math.round(raw.weight / 100) * 100, 300, 800);
+    }
+    if (own(raw, "lineHeight")) {
+      if (!isNumber(raw.lineHeight)) errors.push(where + ".lineHeight");
+      else if (raw.lineHeight !== 0) value.lineHeight = Math.round(clamp(raw.lineHeight, 1.2, 2) * 100) / 100;
+    }
+    return value;
+  }
+
+  function validateBackground(raw, value, errors) {
+    const where = "look.background";
+    if (!isPlainObject(raw)) {
+      errors.push(where);
+      return;
+    }
+    if (own(raw, "enabled")) {
+      if (typeof raw.enabled === "boolean") value.enabled = raw.enabled;
+      else errors.push(where + ".enabled");
+    }
+    const numbers = { blur: [0, 30], opacity: [0.1, 1], overlayOpacity: [0, 0.9] };
+    for (const [key, [min, max]] of Object.entries(numbers)) {
+      if (!own(raw, key)) continue;
+      if (isNumber(raw[key])) value[key] = Math.round(clamp(raw[key], min, max) * 100) / 100;
+      else errors.push(where + "." + key);
+    }
+    if (own(raw, "overlayColour")) {
+      const c = CO.colour.normalise(raw.overlayColour);
+      if (c) value.overlayColour = c;
+      else errors.push(where + ".overlayColour");
+    }
+    pick(raw, value, "fit", FITS, where, errors);
+  }
+
+  function validateLook(raw, value, errors) {
+    if (!isPlainObject(raw)) {
+      errors.push("look");
+      return;
+    }
+    if (own(raw, "gradient")) {
+      const g = CO.gradient.validate(raw.gradient, "look.gradient");
+      errors.push(...g.errors);
+      value.gradient = g.value;
+    }
+    if (own(raw, "background")) validateBackground(raw.background, value.background, errors);
+    if (own(raw, "font")) value.font = validateFont(raw.font, "look.font", errors);
+  }
+
   function validateWidgetData(raw) {
     const errors = [];
     const value = {};
@@ -358,6 +446,11 @@
     if (own(raw, "widgets")) validateWidgets(raw.widgets, value.widgets, errors);
     if (own(raw, "pet")) validatePet(raw.pet, value.pet, errors);
     if (own(raw, "appearance")) validateAppearance(raw.appearance, value.appearance, errors);
+    if (own(raw, "look")) validateLook(raw.look, value.look, errors);
+    if (own(raw, "activeThemeId") && raw.activeThemeId !== null) {
+      if (typeof raw.activeThemeId === "string" && THEME_ID_RE.test(raw.activeThemeId)) value.activeThemeId = raw.activeThemeId;
+      else errors.push("activeThemeId");
+    }
 
     return { ok: errors.length === 0, errors, value };
   }
@@ -378,6 +471,8 @@
     1: (raw) => ({ ...mergeOver(defaults(), raw), schemaVersion: 1 }),
     2: (raw) => ({ ...mergeOver(defaults(), raw), schemaVersion: 2 }),
     3: (raw) => ({ ...mergeOver(defaults(), raw), schemaVersion: 3 }),
+    // Adds activeThemeId and the look block; every older field is kept.
+    4: (raw) => ({ ...mergeOver(defaults(), raw), schemaVersion: 4 }),
   });
 
   function migrate(raw, migrations = MIGRATIONS, target = VERSION) {
@@ -415,6 +510,7 @@
 
   CO.schema = {
     VERSION, MAX_DOMAINS, MAX_WIDGETS, MAX_DATA_VALUE, ID_RE, TYPE_RE, MIGRATIONS,
-    defaults, validate, validateWidgetData, migrate, resetPath, parseHost, isDefaultHost,
+    PRESETS, FAMILY_RE, THEME_ID_RE,
+    defaults, fontDefaults, validate, validateFont, validFamily, validateWidgetData, migrate, resetPath, parseHost, isDefaultHost,
   };
 })();

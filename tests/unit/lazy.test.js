@@ -5,7 +5,7 @@ const fs = require("node:fs");
 const path = require("node:path");
 const { loadCO, plain, SRC } = require("../helpers/load.js");
 
-const CO = loadCO(["core/ns.js", "core/colour.js", "config/selectors.js", "core/tokens.js", "config/schema.js", "background/lazy.js"]);
+const CO = loadCO(["core/ns.js", "core/colour.js", "config/selectors.js", "core/tokens.js", "core/gradient.js", "config/schema.js", "background/lazy.js"]);
 
 test("hostOk accepts Canvas hosts only", () => {
   const d = CO.schema.defaults();

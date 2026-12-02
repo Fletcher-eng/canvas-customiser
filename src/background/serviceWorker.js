@@ -3,7 +3,7 @@
  * and loads DEPS with importScripts; Firefox lists the same files in
  * background.scripts, so the build checks that both lists agree.
  */
-const DEPS = ["core/ns.js", "core/colour.js", "core/tokens.js", "config/schema.js", "core/storage.js", "core/safeMode.js", "background/domains.js", "background/lazy.js"];
+const DEPS = ["core/ns.js", "core/colour.js", "core/tokens.js", "core/gradient.js", "config/schema.js", "core/storage.js", "core/safeMode.js", "background/domains.js", "background/lazy.js"];
 // importScripts resolves paths against this file, which lives in background/,
 // so each path is made absolute from the extension root.
 if (typeof importScripts === "function") importScripts(...DEPS.map((p) => "/" + p));
