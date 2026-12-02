@@ -1,0 +1,148 @@
+"use strict";
+const test = require("node:test");
+const assert = require("node:assert/strict");
+const { loadCO, plain } = require("../helpers/load.js");
+
+const CO = loadCO(["core/ns.js", "core/colour.js", "widgets/util.js"], { URL });
+const U = CO.wutil;
+const VP = { w: 1280, h: 800 };
+
+function item(over) {
+  return { id: "abcd1234", type: "clock", x: 0, y: 0, w: 300, h: 200, showOn: "dashboard", opacity: 1, config: {}, ...over };
+}
+
+test("newId gives 8 lowercase letters and digits", () => {
+  for (let i = 0; i < 50; i++) assert.match(U.newId(), /^[a-z0-9]{8}$/);
+  assert.equal(U.newId(() => 0), "aaaaaaaa");
+  assert.match(U.newId(() => 0.9999), /^[a-z0-9]{8}$/);
+});
+
+test("snap rounds to the grid", () => {
+  assert.equal(U.snap(13, 8), 16);
+  assert.equal(U.snap(11, 8), 8);
+  assert.equal(U.snap(0, 8), 0);
+  assert.equal(U.snap(10, 0), 10);
+});
+
+test("placeBox converts, snaps and keeps the box on screen", () => {
+  assert.deepEqual(plain(U.placeBox(item({ x: 0.5, y: 0.2 }), VP, 8)), { left: 640, top: 160, width: 300, height: 200 });
+  const edge = U.placeBox(item({ x: 0.99, y: 0.99 }), VP, 8);
+  assert.ok(edge.left + edge.width <= 1280);
+  assert.ok(edge.top + edge.height <= 800);
+  for (const bad of [-1, NaN, "x"]) {
+    const b = U.placeBox(item({ x: bad, y: bad }), VP, 8);
+    assert.equal(b.left, 0);
+    assert.equal(b.top, 0);
+  }
+  const big = U.placeBox(item({ w: 800, h: 800 }), { w: 400, h: 300 }, 8);
+  assert.deepEqual(plain(big), { left: 0, top: 0, width: 400, height: 300 });
+  const tiny = U.placeBox(item({ w: 800, h: 800 }), { w: 50, h: 20 }, 8);
+  assert.equal(tiny.width, 120);
+  assert.equal(tiny.height, 60);
+});
+
+test("boxToFraction is the inverse and clamps", () => {
+  assert.deepEqual(plain(U.boxToFraction({ left: 640, top: 160 }, VP)), { x: 0.5, y: 0.2 });
+  assert.deepEqual(plain(U.boxToFraction({ left: -10, top: 5000 }, VP)), { x: 0, y: 1 });
+});
+
+test("courseColour prefers custom, then course, then a stable fallback", () => {
+  const course = { id: "12", course_color: "#00AA00" };
+  assert.equal(U.courseColour(course, { course_12: "#FF0000" }), "#ff0000");
+  assert.equal(U.courseColour(course, { course_12: "red;}" }), "#00aa00");
+  assert.equal(U.courseColour(course, {}), "#00aa00");
+  const a = U.courseColour({ id: "77" }, {});
+  assert.match(a, /^#[0-9a-f]{6}$/);
+  assert.equal(U.courseColour({ id: "77" }, null), a);
+  assert.equal(U.courseColour({ id: "77", course_color: "url(x)" }, {}), a);
+});
+
+test("gradeText handles hidden, missing, letters and two enrollments", () => {
+  assert.deepEqual(plain(U.gradeText({ hide_final_grades: true, enrollments: [{ type: "student", computed_current_score: 90 }] }, "current")),
+    { text: "Hidden", hidden: true });
+  assert.deepEqual(plain(U.gradeText({ enrollments: [{ type: "student", computed_current_score: null }] }, "current")),
+    { text: "No grade", hidden: false });
+  assert.deepEqual(plain(U.gradeText({}, "current")), { text: "No grade", hidden: false });
+  assert.equal(U.gradeText({ enrollments: [{ type: "student", computed_current_score: "93.456" }] }, "current").text, "93.5%");
+  assert.equal(U.gradeText({ enrollments: [{ type: "student", computed_current_score: 88, computed_current_grade: "B+" }] }, "current").text, "88.0% B+");
+  assert.equal(U.gradeText({ enrollments: [{ type: "student", computed_current_score: 88, computed_current_letter_grade: "B" }] }, "current").text, "88.0% B");
+  assert.equal(U.gradeText({ enrollments: [{ type: "student", computed_final_score: 70.04, computed_final_grade: "C" }] }, "final").text, "70.0% C");
+  const two = { enrollments: [{ type: "observer", computed_current_score: 10 }, { type: "student", computed_current_score: 95 }] };
+  assert.equal(U.gradeText(two, "current").text, "95.0%");
+  assert.equal(U.gradeText({ enrollments: [{ type: "ta", computed_current_score: 50 }] }, "current").text, "50.0%");
+  assert.equal(U.gradeText({ enrollments: [{ type: "student", computed_current_score: "abc" }] }, "current").text, "No grade");
+});
+
+test("urgency uses the local calendar day", () => {
+  const now = new Date(2026, 11, 2, 12, 0).getTime();
+  const at = (d, h) => new Date(2026, 11, d, h, 0).toISOString();
+  assert.equal(U.urgency(at(2, 9), now), "overdue");
+  assert.equal(U.urgency(at(1, 23), now), "overdue");
+  assert.equal(U.urgency(at(2, 23), now), "today");
+  assert.equal(U.urgency(at(3, 1), now), "soon");
+  assert.equal(U.urgency(at(5, 23), now), "soon");
+  assert.equal(U.urgency(at(6, 1), now), "later");
+  assert.equal(U.urgency(null, now), "none");
+  assert.equal(U.urgency("not a date", now), "none");
+});
+
+test("normalisePlannerItem reads an assignment", () => {
+  const raw = {
+    plannable_id: "55", plannable_type: "assignment", course_id: "12", context_name: "Maths",
+    html_url: "/courses/12/assignments/55", plannable_date: "2026-12-03T10:00:00Z",
+    plannable: { title: "Worksheet 3", due_at: "2026-12-03T10:00:00Z" },
+    submissions: { submitted: false, excused: false },
+  };
+  assert.deepEqual(plain(U.normalisePlannerItem(raw, "https://school.instructure.com")), {
+    key: "assignment:55", title: "Worksheet 3", courseId: "12", courseName: "Maths",
+    dueAt: "2026-12-03T10:00:00Z", kind: "assignment", path: "/courses/12/assignments/55", canvasDone: false,
+  });
+});
+
+test("normalisePlannerItem reads a quiz and a planner note", () => {
+  const quiz = U.normalisePlannerItem({
+    plannable_id: 9, plannable_type: "quiz", plannable: { title: "Quiz 1", course_id: 4 },
+    plannable_date: "2026-12-04T10:00:00Z", html_url: "https://school.instructure.com/courses/4/quizzes/9",
+    submissions: { submitted: true },
+  }, "https://school.instructure.com");
+  assert.equal(quiz.kind, "quiz");
+  assert.equal(quiz.courseId, "4");
+  assert.equal(quiz.path, "/courses/4/quizzes/9");
+  assert.equal(quiz.canvasDone, true);
+  assert.equal(quiz.dueAt, "2026-12-04T10:00:00Z");
+
+  const note = U.normalisePlannerItem({
+    plannable_id: "3", plannable_type: "planner_note", plannable: { title: "Buy pens", todo_date: "2026-12-05T00:00:00Z" },
+    plannable_date: "2026-12-05T00:00:00Z", planner_override: { marked_complete: true }, html_url: "https://evil.test/x",
+  }, "https://school.instructure.com");
+  assert.equal(note.kind, "note");
+  assert.equal(note.courseId, null);
+  assert.equal(note.courseName, "");
+  assert.equal(note.path, null);
+  assert.equal(note.canvasDone, true);
+});
+
+test("normalisePlannerItem is defensive", () => {
+  assert.equal(U.normalisePlannerItem({}), null);
+  assert.equal(U.normalisePlannerItem(null), null);
+  assert.equal(U.normalisePlannerItem({ plannable: { title: "   " } }), null);
+  const evil = U.normalisePlannerItem({
+    title: '<img src=x onerror="window.__pwned=1">', course_id: "12abc", html_url: "javascript:alert(1)",
+    plannable_type: "wiki_page",
+  });
+  assert.equal(evil.title, '<img src=x onerror="window.__pwned=1">');
+  assert.equal(evil.courseId, null);
+  assert.equal(evil.path, null);
+  assert.equal(evil.kind, "page");
+  assert.equal(evil.key, 'page:<img src=x onerror="window.__pwned=1">');
+  assert.equal(U.normalisePlannerItem({ title: "x", html_url: "//evil.test/a" }).path, null);
+  assert.equal(U.normalisePlannerItem({ title: "x", plannable_type: "something" }).kind, "other");
+});
+
+test("countdownParts splits the gap", () => {
+  const now = 1000000;
+  const future = now + ((2 * 24 + 3) * 3600 + 4 * 60 + 5) * 1000;
+  assert.deepEqual(plain(U.countdownParts(future, now)), { past: false, days: 2, hours: 3, minutes: 4, seconds: 5 });
+  assert.deepEqual(plain(U.countdownParts(now - 61000, now)), { past: true, days: 0, hours: 0, minutes: 1, seconds: 1 });
+  assert.deepEqual(plain(U.countdownParts(now, now)), { past: true, days: 0, hours: 0, minutes: 0, seconds: 0 });
+});
