@@ -1,0 +1,32 @@
+BEGIN:VCALENDAR
+BEGIN:VEVENT
+UID:fold1
+DTSTART:20261203T100000Z
+SUMMARY:This is a very long summary that Google folds onto the next line bec
+ ause lines may only be 75 octets long\nand it has a new line
+	and a tab fold
+END:VEVENT
+BEGIN:VEVENT
+UID:x1
+DTSTART:20261204T100000Z
+SUMMARY:<script>window.__pwned=1</script><img src=x onerror="window.__pwned=1">
+END:VEVENT
+BEGIN:VEVENT
+UID:gone
+DTSTART:20261205T100000Z
+STATUS:CANCELLED
+SUMMARY:Cancelled thing
+END:VEVENT
+BEGIN:VEVENT
+UID:nostart
+SUMMARY:No start
+END:VEVENT
+BEGIN:VEVENT
+UID:badstart
+DTSTART:2026-12-05
+SUMMARY:Bad start
+END:VEVENT
+BEGIN:VEVENT
+UID:unterminated
+DTSTART:20261206T100000Z
+SUMMARY:Never ends
