@@ -121,6 +121,12 @@ if (typeof importScripts === "function") importScripts(...DEPS.map((p) => "/" + 
       );
       return true;
     }
+    // The search dialog's "Open Easel settings" action; content scripts
+    // cannot open the options page themselves.
+    if (message.type === "options:open") {
+      Promise.resolve(ext.runtime.openOptionsPage()).then(() => sendResponse({ ok: true }), () => sendResponse({ ok: false }));
+      return true;
+    }
     if (message.type === "safeMode:toggle") {
       toggleSafeMode().then(
         (on) => sendResponse({ ok: true, safeMode: on }),

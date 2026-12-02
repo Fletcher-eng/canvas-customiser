@@ -59,6 +59,15 @@ function apiAnswer(url, state, origin) {
     const file = path.join(API, "groups" + groups[1] + ".json");
     return fs.existsSync(file) ? { body: readJson("groups" + groups[1] + ".json"), headers: {} } : null;
   }
+  // Course search: the fixture list filtered by search_term, like Canvas.
+  const search = /^\/api\/v1\/courses\/(\d{1,20})\/(assignments|pages)$/.exec(url.pathname);
+  if (search) {
+    const file = path.join(API, search[2] + search[1] + ".json");
+    if (!fs.existsSync(file)) return { body: [], headers: {} };
+    const term = (url.searchParams.get("search_term") || "").toLowerCase();
+    const list = JSON.parse(fs.readFileSync(file, "utf8").replace(/@origin/g, origin));
+    return { body: list.filter((x) => String(x.name || x.title).toLowerCase().includes(term)), headers: {} };
+  }
   if (url.pathname === "/api/v1/users/self/colors") return { body: readJson("colors.json"), headers: {} };
   if (url.pathname === "/api/v1/planner/items") return { body: readJson("planner.json"), headers: {} };
   return null;

@@ -6,6 +6,9 @@
  */
 (function () {
   const CO = (globalThis.CO = globalThis.CO || {});
+  // The widgets and search modules both bring this file. One client means
+  // one request queue for the whole page.
+  if (CO.api) return;
 
   const PREFIX = "/api/v1/";
   const ACCEPT = "application/json+canvas-string-ids";
@@ -326,5 +329,56 @@
     return getClient().getAll("/api/v1/courses/" + id + "/assignment_groups", { include: ["assignments", "submission"] });
   }
 
-  CO.api = { ApiError, createClient, getClient, courses, colours, planner, assignmentGroups };
+  const SEARCH_TTL = 60000;
+  const SLUG = /^[A-Za-z0-9._~%-]{1,200}$/;
+
+  function cut(text) {
+    return typeof text === "string" ? text.replace(/\s+/g, " ").trim().slice(0, 80) : "";
+  }
+
+  // Keeps the html_url path only when it is on this site and inside the
+  // course; anything else is rebuilt from the digits we already checked.
+  function assignmentPath(raw, courseId, origin) {
+    const id = String(raw.id);
+    const own = "/courses/" + courseId + "/assignments/" + id;
+    if (typeof raw.html_url === "string") {
+      try {
+        const u = new URL(raw.html_url, origin);
+        if (u.origin === origin && u.pathname.startsWith("/courses/" + courseId + "/") && !u.pathname.includes("\\")) return u.pathname;
+      } catch (_) {
+        // Falls back to the rebuilt path.
+      }
+    }
+    return own;
+  }
+
+  // The search box's course results. Two small requests, one after the
+  // other, for the course the student is looking at. Any API failure,
+  // including a login page, just means no course results.
+  async function searchCourse(courseId, term) {
+    const id = typeof courseId === "string" ? courseId : "";
+    const t = typeof term === "string" ? term.trim().slice(0, 100) : "";
+    if (!/^\d{1,20}$/.test(id) || t.length < 2) return [];
+    const client = getClient();
+    const origin = location.origin;
+    const out = [];
+    try {
+      const a = await client.get("/api/v1/courses/" + id + "/assignments", { search_term: t, per_page: 10 }, { ttlMs: SEARCH_TTL });
+      for (const x of Array.isArray(a.data) ? a.data.slice(0, 10) : []) {
+        if (!x || !/^\d{1,20}$/.test(String(x.id)) || !cut(x.name)) continue;
+        out.push({ kind: "assignment", title: cut(x.name), hint: "Assignment", path: assignmentPath(x, id, origin) });
+      }
+      const p = await client.get("/api/v1/courses/" + id + "/pages", { search_term: t, per_page: 10 }, { ttlMs: SEARCH_TTL });
+      for (const x of Array.isArray(p.data) ? p.data.slice(0, 10) : []) {
+        if (!x || typeof x.url !== "string" || !SLUG.test(x.url) || x.url.includes("..") || !cut(x.title)) continue;
+        out.push({ kind: "page", title: cut(x.title), hint: "Page", path: "/courses/" + id + "/pages/" + x.url });
+      }
+    } catch (err) {
+      if (err instanceof ApiError) return [];
+      throw err;
+    }
+    return out;
+  }
+
+  CO.api = { ApiError, createClient, getClient, courses, colours, planner, assignmentGroups, searchCourse };
 })();
