@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Frames test page</title>
+  <style>body { background-color: #fafafa; color: #333333; margin: 0; } iframe { width: 200px; height: 80px; }</style>
+</head>
+<body>
+  <div id="application" class="ic-app">
+    <header id="header" class="ic-app-header"><ul id="menu" class="ic-app-header__menu-list"></ul></header>
+    <div id="wrapper" class="ic-Layout-wrapper">
+      <div id="content" role="main">
+        <iframe id="blankFrame" title="blank"></iframe>
+        <iframe id="srcdocFrame" title="srcdoc" srcdoc="<body style='background:#ffffff;color:#222222'><p>Hello</p><a id='l' href='#'>link</a></body>"></iframe>
+        <iframe id="sandboxFrame" title="sandbox" sandbox="" srcdoc="<body style='background:#ffffff'>Sandboxed</body>"></iframe>
+        <iframe id="crossFrame" title="cross"></iframe>
+        <div class="tool_content_wrapper"><iframe id="toolFrame" title="tool"></iframe></div>
+        <div class="tool_content_wrapper"><iframe id="quizFrame" title="quiz" src="http://quiz.invalid/take"></iframe></div>
+        <div id="later"></div>
+      </div>
+    </div>
+  </div>
+  <script>
+    (function () {
+      var d = document.getElementById("blankFrame").contentDocument;
+      d.open();
+      d.write("<!doctype html><body style='background:#ffffff;color:#222222'><p>Blank frame</p></body>");
+      d.close();
+      // Another origin on the same server: localhost instead of 127.0.0.1.
+      var other = "http://localhost:" + location.port + "/notcanvas";
+      document.getElementById("crossFrame").src = other;
+      document.getElementById("toolFrame").src = other;
+      setTimeout(function () {
+        var f = document.createElement("iframe");
+        f.id = "lateFrame";
+        f.srcdoc = "<body style='background:#ffffff;color:#222222'>Late</body>";
+        document.getElementById("later").appendChild(f);
+      }, 1000);
+    })();
+  </script>
+</body>
+</html>

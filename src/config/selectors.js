@@ -143,6 +143,16 @@
       reactLayers:    { css: "[class*=\"-modal__\"], [class*=\"-popover\"], [class*=\"-tray\"]", status: "unverified", source: "derived" },
     },
 
+    // Frames dark mode looks at. Same origin frames (the editor, about:blank
+    // and srcdoc frames) get a small dark sheet; cross origin tool frames can
+    // only be inverted from outside. Hosts are matched as substrings of the
+    // frame's own host, and a match means the frame is never touched.
+    frames: {
+      editorFrames:  { css: "iframe.tox-edit-area__iframe", status: "unverified", source: "derived" },
+      toolFrames:    { css: "iframe#tool_content, .tool_content_wrapper iframe, iframe.tool_launch", status: "unverified", source: "derived" },
+      neverTouchFrameHosts: { hosts: ["quiz"], status: "unverified", source: "derived" },
+    },
+
     // Which elements each feature needs, per page and layout. This drives the health check:
     // if a needed element is missing on its page, the feature is skipped and reported.
     // pages holds route ids, or "*" for every page.

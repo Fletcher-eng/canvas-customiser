@@ -1,0 +1,58 @@
+"use strict";
+const test = require("node:test");
+const assert = require("node:assert/strict");
+const { loadCO } = require("../helpers/load.js");
+
+const CO = loadCO(["core/ns.js", "core/colour.js", "config/selectors.js", "core/tokens.js", "core/route.js", "dark/frames.js"],
+  { URL });
+
+test("frames whose host contains quiz are never allowed", () => {
+  assert.equal(CO.dark.frameAllowed("https://quiz-lti-iad-prod.instructure.com/x", "school.instructure.com"), false);
+  assert.equal(CO.dark.frameAllowed("https://school.quiz.example.com/", "school.instructure.com"), false);
+  assert.equal(CO.dark.frameAllowed("HTTPS://QUIZ.example.com/", "school.instructure.com"), false);
+});
+
+test("normal tool hosts, empty and relative sources are allowed", () => {
+  assert.equal(CO.dark.frameAllowed("https://tool.example.com/launch", "school.instructure.com"), true);
+  assert.equal(CO.dark.frameAllowed(null, "school.instructure.com"), true);
+  assert.equal(CO.dark.frameAllowed("", "school.instructure.com"), true);
+  assert.equal(CO.dark.frameAllowed("about:blank", "school.instructure.com"), true);
+  assert.equal(CO.dark.frameAllowed("/courses/1/files", "school.instructure.com"), true);
+});
+
+test("a relative source on a quiz host page counts as that host", () => {
+  assert.equal(CO.dark.frameAllowed("/x", "quiz.example.com"), false);
+});
+
+test("a source that is not a URL is refused rather than guessed", () => {
+  assert.equal(CO.dark.frameAllowed("http://[bad", "school.instructure.com"), false);
+});
+
+test("frame lists live in the selectors config as derived and unverified", () => {
+  const f = CO.selectors.frames;
+  assert.equal(f.editorFrames.css, "iframe.tox-edit-area__iframe");
+  assert.equal(f.toolFrames.css, "iframe#tool_content, .tool_content_wrapper iframe, iframe.tool_launch");
+  assert.deepEqual([...f.neverTouchFrameHosts.hosts], ["quiz"]);
+  for (const k of ["editorFrames", "toolFrames", "neverTouchFrameHosts"]) {
+    assert.equal(f[k].status, "unverified", k);
+    assert.equal(f[k].source, "derived", k);
+  }
+});
+
+test("frame base css defines the variables and paints the page dark", () => {
+  const css = CO.dark.frameBaseCss({ bg: "#101010", text: "#eeeeee", link: "#88ccff", border: "#333333" });
+  assert.ok(css.startsWith("html{"));
+  assert.ok(css.includes("--co-bg:#101010;"));
+  assert.ok(css.includes("--co-text:#eeeeee;"));
+  assert.ok(css.includes("html,body{background:var(--co-bg,#1b1f23) !important;color:var(--co-text,#e6e9ec) !important}"));
+  assert.ok(css.includes("a{color:var(--co-link) !important}"));
+  assert.ok(css.includes("table,td,th{border-color:var(--co-border) !important}"));
+  const bare = CO.dark.frameBaseCss();
+  assert.ok(bare.includes("html,body{background:var(--co-bg,#1b1f23) !important"));
+});
+
+test("hostile palette values never reach the frame css", () => {
+  const css = CO.dark.frameBaseCss({ bg: "red;}body{display:none", text: "#eeeeee" });
+  assert.ok(!css.includes("display:none"));
+  assert.ok(!css.includes("--co-bg:"));
+});
