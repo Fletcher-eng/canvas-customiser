@@ -331,3 +331,16 @@ test("grade settings reset through the store", async () => {
   assert.equal(next.grades.scale, "standard4");
   assert.equal(area.data.settings.grades.scale, "standard4");
 });
+
+test("an export leaves out what if scores but keeps other widget data", async () => {
+  const s = CO.schema.defaults();
+  s.widgets.items = [
+    { id: "note0001", type: "notes", x: 0, y: 0, w: 200, h: 100, showOn: "dashboard", opacity: 1, config: {} },
+    { id: "what0001", type: "whatIf", x: 0, y: 0, w: 200, h: 100, showOn: "dashboard", opacity: 1, config: {} },
+  ];
+  const area = fakeArea({ settings: s, widgetData: { note0001: { text: "hi" }, what0001: { courseId: "201", scores: { 1202: 97.25 } } } });
+  const text = await store(area).exportJson();
+  const out = JSON.parse(text);
+  assert.deepEqual(plain(out.data.widgetData), { note0001: { text: "hi" } });
+  assert.ok(!text.includes("97.25"));
+});

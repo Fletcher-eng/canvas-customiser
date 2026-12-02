@@ -123,6 +123,9 @@
       const { settings } = await load();
       const storedData = await readRaw(CO.KEYS.widgetData);
       const widgetData = storedData === undefined ? {} : schema.validateWidgetData(storedData).value;
+      // What if scores are grades the student typed, and grades never leave
+      // the device in an export.
+      for (const item of settings.widgets.items) if (item.type === "whatIf") delete widgetData[item.id];
       return JSON.stringify({
         app: "easel",
         exportVersion: EXPORT_VERSION,
