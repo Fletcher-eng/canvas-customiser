@@ -133,6 +133,8 @@
       root.removeAttribute("data-co-remap");
       root.removeAttribute("data-co-remap-done");
       root.removeAttribute("data-co-look");
+      root.removeAttribute("data-co-layout");
+      root.removeAttribute("data-co-privacy");
     }
     if (typeof doc.querySelectorAll !== "function") return;
     const sel = MARK_ATTRS.map((a) => "[" + a + "]").join(",");
@@ -215,6 +217,28 @@
       sheet.clear();
       applied = null;
       setDark(false);
+      setLayout(null);
+    }
+
+    // Focus mode hides every menu, so the way back must never depend on a
+    // feature module: the button and Escape come from the core.
+    async function exitFocus() {
+      const store = CO.getStore();
+      const { settings } = await store.load();
+      if (!settings.layout.focusMode) return;
+      settings.layout.focusMode = false;
+      await store.save(settings);
+    }
+    const focusExit = CO.focusExit && typeof doc.createElement === "function"
+      ? CO.focusExit.create(doc, CO.guard(exitFocus, "exitFocus")) : null;
+
+    function setLayout(settings) {
+      const flags = settings ? CO.themes.layoutFlags(settings, CO.selectors) : [];
+      if (root && typeof root.setAttribute === "function") {
+        if (flags.length) root.setAttribute("data-co-layout", flags.join(" "));
+        else root.removeAttribute("data-co-layout");
+      }
+      if (focusExit) focusExit.sync(flags.includes("focusMode"));
     }
 
     function deviceDark() {
@@ -297,6 +321,7 @@
       paint(css);
       setState("on");
       setDark(dark);
+      setLayout(settings);
       arm(settings);
       if (dark && wantsDarkModule(settings) && typeof CO.lazyLoad === "function") CO.lazyLoad("dark");
       mirror.css = css;

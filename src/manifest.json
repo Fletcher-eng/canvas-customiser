@@ -53,6 +53,7 @@
         "core/storage.js",
         "core/route.js",
         "core/safeMode.js",
+        "core/focusExit.js",
         "core/injector.js"
       ],
       "run_at": "document_start"

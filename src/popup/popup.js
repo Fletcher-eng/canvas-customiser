@@ -36,9 +36,29 @@
 
   const modeRadios = [...document.querySelectorAll('input[name="darkMode"]')];
 
+  // Each switch is a getter and a setter on settings. They work from the
+  // popup alone, so a page that looks broken can always be put right.
+  const switches = [
+    [document.getElementById("focusOn"), (s) => s.layout.focusMode, (s, v) => { s.layout.focusMode = v; }],
+    [document.getElementById("compactOn"), (s) => s.layout.compact, (s, v) => { s.layout.compact = v; }],
+  ];
+  for (const [box, , write] of switches) {
+    box.addEventListener("change", async () => {
+      try {
+        const { settings } = await store.load();
+        write(settings, box.checked);
+        await store.save(settings);
+      } catch (err) {
+        popupStatus.textContent = err.message;
+        showWidgets().catch(() => {});
+      }
+    });
+  }
+
   async function showWidgets() {
     const { settings } = await store.load();
     widgetsBox.checked = settings.widgets.enabled;
+    for (const [box, read] of switches) box.checked = read(settings);
     for (const r of modeRadios) r.checked = r.value === settings.appearance.mode;
   }
 

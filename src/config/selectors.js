@@ -142,6 +142,13 @@
       navBadges:      { css: ".menu-item__badge, .nav-badge", status: "unverified", source: "derived" },
       // React layers. The class hash changes per build, so only the stable suffix is matched.
       reactLayers:    { css: "[class*=\"-modal__\"], [class*=\"-popover\"], [class*=\"-tray\"]", status: "unverified", source: "derived" },
+
+      // Stage 5 layout and privacy. None of these were probed. The help item is
+      // found through the verified help link; :has() needs Chrome 105 or newer.
+      helpNavItem:    { css: "#menu li:has(#global_nav_help_link)", status: "unverified", source: "derived" },
+      navLabels:      { css: "#menu .menu-item__text", status: "unverified", source: "derived" },
+      notRightSide:   { css: "#not_right_side", status: "unverified", source: "derived" },
+      contentCells:   { css: "#content td, #content th", status: "unverified", source: "derived" },
     },
 
     // Frames dark mode looks at. Same origin frames (the editor, about:blank
@@ -175,6 +182,27 @@
       // Kept mostly solid over the image so text stays readable.
       veilTargets: ["contentWrapper", "content"],
     },
+
+    // Stage 5 layout switches. Each rule hides, moves, resizes or recolours
+    // the element keys above when its flag is on; the generator only joins
+    // them. How Canvas spaces its content beside the main menu, and which
+    // element scrolls, is NOT verified, so every margin, width and padding
+    // here is a guess with !important. Look at these first on a real Canvas.
+    layoutRules: [
+      { flag: "minimalNav", targets: ["navLabels"], css: "display:none !important" },
+      { flag: "minimalNav", targets: ["globalNav"], css: "width:56px !important;min-width:56px !important;max-width:56px !important;overflow-x:hidden !important" },
+      { flag: "minimalNav", targets: ["wrapper"], css: "margin-left:56px !important;padding-left:0 !important", media: "(min-width: 768px)" },
+      { flag: "hideLogo", targets: ["globalNavLogo"], css: "display:none !important" },
+      { flag: "hideHelp", targets: ["helpNavItem"], css: "display:none !important" },
+      { flag: "hideRightSide", targets: ["rightSideWrap"], css: "display:none !important" },
+      { flag: "hideRightSide", targets: ["notRightSide"], css: "margin-right:0 !important;width:auto !important;max-width:none !important" },
+      { flag: "hideBreadcrumbs", targets: ["breadcrumbs"], css: "display:none !important" },
+      { flag: "focusMode", targets: ["globalNav", "mobileHeader", "courseNav", "rightSideWrap", "breadcrumbs"], css: "display:none !important" },
+      { flag: "focusMode", targets: ["wrapper", "mainColumns", "notRightSide", "contentWrapper"], css: "margin-left:0 !important;margin-right:0 !important;padding-left:0 !important;padding-right:0 !important" },
+      { flag: "focusMode", targets: ["content"], css: "max-width:900px !important;margin-left:auto !important;margin-right:auto !important;padding-left:24px !important;padding-right:24px !important;box-sizing:border-box !important" },
+      { flag: "compact", targets: ["content"], css: "padding:12px !important;line-height:1.35 !important" },
+      { flag: "compact", targets: ["contentCells"], css: "padding:4px 8px !important" },
+    ],
 
     // The mapping layer. Each rule paints one colour role onto element keys above.
     // A Canvas change should only ever need an edit here. The generated stylesheet is built from this.

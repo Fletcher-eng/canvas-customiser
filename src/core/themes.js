@@ -137,9 +137,39 @@
     return lines;
   }
 
+  const SAFE_DECLS = /^[^{}<>\\]+$/;
+  const SAFE_MEDIA = /^\([a-z-]+:\s*\d{1,5}px\)$/;
+
+  function layoutRulesOn(settings, selectors) {
+    const layout = settings && settings.layout;
+    if (!layout || typeof layout !== "object") return [];
+    return (selectors.layoutRules || []).filter((r) => r && layout[r.flag] === true);
+  }
+
+  // Only switched on flags add anything, so with every switch off the
+  // stylesheet is exactly the Stage 4 one.
+  function layoutCss(settings, selectors) {
+    const lines = [];
+    for (const rule of layoutRulesOn(settings, selectors)) {
+      const targets = targetsFor(rule, selectors);
+      if (targets.length !== (rule.targets || []).length || typeof rule.css !== "string" || !SAFE_DECLS.test(rule.css)) continue;
+      const body = targets.join(",") + "{" + rule.css + "}";
+      if (rule.media === undefined) lines.push(body);
+      else if (typeof rule.media === "string" && SAFE_MEDIA.test(rule.media)) lines.push("@media " + rule.media + "{" + body + "}");
+    }
+    return lines;
+  }
+
+  // The names written to data-co-layout: switched on flags that have rules.
+  function layoutFlags(settings, selectors) {
+    const out = [];
+    for (const rule of layoutRulesOn(settings, selectors || CO.selectors)) if (!out.includes(rule.flag)) out.push(rule.flag);
+    return out;
+  }
+
   function cssFor(settings, selectors, ctx) {
     if (!settings || settings.enabled === false) return "";
-    const extra = lookCss(settings, selectors);
+    const extra = [...lookCss(settings, selectors), ...layoutCss(settings, selectors)];
     if (!(ctx && ctx.dark)) return [buildCss(settings.theme, selectors), ...extra].join("\n");
     const appearance = settings.appearance || {};
     // Brand seeding is off in dark mode: school colours are picked for white.
@@ -178,5 +208,5 @@
     return out;
   }
 
-  CO.themes = { BUILD_VERSION, CONTRAST_RULES, paintedRoles, buildCss, cssFor, lookCss, effectiveColours, contrastReport, lightPalette };
+  CO.themes = { BUILD_VERSION, CONTRAST_RULES, paintedRoles, buildCss, cssFor, lookCss, layoutCss, layoutFlags, effectiveColours, contrastReport, lightPalette };
 })();

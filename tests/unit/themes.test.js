@@ -279,3 +279,86 @@ test("default look gives css identical to Stage 3A", () => {
     }
   }
 });
+
+// Stage 5 layout rules.
+function withLayout(flags, base = settingsWith()) {
+  for (const f of flags) base.layout[f] = true;
+  return base;
+}
+const LAYOUT_CSS_FLAGS = ["minimalNav", "hideLogo", "hideHelp", "hideRightSide", "hideBreadcrumbs", "focusMode", "compact"];
+
+test("every layout rule targets known elements that are not missing, with safe css", () => {
+  assert.ok(Array.isArray(S.layoutRules) && S.layoutRules.length > 0);
+  const flags = new Set();
+  for (const rule of S.layoutRules) {
+    flags.add(rule.flag);
+    assert.ok(CO.schema.LAYOUT_FLAGS.includes(rule.flag), rule.flag);
+    assert.ok(rule.targets.length > 0, rule.flag);
+    for (const key of rule.targets) {
+      assert.ok(S.elements[key], "unknown element " + key);
+      assert.notEqual(S.elements[key].status, "missing", key);
+    }
+    assert.ok(/^[^{}<>\\]+$/.test(rule.css), rule.flag);
+  }
+  assert.deepEqual([...flags].sort(), [...LAYOUT_CSS_FLAGS].sort());
+  for (const key of ["helpNavItem", "navLabels", "notRightSide", "contentCells"]) {
+    assert.equal(S.elements[key].status, "unverified", key);
+    assert.equal(S.elements[key].source, "derived", key);
+  }
+});
+
+test("each layout flag adds exactly its own rules and nothing else", () => {
+  const off = CO.themes.cssFor(settingsWith(), S, { dark: false });
+  for (const flag of LAYOUT_CSS_FLAGS) {
+    const s = withLayout([flag]);
+    const lines = CO.themes.layoutCss(s, S);
+    assert.equal(lines.length, S.layoutRules.filter((r) => r.flag === flag).length, flag);
+    for (const rule of S.layoutRules.filter((r) => r.flag === flag)) {
+      assert.ok(lines.some((l) => l.includes(rule.css)), flag + " " + rule.css);
+    }
+    assert.equal(CO.themes.cssFor(s, S, { dark: false }), off + "\n" + lines.join("\n"), flag);
+    assert.deepEqual(plain(CO.themes.layoutFlags(s)), [flag]);
+  }
+  const dark = CO.themes.cssFor(withLayout(["compact"]), S, { dark: true });
+  assert.ok(dark.endsWith(CO.themes.layoutCss(withLayout(["compact"]), S).join("\n")));
+});
+
+test("the named layout rules do what the plan says", () => {
+  const css = (flag) => CO.themes.layoutCss(withLayout([flag]), S).join("\n");
+  assert.ok(css("hideLogo").includes(S.elements.globalNavLogo.css + "{display:none !important}"));
+  assert.ok(css("hideHelp").includes("#menu li:has(#global_nav_help_link){display:none !important}"));
+  assert.ok(css("hideBreadcrumbs").includes("#breadcrumbs{display:none !important}"));
+  assert.ok(css("minimalNav").includes("#menu .menu-item__text{display:none !important}"));
+  assert.ok(css("minimalNav").includes("width:56px"));
+  const focus = css("focusMode");
+  for (const key of ["globalNav", "mobileHeader", "courseNav", "rightSideWrap", "breadcrumbs"]) assert.ok(focus.includes(S.elements[key].css), key);
+  assert.ok(focus.includes("max-width:900px"));
+  assert.ok(css("compact").includes("padding:12px"));
+  assert.ok(css("compact").includes("padding:4px 8px"));
+  assert.ok(css("compact").includes("line-height:1.35"));
+});
+
+test("backToTop is not a css flag and turned off flags give nothing", () => {
+  const s = settingsWith();
+  s.layout.backToTop = true;
+  assert.deepEqual(plain(CO.themes.layoutCss(s, S)), []);
+  assert.deepEqual(plain(CO.themes.layoutFlags(s)), []);
+  assert.deepEqual(plain(CO.themes.layoutCss({ ...s, layout: null }, S)), []);
+});
+
+test("a layout rule with unsafe css or an unknown target is skipped", () => {
+  const sel = { ...S, layoutRules: [{ flag: "hideLogo", targets: ["globalNavLogo"], css: "color:red}body{display:none" }, { flag: "hideLogo", targets: ["nope"], css: "display:none" }] };
+  assert.deepEqual(plain(CO.themes.layoutCss(withLayout(["hideLogo"]), sel)), []);
+});
+
+test("with every stage 5 switch off the css is identical to Stage 4", () => {
+  const OLD = loadCO(["core/ns.js", "core/colour.js", "config/selectors.js", "core/tokens.js", "core/darkPresets.js", "core/schedule.js", "core/gradient.js", "core/keys.js", "config/schema.js"]);
+  const file = path.join(__dirname, "..", "fixtures", "stage4Themes.js");
+  vm.runInNewContext(fs.readFileSync(file, "utf8"), { CO: OLD }, { filename: file });
+  for (const dark of [false, true]) {
+    for (const s of [settingsWith(), settingsWith({ bg: "#112233" }), withLook({ gradient: GRAD })]) {
+      assert.equal(CO.themes.cssFor(s, S, { dark }), OLD.themes.cssFor(s, OLD.selectors, { dark }), "dark " + dark);
+    }
+  }
+});
+
