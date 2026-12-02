@@ -126,8 +126,10 @@
     delete events[id];
     const { settings: current } = await store.load();
     current.feeds = current.feeds.filter((f) => f.id !== id);
-    await store.save(current);
+    // The secret goes first, so a failed second write can never leave a
+    // link behind for a feed that no longer shows in the list.
     await area.set({ [CO.KEYS.feedSecrets]: secrets, [CO.KEYS.feedEvents]: events });
+    await store.save(current);
     settings = current;
     if (gone.ok) {
       const stillUsed = Object.values(secrets).some((u) => {

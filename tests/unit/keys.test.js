@@ -89,3 +89,14 @@ test("conflicts groups actions bound to the same combo", () => {
   assert.deepEqual(plain(K.conflicts({ search: "Mod+K", privacy: "Alt+P" })), []);
   assert.deepEqual(plain(K.conflicts(null)), []);
 });
+
+test("fromEvent turns a key press into combo text, and refuses bare modifiers", () => {
+  assert.equal(K.fromEvent(ev({ key: "j", code: "KeyJ", altKey: true, shiftKey: true }), false), "Alt+Shift+J");
+  assert.equal(K.fromEvent(ev({ key: "k", code: "KeyK", metaKey: true }), true), "Mod+K");
+  assert.equal(K.fromEvent(ev({ key: "k", code: "KeyK", ctrlKey: true }), false), "Mod+K");
+  assert.equal(K.fromEvent(ev({ key: "π", code: "KeyP", altKey: true }), true), "Alt+P");
+  assert.equal(K.fromEvent(ev({ key: "F4", code: "F4" }), false), "F4");
+  for (const key of ["Shift", "Control", "Alt", "Meta"]) assert.equal(K.fromEvent(ev({ key, altKey: true }), false), null, key);
+  assert.equal(K.fromEvent(ev({ key: "k", code: "KeyK" }), false), null);
+  assert.equal(K.fromEvent(ev({ key: "Tab", code: "Tab", ctrlKey: true }), false), null);
+});

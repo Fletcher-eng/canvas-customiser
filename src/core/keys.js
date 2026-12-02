@@ -99,6 +99,20 @@
     return Boolean(byCode) && byCode.toUpperCase() === want;
   }
 
+  // The options page records a new combo from a real key press. The
+  // physical key wins over the character, for the same Option key reason.
+  function fromEvent(e, isMac) {
+    if (!e || typeof e.key !== "string" || ["Shift", "Control", "Alt", "Meta", "AltGraph", "OS"].includes(e.key)) return null;
+    const key = keyFromCode(e.code) || keyFromEvent(e);
+    if (!key) return null;
+    const parts = [];
+    if (isMac ? e.metaKey : e.ctrlKey) parts.push("Mod");
+    if (e.altKey) parts.push("Alt");
+    if (e.shiftKey) parts.push("Shift");
+    parts.push(key);
+    return normalise(parts.join("+"));
+  }
+
   function conflicts(shortcuts) {
     if (!shortcuts || typeof shortcuts !== "object") return [];
     const groups = new Map();
@@ -111,5 +125,5 @@
     return [...groups.values()].filter((g) => g.length > 1);
   }
 
-  CO.keys = { parse, format, normalise, matches, conflicts };
+  CO.keys = { parse, format, normalise, matches, conflicts, fromEvent };
 })();

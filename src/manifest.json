@@ -63,7 +63,8 @@
       "exclude_matches": ["https://*/courses/*/quizzes/*/take*"],
       "js": [
         "core/health.js",
-        "core/boot.js"
+        "core/boot.js",
+        "core/shortcuts.js"
       ],
       "run_at": "document_idle"
     }
