@@ -100,3 +100,36 @@ test("fromEvent turns a key press into combo text, and refuses bare modifiers", 
   assert.equal(K.fromEvent(ev({ key: "k", code: "KeyK" }), false), null);
   assert.equal(K.fromEvent(ev({ key: "Tab", code: "Tab", ctrlKey: true }), false), null);
 });
+
+// Review part 2 W2: on other layouts the typed letter decides, so one key
+// never fires two shortcuts.
+test("the typed letter wins over the physical key on Dvorak, AZERTY and QWERTZ", () => {
+  // Dvorak: the key labelled L sits where QWERTY has P.
+  assert.equal(K.matches(K.parse("Alt+P"), ev({ key: "l", code: "KeyP", altKey: true }), false), false);
+  assert.equal(K.matches(K.parse("Alt+L"), ev({ key: "l", code: "KeyP", altKey: true }), false), true);
+  // QWERTZ: Ctrl plus the key labelled Z is physical KeyY.
+  assert.equal(K.matches(K.parse("Mod+Shift+Y"), ev({ key: "Z", code: "KeyY", ctrlKey: true, shiftKey: true }), false), false);
+  // AZERTY: the recorder stores the letter pressed, not the QWERTY place.
+  assert.equal(K.fromEvent(ev({ key: "a", code: "KeyQ", altKey: true }), false), "Alt+A");
+  assert.equal(K.fromEvent(ev({ key: "l", code: "KeyP", altKey: true }), false), "Alt+L");
+  // A character that is not a letter or digit still falls back to the key.
+  assert.equal(K.fromEvent(ev({ key: "é", code: "Digit2", altKey: true }), false), "Alt+2");
+  assert.equal(K.matches(K.parse("Alt+2"), ev({ key: "é", code: "Digit2", altKey: true }), false), true);
+  // A Russian layout types Cyrillic, so the physical key is used.
+  assert.equal(K.matches(K.parse("Alt+P"), ev({ key: "з", code: "KeyP", altKey: true }), false), true);
+});
+
+// Review part 2 W3: combos the browser keeps, or that the page needs, are refused.
+test("reserved combos are refused with a reason and stored ones fall back", () => {
+  for (const text of ["Mod+C", "Mod+V", "Mod+X", "Mod+A", "Mod+Z", "Mod+Y", "Mod+W", "Mod+T", "Mod+N", "Mod+R",
+    "Mod+Shift+T", "Mod+Shift+N", "Mod+Shift+Z", "F5", "Mod+F5", "Alt+F4", "Alt+Shift+S"]) {
+    assert.equal(K.parse(text), null, text);
+    assert.equal(K.normalise(text), null, text);
+    assert.match(K.reserved(text), /belongs to the browser|safe mode/, text);
+  }
+  for (const text of ["Mod+K", "Alt+P", "Alt+F", "Alt+E", "Mod+Shift+K", "Alt+C", "F2"]) {
+    assert.ok(K.parse(text), text);
+    assert.equal(K.reserved(text), null, text);
+  }
+  assert.equal(K.fromEvent(ev({ key: "c", code: "KeyC", ctrlKey: true }), false), null);
+});

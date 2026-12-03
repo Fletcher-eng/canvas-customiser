@@ -24,7 +24,25 @@
     return Object.prototype.hasOwnProperty.call(NAMED, low) ? NAMED[low] : null;
   }
 
+  // Keys the browser keeps for itself (so the shortcut would never fire) or
+  // that pages need (copy, paste, undo), and the safe mode command.
+  function why(c) {
+    if (c.alt && c.shift && !c.ctrlOrMeta && c.key === "S") return "That combo turns safe mode on and off.";
+    if ((c.ctrlOrMeta && !c.alt && /^[CVXAZYWTNR]$/.test(c.key)) || c.key === "F5" || (c.alt && c.key === "F4")) return "That combo belongs to the browser.";
+    return null;
+  }
+
   function parse(text) {
+    const c = read(text);
+    return c && !why(c) ? c : null;
+  }
+
+  function reserved(text) {
+    const c = read(text);
+    return c ? why(c) : null;
+  }
+
+  function read(text) {
     if (typeof text !== "string" || text.length > 40) return null;
     const parts = text.split("+").map((p) => p.trim());
     const combo = { ctrlOrMeta: false, alt: false, shift: false, key: "" };
@@ -93,24 +111,33 @@
     const other = isMac ? Boolean(e.ctrlKey) : Boolean(e.metaKey);
     if (other || mod !== combo.ctrlOrMeta || Boolean(e.altKey) !== combo.alt || Boolean(e.shiftKey) !== combo.shift) return false;
     const want = combo.key.toUpperCase();
+    // The typed letter decides when there is one, so on Dvorak or AZERTY a
+    // key never also fires the shortcut of the QWERTY key in its place.
     const byKey = keyFromEvent(e);
+    if (byKey && /^[A-Z0-9]$/.test(byKey)) return byKey === want;
     if (byKey && byKey.toUpperCase() === want) return true;
     const byCode = keyFromCode(e.code);
     return Boolean(byCode) && byCode.toUpperCase() === want;
   }
 
-  // The options page records a new combo from a real key press. The
-  // physical key wins over the character, for the same Option key reason.
-  function fromEvent(e, isMac) {
+  // The options page records a new combo from a real key press, as the
+  // same letter matches reads: typed letter first, else the physical key.
+  function eventText(e, isMac) {
     if (!e || typeof e.key !== "string" || ["Shift", "Control", "Alt", "Meta", "AltGraph", "OS"].includes(e.key)) return null;
-    const key = keyFromCode(e.code) || keyFromEvent(e);
+    const typed = keyFromEvent(e);
+    const key = (typed && /^[A-Z0-9]$/.test(typed) ? typed : null) || keyFromCode(e.code) || typed;
     if (!key) return null;
     const parts = [];
     if (isMac ? e.metaKey : e.ctrlKey) parts.push("Mod");
     if (e.altKey) parts.push("Alt");
     if (e.shiftKey) parts.push("Shift");
     parts.push(key);
-    return normalise(parts.join("+"));
+    return parts.join("+");
+  }
+
+  function fromEvent(e, isMac) {
+    const t = eventText(e, isMac);
+    return t ? normalise(t) : null;
   }
 
   function conflicts(shortcuts) {
@@ -125,5 +152,5 @@
     return [...groups.values()].filter((g) => g.length > 1);
   }
 
-  CO.keys = { parse, format, normalise, matches, conflicts, fromEvent };
+  CO.keys = { parse, reserved, format, normalise, matches, conflicts, fromEvent, eventText };
 })();

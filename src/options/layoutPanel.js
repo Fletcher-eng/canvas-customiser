@@ -125,7 +125,8 @@
       }
       const combo = CO.keys.fromEvent(e, isMac);
       if (!combo) {
-        shortcutStatus.textContent = "Use Ctrl, Alt or an F key in the shortcut. Nothing was changed.";
+        const why = CO.keys.reserved(CO.keys.eventText(e, isMac));
+        shortcutStatus.textContent = (why || "Use Ctrl, Alt or an F key in the shortcut.") + " Nothing was changed.";
         return;
       }
       const other = ACTION_LABELS.find(([a]) => a !== action && CO.keys.normalise(settings.shortcuts[a]) === combo);

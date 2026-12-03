@@ -169,6 +169,20 @@ test("a key without Ctrl, Alt or an F key is refused while changing", async () =
   await opts.close();
 });
 
+// Review part 2 W3: browser keys and the safe mode command are refused.
+test("a combo the browser or safe mode uses is refused while changing", async () => {
+  await setSettings(env.sw, {});
+  const opts = await options();
+  for (const [keys, reason] of [["Control+KeyC", "That combo belongs to the browser."], ["Alt+Shift+KeyS", "That combo turns safe mode on and off."]]) {
+    await opts.getByRole("button", { name: "Change Search shortcut" }).click();
+    await opts.keyboard.press(keys);
+    const want = reason + " Nothing was changed.";
+    assert.equal(await waitFor(() => opts.locator("#shortcutStatus").textContent(), want), want);
+  }
+  assert.equal((await getLocal(env.sw, "settings")).shortcuts.search, "Mod+K");
+  await opts.close();
+});
+
 test("no shortcut runs after moving to a quiz in page", async () => {
   const { page, errors } = await open();
   await page.evaluate(() => history.pushState({}, "", "/courses/1/quizzes/2/take"));
