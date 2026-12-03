@@ -1,0 +1,147 @@
+# Accessibility findings
+
+This is the audit of every Easel screen that exists today (Stage 5 code). Nothing in `src/` was changed. The final stage fixes these, and removes each fixed id from `KNOWN_PROBLEMS` in `tests/integration/a11y.test.js`.
+
+## How it was checked
+
+* `tests/helpers/a11y.js` is the checker. It runs inside the page, also inside open shadow roots, and checks names, labels, images, roles, `tabindex`, a Tab walk of up to 200 presses (every control reached, focus visible, focus never stuck), target size (24 by 24 with the WCAG spacing exception), heading levels and `lang` on extension pages, and text contrast with the real maths from `src/core/colour.js`.
+* `tests/integration/a11y.test.js` proves the checker works on a bad page and a good page, then audits: the popup (light and dark), every options section one at a time (light, and the whole page dark), the widget dock, edit mode, the palette, every widget type with mock data and with its gear form open, the search dialog, Exit focus mode, Back to top, and Easel's interface in light, the four dark presets and the High contrast stock theme (light and dark). A last part drives the panels with the keyboard and checks where the focus lands when each one closes.
+* The test passes when the problems found are exactly `KNOWN_PROBLEMS`: 44 ids, which are the 8 tested problems below. Seven more problems were found by reading the code; they are marked "not tested".
+
+Good news first: the popup and the settings page had no problems in light or dark. Every control there has a name and a label, the Tab walk reaches everything with a visible focus ring, headings do not skip, and every text passes contrast.
+
+## Blocks use
+
+### 1. Next due titles are almost invisible in dark mode and High contrast
+
+* **Screen:** Next due widget, in every dark preset and in the High contrast theme (light and dark).
+* **Element:** each assignment title link, `a.dueTitle`.
+* **Rule:** contrast. The link keeps the browser's default blue `#0000ee`, so it shows dark blue on a dark surface: 1.37 (Dim), 1.64 (Pastel), 1.69 (Dark), 2.11 (AMOLED), 2.23 (High contrast). It needs 4.5.
+* **Why it matters:** a student with low vision, or anyone in a bright room, cannot read what is due next. This is the widget's whole job.
+* **Fix:** `src/widgets/styles.js`. The link colour rules list `.notes a,.todo a`, `.agenda a` and `.linkList a`, but not the Next due list. Add `".dueList a{color:" + LINK + "}"`. Safer still, add one rule near the top, `"a{color:" + LINK + "}"`, so no future widget can fall back to the browser blue.
+* **Ids:** `<look> | contrast | widget nextDue a.dueTitle` and `<look> editing | contrast | widget nextDue a.dueTitle` for the looks `dark dark`, `dark dim`, `dark amoled`, `dark pastel`, `high contrast`, `high contrast dark` (12 ids).
+
+## Hard to use
+
+### 2. The Overdue badge is white on light red in dark mode and High contrast
+
+* **Screen:** To do and Next due widgets, every dark preset and High contrast.
+* **Element:** `span.badge` in a row with the class `urgency-overdue`.
+* **Rule:** contrast. White text on the dark preset's danger colour: 1.91 (Pastel), 2.28 (Dim), 2.52 (Dark), 2.78 (AMOLED), 2.96 (High contrast). It needs 4.5. In light mode it passes.
+* **Why it matters:** "Overdue" is the most important word in the list, and it is the hardest one to read.
+* **Fix:** `src/widgets/styles.js`, the rule `.urgency-overdue .badge{background:DANGER;color:#ffffff;...}`. Change `color:#ffffff` to `color:var(--co-bg, #ffffff)`. Dark presets have a light danger colour and a dark page colour, light themes the other way round, so the page colour contrasts well with the danger colour in all four presets and High contrast (for example `#15191d` on `#ff7b72` is about 7.0, white on `#c23c2d` is about 5.3).
+* **Ids:** `<look> | contrast | widget todo span.badge`, `<look> | contrast | widget nextDue span.badge` and the same with `editing`, for the six looks above (24 ids).
+
+### 3. After Done in the gear form, the focus is lost
+
+* **Screen:** edit mode, any widget's gear form.
+* **Element:** the Done button.
+* **Rule:** focus return. `closeForm` removes the form, and the focus that was inside it falls to the page body.
+* **Why it matters:** a keyboard user is thrown back to the top of the page and must Tab through all of Canvas to get back to the widget. A screen reader says nothing useful.
+* **Fix:** `src/widgets/editMode.js`, `closeForm(rec)`. Before `rec.form.remove()`, remember `const had = rec.form.contains(api.root.activeElement)`; after it, `if (had && rec.gear) rec.gear.focus()`.
+* **Id:** `focus return | focusReturn | gear form Done`.
+
+### 4. Escape in the gear form leaves edit mode completely
+
+* **Screen:** edit mode, any gear form.
+* **Rule:** Escape and focus return. The edit mode Escape listener is on the document in the capture phase, so it runs before anything in the form and closes edit mode, the form and every tool button at once. The focus then falls to the body.
+* **Why it matters:** the usual meaning of Escape is "close the thing I am in". A keyboard user who only wanted to close the form loses edit mode and their place.
+* **Fix:** `src/widgets/editMode.js`, the `onKey` function made in `enter()`. Before calling `exit()`, close the innermost open panel instead: if the palette is open, `closePalette()` and `dock.add.focus()`; else if a box has `rec.form` and the form contains `api.root.activeElement`, `closeForm(rec)` and `rec.gear.focus()`; only otherwise `exit()`. Call `e.preventDefault()` in the first two cases.
+* **Ids:** `focus return | escape | gear form Escape`, `focus return | focusReturn | gear form Escape`.
+
+### 5. After adding a widget from the palette, the focus is lost
+
+* **Screen:** edit mode, palette.
+* **Rule:** focus return. `addWidget` closes the palette, and the focused palette button is removed with it.
+* **Why it matters:** the new widget is somewhere on the screen but the keyboard user is at the top of the page.
+* **Fix:** `src/widgets/editMode.js`, `addWidget(type)`. Keep the new item (`const it = newItem(...)`), and after `addItems([it])` and `closePalette()` focus its move handle: `const rec = api.boxes.get(it.id); (rec ? rec.el.querySelector("[data-co=handle]") : dock.add).focus()`.
+* **Id:** `focus return | focusReturn | palette adds a widget`.
+
+### 6. After deleting a widget, the focus is lost
+
+* **Screen:** edit mode, the Delete tool on any widget.
+* **Rule:** focus return. The box with the focused Delete button is removed.
+* **Fix:** `src/widgets/editMode.js`, `removeWidget(rec)`. Before removing, find the next box in `api.boxes` (or the previous one); after `api.render()`, focus that box's move handle, or `dock.add` when no box is left.
+* **Id:** `focus return | focusReturn | widget delete`.
+
+### 7. After Back to top, the focus is lost
+
+* **Screen:** any long Canvas page, the Back to top button.
+* **Rule:** focus return. The page scrolls to the top, the button hides itself (it only shows below 600 px), and the focus that was on it falls to the body. The next Tab then starts from wherever the browser guesses.
+* **Fix:** `src/layout/backToTop.js`, the click handler. After `scrollTo`, move the focus to the top of the page: find `#content h1` (or the first `h1`, or `[role=main]`), give it `tabindex="-1"` only if it has none, call `focus({ preventScroll: true })`, and remove that `tabindex` again on `blur`.
+* **Id:** `focus return | focusReturn | back to top`.
+
+### 8. Whole widgets are live regions (not tested)
+
+* **Screen:** Course cards, GPA, To do and Agenda widgets.
+* **Element:** the widget's outer element has `aria-live="polite"` (`src/widgets/types/courseCards.js` around line 89, `gpa.js` line 44, `todo.js` line 68, `agenda.js` line 70).
+* **Why it matters:** every time the data loads or refreshes, a screen reader reads the whole widget aloud: every course card, every task, every event, often while the student is doing something else on the page.
+* **Fix:** remove `aria-live` from those outer elements. If a change must be announced, add one small `role="status"` element per widget with a short message such as "6 courses loaded" or "Could not load grades".
+
+## Polish
+
+### 9. The note view is a tab stop with no role (tested)
+
+* **Screen:** Notes widget.
+* **Element:** the view `div` with `tabIndex = 0` in `src/widgets/types/notes.js`.
+* **Rule:** role. It takes focus, but a screen reader cannot say what it is. The empty hint also says "Double click to write a note", which a keyboard user cannot do (the Edit button works, but the hint does not say so).
+* **Fix:** `src/widgets/types/notes.js`. Keep the tab stop (it lets a keyboard user scroll a long note) but add `view.setAttribute("role", "region")` and `view.setAttribute("aria-label", "Note")`. Change the hint to "Choose Edit, or double click, to write a note".
+* **Ids:** `widget notes | role | widget notes div "Plan Read the notes and revise ."` and the same with `widget notes editing`.
+
+### 10. The countdown's spoken text is ignored (not tested)
+
+* **Screen:** Next due widget.
+* **Element:** `span.dueLeft` in `src/widgets/types/nextDue.js` (around line 100).
+* **Why it matters:** `aria-label` on a plain `span` is not read by most screen readers, so "2d 4h" is read as "2 d 4 h".
+* **Fix:** put the short text in a `span` with `aria-hidden="true"` and add a visually hidden `span` with the long words ("Due in 2 days 4 hours", or "Overdue"). The widget shadow root needs a `.visuallyHidden` rule in `src/widgets/styles.js` for this.
+
+### 11. The dock says toolbar but arrow keys do nothing (not tested)
+
+* **Screen:** the widget dock.
+* **Element:** `role="toolbar"` set in `buildDock` in `src/widgets/editMode.js`.
+* **Why it matters:** a screen reader tells the user it is a toolbar, which means "use the arrow keys", but only Tab works.
+* **Fix:** change the role to `group` (keep the `aria-label`). Arrow keys with a roving `tabindex` would also work but is more code.
+
+### 12. Moving and resizing by keyboard is a secret (not tested)
+
+* **Screen:** edit mode, the Move tool on each widget.
+* **Why it matters:** arrow keys move a widget and Shift with arrow keys resizes it, which is great, but nothing on screen or in the accessible name says so.
+* **Fix:** `src/widgets/editMode.js`, `decorate(rec)`. Make the Move tool's `title` "Move Clock. Arrow keys move it, Shift and arrow keys change its size", and set `aria-keyshortcuts="ArrowUp ArrowDown ArrowLeft ArrowRight Shift+ArrowUp Shift+ArrowDown Shift+ArrowLeft Shift+ArrowRight"` on it.
+
+### 13. Two widgets of the same type have the same name (not tested)
+
+* **Screen:** the dashboard with two Notes (or two Countdown) widgets.
+* **Element:** the `section` with `role="region"` and `aria-label` set to the type label in `buildBox` in `src/widgets/overlay.js`.
+* **Fix:** add a number when the label is already used ("Notes 2"), or the widget's own title when it has one (the countdown label).
+
+### 14. Search does not say how many results there are (not tested)
+
+* **Screen:** the search dialog.
+* **Element:** the `role="status"` paragraph in `src/search/ui.js`. It only ever says "Nothing found" or "Searching this course".
+* **Fix:** in `render()`, when there are results, set the status to "N results" (and leave it alone while a course search is running), so a screen reader user knows the list changed.
+
+### 15. The pet can only be petted with a mouse (not tested)
+
+* **Screen:** any page with the cat on.
+* **Element:** the `div` with `role="img"` in `src/widgets/pets.js`.
+* **Fix:** none needed for use, because the cat is decoration. If it should be reachable, make it a `button` with the cat's name as its label.
+
+## Counts
+
+* Blocks use: 1 (problem 1).
+* Hard to use: 7 (problems 2 to 8; problem 8 is not tested).
+* Polish: 7 (problems 9 to 15; only 9 is tested).
+
+## What the checker cannot check
+
+* Text on a picture or a gradient (the gradient title bar, the background image) is skipped, because there is no single colour behind it.
+* The colour behind text is found by walking up the parent elements. Something drawn under the text by position (not by being a parent) is not seen. Every Easel panel has its own background, so this did not matter here.
+* `opacity` below 1 on a parent (the widget opacity setting) is ignored. At opacity 1, the default, contrast is exact.
+* Placeholder text, the text shown inside a closed `select`, and the colour of the focus ring itself are not measured.
+* The accessible name is a close copy of the browser's rules, not the full specification. No real screen reader was run, and live region behaviour (problem 8) cannot be seen from the page.
+* The walk uses Tab only. Shift+Tab, arrow keys inside lists and Escape are only checked in the few steps of the focus test.
+* Date and time fields have one Tab stop per part, so the walk allows up to 10 presses on one of them before it calls it a trap.
+* Canvas's own pages, tool frames and New Quizzes were not audited, only Easel's own interface.
+* The pet was not audited.
+* Stage 6 screens (custom code, profiles, the quiz safety gate) are not on this branch yet, so they were not audited. Run the same audit on them once they land.
+* The Overdue badges come from the mock planner, whose dates are relative to now. Very close to midnight a row can move between groups, which could change which badges show.
