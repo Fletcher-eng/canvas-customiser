@@ -41,7 +41,7 @@
   }
 
   function pageAllowed() {
-    if (CO.route.detect(location.pathname, CO.selectors.routes).neverTouch) return false;
+    if (CO.integrity.current(document).suspended) return false;
     return document.documentElement.dataset.coState === "on";
   }
 

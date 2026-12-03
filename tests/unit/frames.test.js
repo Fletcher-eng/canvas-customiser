@@ -24,6 +24,20 @@ test("a relative source on a quiz host page counts as that host", () => {
   assert.equal(CO.dark.frameAllowed("/x", "quiz.example.com"), false);
 });
 
+// Review item I1: a launch frame that starts as about:blank, or posts to a
+// Canvas path, may become a quiz whose host can never be read.
+test("only an absolute address on another, non quiz host may be inverted", () => {
+  const T = CO.dark.toolInvertAllowed;
+  assert.equal(T("https://tool.example.com/launch", "school.instructure.com"), true);
+  assert.equal(T("about:blank", "school.instructure.com"), false);
+  assert.equal(T(null, "school.instructure.com"), false);
+  assert.equal(T("", "school.instructure.com"), false);
+  assert.equal(T("/courses/1/external_tools/retrieve?x=1", "school.instructure.com"), false);
+  assert.equal(T("https://school.instructure.com/courses/1/external_tools/5", "school.instructure.com"), false);
+  assert.equal(T("https://quiz-lti.instructure.com/", "school.instructure.com"), false);
+  assert.equal(T("javascript:void(0)", "school.instructure.com"), false);
+});
+
 test("a source that is not a URL is refused rather than guessed", () => {
   assert.equal(CO.dark.frameAllowed("http://[bad", "school.instructure.com"), false);
 });
@@ -31,7 +45,7 @@ test("a source that is not a URL is refused rather than guessed", () => {
 test("frame lists live in the selectors config as derived and unverified", () => {
   const f = CO.selectors.frames;
   assert.equal(f.editorFrames.css, "iframe.tox-edit-area__iframe");
-  assert.equal(f.toolFrames.css, "iframe#tool_content, .tool_content_wrapper iframe, iframe.tool_launch");
+  assert.equal(f.toolFrames.css, "iframe#tool_content, iframe[data-lti-launch], iframe.tool_launch, .tool_content_wrapper iframe");
   assert.deepEqual([...f.neverTouchFrameHosts.hosts], ["quiz"]);
   for (const k of ["editorFrames", "toolFrames", "neverTouchFrameHosts"]) {
     assert.equal(f[k].status, "unverified", k);

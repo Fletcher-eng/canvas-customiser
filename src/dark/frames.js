@@ -33,6 +33,21 @@
     return !list.some((part) => host.includes(part));
   }
 
+  // A launch frame that starts as about:blank, or posts a form to a Canvas
+  // path, can turn into a quiz whose host is never readable from here. Only
+  // a frame whose src already names another, non quiz host may be inverted.
+  function toolInvertAllowed(src, hostname) {
+    if (typeof src !== "string" || !/^https?:\/\//i.test(src.trim())) return false;
+    let host = "";
+    try {
+      host = new URL(src.trim()).hostname.toLowerCase();
+    } catch (_) {
+      return false;
+    }
+    if (!host || host === String(hostname || "").toLowerCase()) return false;
+    return frameAllowed(src, hostname);
+  }
+
   function frameBaseCss(palette) {
     const p = palette || {};
     let vars = "";
@@ -136,7 +151,9 @@
         frame.removeAttribute("data-co-tool");
         return;
       }
-      const fdoc = frameDoc(frame);
+      const src = frame.getAttribute("src");
+      const launch = S.elements.toolLaunchFrames && matches(frame, S.elements.toolLaunchFrames.css);
+      const fdoc = launch ? null : frameDoc(frame);
       let ok = Boolean(fdoc);
       if (ok) {
         let path = "";
@@ -153,7 +170,10 @@
         return;
       }
       unstyle(frame);
-      const tool = !fdoc && settings.appearance.darkenTools !== false && matches(frame, S.frames.toolFrames.css);
+      // A launch frame is never styled from inside, even while it is still
+      // about:blank, because the tool is about to replace that document.
+      const tool = !frameDoc(frame) && settings.appearance.darkenTools !== false
+        && matches(frame, S.frames.toolFrames.css) && toolInvertAllowed(src, win.location.hostname);
       if (tool) frame.setAttribute("data-co-tool", "1");
       else frame.removeAttribute("data-co-tool");
     }
@@ -225,6 +245,7 @@
   }
 
   CO.dark.frameAllowed = frameAllowed;
+  CO.dark.toolInvertAllowed = toolInvertAllowed;
   CO.dark.frameBaseCss = frameBaseCss;
   CO.dark.createFrames = createFrames;
 })();

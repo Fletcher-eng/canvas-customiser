@@ -55,7 +55,7 @@
   async function loadWanted() {
     const root = document.documentElement;
     const route = CO.route.detect(location.pathname, CO.selectors.routes);
-    if (route.neverTouch || window.top !== window) return;
+    if (route.neverTouch || window.top !== window || CO.integrity.current(document).suspended) return;
     const got = (await CO.ext.storage.local.get([CO.KEYS.settings, CO.KEYS.safeMode])) || {};
     const settings = readSettings(got[CO.KEYS.settings]);
     const decision = CO.injector.decide({
@@ -85,7 +85,7 @@
     const ext = CO.ext;
     const K = CO.KEYS;
     const route = CO.route.detect(location.pathname, CO.selectors.routes);
-    if (route.neverTouch) return;
+    if (route.neverTouch || CO.integrity.current(document).suspended) return;
     const root = document.documentElement;
     if (root.dataset.coState === "notCanvas") return;
 

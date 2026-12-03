@@ -104,8 +104,7 @@
   const ctl = create(doc, win);
 
   function allowed(settings, safe) {
-    const route = CO.route.detect(win.location.pathname, CO.selectors.routes);
-    return !route.neverTouch && !safe && doc.documentElement.dataset.coState === "on" && settings.layout.backToTop === true;
+    return !CO.integrity.current(doc).suspended && !safe && doc.documentElement.dataset.coState === "on" && settings.layout.backToTop === true;
   }
 
   let settings = CO.schema.defaults();

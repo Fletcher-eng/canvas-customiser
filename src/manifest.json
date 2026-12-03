@@ -54,6 +54,7 @@
         "core/themes.js",
         "core/storage.js",
         "core/route.js",
+        "core/integrity.js",
         "core/safeMode.js",
         "core/focusExit.js",
         "core/injector.js"

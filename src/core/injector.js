@@ -313,12 +313,18 @@
       timer = win.setTimeout(CO.guard(refresh, "darkTimer"), delay);
     }
 
+    function pageState() {
+      const id = CO.route.detect(loc.pathname, CO.selectors.routes).id;
+      return CO.integrity.pageState(doc, id, CO.selectors);
+    }
+
     function refresh() {
       if (win && typeof win.clearTimeout === "function") disarm();
       if (notCanvas) return;
       // Checked before safe mode so a quiz always reads neverTouch, and
-      // before the mirror so a quiz visit cannot wipe the saved theme.
-      if (CO.route.detect(loc.pathname, CO.selectors.routes).neverTouch) {
+      // before the mirror so a quiz visit cannot wipe the saved theme. A
+      // course page holding a tool or quiz frame counts as a quiz page.
+      if (pageState().suspended) {
         clear();
         setState("neverTouch");
         return;
@@ -356,15 +362,75 @@
       }
     }
 
+    // Tracks the last integrity answer, so features hear co:teardown and
+    // co:resume once per change, whether a route or a frame caused it.
+    let suspended = false;
+    function sync() {
+      const was = suspended;
+      suspended = pageState().suspended;
+      refresh();
+      if (suspended) {
+        stripMarks(doc);
+        if (!was) emit(doc, "co:teardown");
+      } else if (was) {
+        emit(doc, "co:resume");
+      }
+    }
+
+    // New Quizzes and other tools can be added to a course page at any
+    // time. Only frame changes matter, and only on course pages.
+    let frameWatch = null;
+    let frameCheck = null;
+    function touchesFrame(n) {
+      if (!n || n.nodeType !== 1) return false;
+      if (n.localName === "iframe") return true;
+      try {
+        return typeof n.querySelector === "function" && n.querySelector("iframe") !== null;
+      } catch (_) {
+        return false;
+      }
+    }
+    function onFrames(records) {
+      let hit = false;
+      for (const r of records) {
+        if (r.type === "attributes") hit = hit || (r.target && r.target.localName === "iframe");
+        else hit = hit || [...r.addedNodes].some(touchesFrame) || [...r.removedNodes].some(touchesFrame);
+        if (hit) break;
+      }
+      if (!hit || frameCheck !== null) return;
+      frameCheck = win.setTimeout(() => {
+        frameCheck = null;
+        CO.guard(sync, "frameCheck")();
+      }, 0);
+    }
+    function watchFrames() {
+      const Observer = win && win.MutationObserver;
+      if (typeof Observer !== "function" || !doc.documentElement) return;
+      const id = CO.route.detect(loc.pathname, CO.selectors.routes).id;
+      const want = CO.integrity.isCoursePage(doc, id, CO.selectors);
+      if (want && !frameWatch) {
+        frameWatch = new Observer(CO.guard(onFrames, "frameWatch"));
+        frameWatch.observe(doc.documentElement, { childList: true, subtree: true, attributes: true, attributeFilter: ["src"] });
+      } else if (!want && frameWatch) {
+        frameWatch.disconnect();
+        frameWatch = null;
+      }
+    }
+
     fastPath();
-    refresh();
+    sync();
+    watchFrames();
 
     const checkCanvas = CO.guard(() => {
       if (!CO.route.isCanvasDocument(doc, CO.selectors)) {
         notCanvas = true;
+        if (frameWatch) frameWatch.disconnect();
+        frameWatch = null;
         clear();
         setState("notCanvas");
+        return;
       }
+      sync();
     }, "canvasCheck");
     if (doc.readyState === "loading") doc.addEventListener("DOMContentLoaded", checkCanvas, { once: true });
     else checkCanvas();
@@ -387,7 +453,7 @@
         writeMirror(store, null);
         relevant = true;
       }
-      if (relevant) refresh();
+      if (relevant) sync();
     }, "liveUpdate"));
 
     // The device can switch between light and dark at any time, and a tab
@@ -395,14 +461,14 @@
     if (win && typeof win.matchMedia === "function") {
       try {
         const mq = win.matchMedia("(prefers-color-scheme: dark)");
-        if (mq && typeof mq.addEventListener === "function") mq.addEventListener("change", CO.guard(refresh, "deviceDark"));
+        if (mq && typeof mq.addEventListener === "function") mq.addEventListener("change", CO.guard(sync, "deviceDark"));
       } catch (_) {
         // Without the query, device mode reads as light, which is safe.
       }
     }
     if (typeof doc.addEventListener === "function") {
       doc.addEventListener("visibilitychange", CO.guard(() => {
-        if (!doc.hidden) refresh();
+        if (!doc.hidden) sync();
       }, "visible"));
     }
 
@@ -411,16 +477,9 @@
       CO.route.createWatcher({
         win,
         doc,
-        onChange: CO.guard((to, from) => {
-          const wasNever = CO.route.detect(from, CO.selectors.routes).neverTouch;
-          const isNever = CO.route.detect(to, CO.selectors.routes).neverTouch;
-          refresh();
-          if (isNever) {
-            stripMarks(doc);
-            if (!wasNever) emit(doc, "co:teardown");
-          } else if (wasNever) {
-            emit(doc, "co:resume");
-          }
+        onChange: CO.guard(() => {
+          watchFrames();
+          sync();
           // Lets the idle boot script ask for modules this route wants.
           emit(doc, "co:route");
         }, "routeChange"),

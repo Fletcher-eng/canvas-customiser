@@ -138,7 +138,7 @@
     const doc = document;
     const win = window;
     if (win.top !== win || doc.documentElement.dataset.coState !== "on") return;
-    if (CO.route.detect(win.location.pathname, CO.selectors.routes).neverTouch) return;
+    if (CO.integrity.current(doc).suspended) return;
     if (state) {
       state.input.focus();
       return;

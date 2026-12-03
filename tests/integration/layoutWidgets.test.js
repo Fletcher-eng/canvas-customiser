@@ -82,10 +82,12 @@ test("back to top stays hidden on a page with a tool frame", async () => {
     f.className = "tool_launch";
     document.getElementById("content").appendChild(f);
   });
+  // Since Stage 6 a course page with a tool frame is suspended like a quiz,
+  // so the button is never even added.
+  assert.equal(await until(() => page.evaluate(() => document.documentElement.dataset.coState === "neverTouch")), true);
   await scrollTo(page, 1500);
-  assert.equal(await until(() => page.locator("#coBackToTopHost").count(), 6000), 1);
-  await sleep(300);
-  assert.equal(await topButton(page).isVisible(), false);
+  await sleep(1500);
+  assert.equal(await page.locator("#coBackToTopHost").count(), 0);
   assert.deepEqual(errors, []);
   await page.close();
 });

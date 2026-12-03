@@ -29,7 +29,7 @@
 
     function allowed() {
       if (paused || root.dataset.coState !== "on") return false;
-      return !CO.route.detect(win.location.pathname, CO.selectors.routes).neverTouch;
+      return !CO.integrity.current(doc).suspended;
     }
 
     function sync() {

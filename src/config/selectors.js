@@ -88,6 +88,10 @@
       reactPortals:  { css: "#react-router-portals, #StudentTray__Container", status: "verified", checked: "2026-12-01", note: "trays and popups mount here, dark mode must cover them", source: "outline" },
       // Canvas's own hidden helper frames. Never theme, never inject into these.
       internalFrames:{ css: "iframe#post_message_forwarding, iframe#instructure_ajax_error_result", status: "verified", checked: "2026-12-01", source: "outline" },
+      // LTI tool launches, New Quizzes included. Canvas often starts them as
+      // about:blank and posts a form into them, so the quiz host is never in
+      // src. A course page holding one is treated exactly like a quiz page.
+      toolLaunchFrames: { css: "iframe#tool_content, iframe[data-lti-launch], iframe.tool_launch, .tool_content_wrapper iframe", status: "unverified", source: "derived" },
 
       // Dashboard
       dashHeader:    { css: "#dashboard_header_container",     status: "missing", checked: "2026-12-01", note: "0 matches on the dashboard", source: "author memory" },
@@ -161,8 +165,16 @@
     // frame's own host, and a match means the frame is never touched.
     frames: {
       editorFrames:  { css: "iframe.tox-edit-area__iframe", status: "unverified", source: "derived" },
-      toolFrames:    { css: "iframe#tool_content, .tool_content_wrapper iframe, iframe.tool_launch", status: "unverified", source: "derived" },
+      toolFrames:    { css: "iframe#tool_content, iframe[data-lti-launch], iframe.tool_launch, .tool_content_wrapper iframe", status: "unverified", source: "derived" },
       neverTouchFrameHosts: { hosts: ["quiz"], status: "unverified", source: "derived" },
+    },
+
+    // The integrity gate (core/integrity.js). On these pages a tool launch
+    // frame, or any frame whose host holds a neverTouchFrameHosts part,
+    // suspends Easel completely, the same as a quiz route.
+    integrity: {
+      courseRoutes: ["courseHome", "assignment"],
+      coursePath: "^/courses/\\d+(/|$)",
     },
 
     // Which elements each feature needs, per page and layout. This drives the health check:

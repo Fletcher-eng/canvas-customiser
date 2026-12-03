@@ -34,8 +34,8 @@
     let pet = null;
 
     function allowed() {
-      const route = CO.route.detect(win.location.pathname, CO.selectors.routes);
-      return settings.widgets.enabled && !safe && !route.neverTouch && rootEl.dataset.coState !== "notCanvas";
+      return settings.widgets.enabled && !safe && !CO.integrity.current(doc).suspended
+        && rootEl.dataset.coState !== "notCanvas";
     }
 
     function syncPet() {

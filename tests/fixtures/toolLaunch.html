@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Tool launch test page</title>
+  <style>
+    body { background-color: #fafafa; color: #333333; margin: 0; }
+  </style>
+</head>
+<body>
+  <div id="application" class="ic-app">
+    <header id="header" class="ic-app-header">
+      <ul id="menu" class="ic-app-header__menu-list">
+        <li><a class="ic-app-header__menu-list-link" href="/"><svg width="10" height="10"><rect width="10" height="10"></rect></svg><span class="menu-item__text">Dashboard</span></a></li>
+      </ul>
+    </header>
+    <div id="wrapper" class="ic-Layout-wrapper">
+      <div id="main" class="ic-Layout-columns">
+        <div id="left-side">Course menu</div>
+        <!-- split -->
+        <div id="content-wrapper">
+          <div id="content" role="main">
+            <p>Some content with <a href="/courses/1">a link</a>.</p>
+          </div>
+        </div>
+        <aside id="right-side">Side panel</aside>
+      </div>
+    </div>
+  </div>
+  <script>
+    // Canvas starts an LTI tool, New Quizzes included, as an about:blank
+    // frame and posts a form into it, so the quiz host is never in src.
+    window.insertTool = function (kind) {
+      var wrap = document.createElement("div");
+      wrap.className = "tool_content_wrapper";
+      wrap.id = "toolWrap";
+      var f = document.createElement("iframe");
+      f.id = "tool_content";
+      f.name = "tool_content";
+      f.className = "tool_launch";
+      f.setAttribute("src", kind === "quiz" ? "http://quiz.invalid/launch" : "about:blank");
+      wrap.appendChild(f);
+      document.getElementById("content").appendChild(wrap);
+    };
+    window.removeTool = function () {
+      var w = document.getElementById("toolWrap");
+      if (w) w.remove();
+    };
+    if (/[?&]now=1/.test(location.search)) window.insertTool("blank");
+  </script>
+</body>
+</html>

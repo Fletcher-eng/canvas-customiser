@@ -27,7 +27,7 @@
 
     function darkOn() {
       if (paused || root.getAttribute("data-co-dark") !== "1") return false;
-      return !CO.route.detect(win.location.pathname, CO.selectors.routes).neverTouch;
+      return !CO.integrity.current(doc).suspended;
     }
 
     function sync() {
