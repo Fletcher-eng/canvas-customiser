@@ -113,7 +113,7 @@
         write(items.filter((x) => x.id !== item.id), item.name + " was deleted.").catch((err) => say(err.message));
       });
       box.append(legend,
-        el("div", { class: "row" }, el("label", { htmlFor: nameId, text: "Name" }), name),
+        el("div", { class: "row" }, el("label", { htmlFor: nameId, text: "Code title" }), name),
         el("div", { class: "row" }, el("label", { htmlFor: on.id, text: "On" }), on),
         pages,
         el("label", { htmlFor: codeId, text: codeLabel }), code, info,

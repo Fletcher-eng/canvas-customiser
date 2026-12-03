@@ -147,4 +147,39 @@
   showSafe();
   showWidgets().catch(() => {});
   showHealth().catch(() => renderHealth(null));
+  // One click profile switching, with the same unsaved changes question
+  // as the settings page.
+  const profileSelect = document.getElementById("profileSelect");
+  const profiles = CO.profiles.createStore(area, async () => (await store.load()).settings, (s) => store.save(s));
+  async function showProfiles() {
+    const [{ settings }, list] = await Promise.all([store.load(), profiles.list()]);
+    profileSelect.replaceChildren();
+    const none = document.createElement("option");
+    none.value = "";
+    none.textContent = list.length ? "No profile" : "No profiles saved";
+    profileSelect.append(none);
+    for (const p of list) {
+      const o = document.createElement("option");
+      o.value = p.id;
+      o.textContent = p.name;
+      profileSelect.append(o);
+    }
+    profileSelect.value = list.some((p) => p.id === settings.profile.activeId) ? settings.profile.activeId : "";
+    profileSelect.disabled = !list.length;
+  }
+  profileSelect.addEventListener("change", async () => {
+    const id = profileSelect.value;
+    if (!id) return showProfiles();
+    try {
+      let r = await profiles.switchTo(id);
+      if (!r.ok && window.confirm("You changed " + r.dirty.join(", ") + " since you last saved this profile. Switch anyway and lose those changes?")) {
+        r = await profiles.switchTo(id, { force: true });
+      }
+      popupStatus.textContent = r.ok ? "Switched to " + profileSelect.selectedOptions[0].textContent + "." : "Nothing was changed.";
+    } catch (err) {
+      popupStatus.textContent = err.message;
+    }
+    return showProfiles();
+  });
+  showProfiles().catch(() => {});
 })();

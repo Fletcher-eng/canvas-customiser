@@ -39,6 +39,18 @@
       <p id="paletteCheck"></p>
     </section>
 
+    <section aria-labelledby="profilesHeading" id="profilesSection">
+      <h2 id="profilesHeading">Profiles</h2>
+      <p class="help">A profile saves your whole look (colours, dark mode, widgets, layout and more) so you can switch with one click. Your school addresses, calendar feeds and custom code are never part of a profile.</p>
+      <div class="row">
+        <label for="profileName">Profile title</label>
+        <input type="text" id="profileName" maxlength="40" autocomplete="off">
+        <button type="button" id="saveProfile">Save current setup as a new profile</button>
+      </div>
+      <ul id="profileList" class="profileList"></ul>
+      <p id="profileStatus" class="status" role="status" aria-live="polite"></p>
+    </section>
+
     <section aria-labelledby="lookHeading" id="lookSection">
       <h2 id="lookHeading">Look</h2>
       <p id="lookStatus" class="status" role="status" aria-live="polite"></p>
@@ -492,6 +504,8 @@
   <script src="../core/themes.js"></script>
   <script src="../core/themeLib.js"></script>
   <script src="../core/storage.js"></script>
+  <script src="../core/profiles.js"></script>
+  <script src="profileStore.js"></script>
   <script src="../core/safeMode.js"></script>
   <script src="../background/domains.js"></script>
   <script src="../core/palette.js"></script>
@@ -514,5 +528,6 @@
   <script src="editors.js"></script>
   <script src="../background/userScripts.js"></script>
   <script src="jsPanel.js"></script>
+  <script src="profilesPanel.js"></script>
 </body>
 </html>
