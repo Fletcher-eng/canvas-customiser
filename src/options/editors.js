@@ -51,6 +51,8 @@
   function createList(opts) {
     const { kind, key, listEl, statusEl, check, codeLabel, codeField, maxItems, describe } = opts;
     let items = [];
+    // Unsaved text per row, so redrawing after any write keeps it.
+    const drafts = new Map();
 
     function say(text) {
       statusEl.textContent = text;
@@ -62,8 +64,23 @@
       return items;
     }
 
-    async function write(next, message) {
+    // forId names the item being saved: if the checks would cut it, switch
+    // it off or drop it, nothing is stored and the reason is shown.
+    async function write(next, message, forId) {
       const v = check(next);
+      if (forId) {
+        const want = next.find((x) => x.id === forId);
+        const got = v.value.find((x) => x.id === forId);
+        const len = want ? String(want[codeField]).length : 0;
+        let why = null;
+        if (!got) why = want.name + " does not fit: all your code together is too long.";
+        else if (String(got[codeField]).length < len) why = want.name + " is too long (" + len + " characters).";
+        else if (got.enabled !== want.enabled) why = want.name + " has a problem, so it cannot be switched on.";
+        if (why) {
+          say(why + " Nothing was saved.");
+          return;
+        }
+      }
       await area.set({ [key]: v.value });
       items = v.value;
       render();
@@ -81,7 +98,7 @@
       on.setAttribute("aria-label", "Switch on " + item.name);
       on.addEventListener("change", () => {
         const next = items.map((x) => (x.id === item.id ? { ...x, enabled: on.checked } : x));
-        write(next, item.name + (on.checked ? " is on." : " is off.")).catch((err) => say(err.message));
+        write(next, item.name + (on.checked ? " is on." : " is off."), item.id).catch((err) => say(err.message));
       });
       const pages = el("fieldset", { class: "pageList" }, el("legend", { text: "Pages" }));
       const pageBoxes = {};
@@ -91,7 +108,12 @@
         pages.append(el("label", {}, b, document.createTextNode(" " + label)));
       }
       const codeId = kind + "Code_" + item.id;
-      const code = el("textarea", { id: codeId, class: "code", spellcheck: false, rows: 8, value: item[codeField] });
+      const draft = drafts.get(item.id);
+      if (draft) name.value = draft.name;
+      const code = el("textarea", { id: codeId, class: "code", spellcheck: false, rows: 8, value: draft ? draft.code : item[codeField] });
+      const keep = () => drafts.set(item.id, { name: name.value, code: code.value });
+      code.addEventListener("input", keep);
+      name.addEventListener("input", keep);
       code.setAttribute("aria-describedby", kind + "Hint");
       codeBox(code);
       const info = el("p", { class: "help", role: "status" });
@@ -104,12 +126,17 @@
         const chosen = Object.keys(pageBoxes).filter((p) => pageBoxes[p].checked);
         const next = items.map((x) => (x.id === item.id
           ? { ...x, name: name.value.trim() || x.name, pages: chosen, [codeField]: code.value } : x));
-        write(next, (name.value.trim() || item.name) + " was saved.").catch((err) => say(err.message));
+        const saved = drafts.get(item.id);
+        drafts.delete(item.id);
+        write(next, (name.value.trim() || item.name) + " was saved.", item.id).then(() => {
+          if (saved && items.find((x) => x.id === item.id && x[codeField] !== saved.code)) drafts.set(item.id, saved);
+        }, (err) => say(err.message));
       });
       const del = el("button", { type: "button", text: "Delete" });
       del.setAttribute("aria-label", "Delete " + item.name);
       del.addEventListener("click", () => {
         if (!window.confirm("Delete " + item.name + "? This cannot be undone.")) return;
+        drafts.delete(item.id);
         write(items.filter((x) => x.id !== item.id), item.name + " was deleted.").catch((err) => say(err.message));
       });
       box.append(legend,
@@ -154,8 +181,8 @@
       return incoming.length;
     }
 
-    // A change from another page redraws; our own write already matches,
-    // so text typed in another box is never wiped.
+    // A change from another page redraws; unsaved text comes back from
+    // drafts, so it is never wiped.
     function external(raw) {
       const next = check(raw === undefined ? [] : raw).value;
       if (JSON.stringify(next) === JSON.stringify(items)) return;

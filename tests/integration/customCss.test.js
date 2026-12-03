@@ -164,3 +164,43 @@ test("the code export holds the CSS, a settings export does not, and an import a
   await page.close();
   await options.close();
 });
+
+// Review part 3 W1: a snippet over the limit used to be cut and switched off
+// while the editor said it was saved.
+test("a snippet that is too long is not saved and its text stays in the box", async () => {
+  await setSettings(env.sw, {});
+  await setLocal(env.sw, { customCss: [RED] });
+  const options = await openOptions();
+  const box = options.locator("#cssCode_redsnip1");
+  const long = "a{color:red}" + " ".repeat(31000);
+  await box.fill(long);
+  await options.getByRole("button", { name: "Save Red outline" }).click();
+  const status = await waitFor(async () => options.locator("#customStatus").textContent(), "never", 1500);
+  assert.match(status, /too long/i);
+  assert.match(status, /Nothing was saved/);
+  assert.equal((await box.inputValue()).length, long.length);
+  const stored = await getLocal(env.sw, "customCss");
+  assert.equal(stored[0].css, RED.css);
+  assert.equal(stored[0].enabled, true);
+  await options.close();
+});
+
+// Review part 3 W2: saving one row used to wipe unsaved text in the others.
+test("saving or switching one snippet keeps unsaved text in another", async () => {
+  await setSettings(env.sw, {});
+  const BLUE = { ...RED, id: "bluesnp1", name: "Blue", css: "body{color:blue}" };
+  await setLocal(env.sw, { customCss: [RED, BLUE] });
+  const options = await openOptions();
+  await options.locator("#cssCode_redsnip1").fill("body{outline:9px solid green}");
+  await options.getByRole("switch", { name: "Switch on Blue" }).uncheck();
+  assert.equal(await waitFor(async () => (await getLocal(env.sw, "customCss"))[1].enabled, false, 3000), false);
+  assert.equal(await options.locator("#cssCode_redsnip1").inputValue(), "body{outline:9px solid green}");
+  // A change from another page keeps it too.
+  await setLocal(env.sw, { customCss: [RED, { ...BLUE, name: "Blue two" }] });
+  await waitFor(async () => options.locator("#cssList legend").nth(1).textContent(), "Blue two", 3000);
+  assert.equal(await options.locator("#cssCode_redsnip1").inputValue(), "body{outline:9px solid green}");
+  // Its own save stores it.
+  await options.getByRole("button", { name: "Save Red outline" }).click();
+  assert.equal(await waitFor(async () => (await getLocal(env.sw, "customCss"))[0].css, "body{outline:9px solid green}", 3000), "body{outline:9px solid green}");
+  await options.close();
+});
