@@ -170,7 +170,9 @@
       const widgetData = storedData === undefined ? {} : schema.validateWidgetData(storedData).value;
       // What if scores are grades the student typed, and grades never leave
       // the device in an export.
-      for (const item of settings.widgets.items) if (item.type === "whatIf") delete widgetData[item.id];
+      // An allow list: data of widgets that no longer exist never leaves.
+      const keep = new Set(settings.widgets.items.filter((i) => i.type !== "whatIf").map((i) => i.id));
+      for (const id of Object.keys(widgetData)) if (!keep.has(id)) delete widgetData[id];
       const storedProfiles = await readRaw(CO.KEYS.profiles);
       const profiles = storedProfiles === undefined ? {} : checkProfiles(storedProfiles).value;
       return JSON.stringify({

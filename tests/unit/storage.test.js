@@ -201,8 +201,13 @@ test("a throwing area becomes a rejected promise", async () => {
   await assert.rejects(st.save(CO.schema.defaults()), /invalidated/);
 });
 
-test("export carries widget data", async () => {
-  const area = fakeArea({ settings: CO.schema.defaults(), widgetData: { abcd1234: { text: "hello" } } });
+// Review part 1 W5: only data of widgets that exist now is exported, so an
+// orphaned What if entry (grades) can never ride along.
+test("export carries widget data for current widgets only, never What if scores", async () => {
+  const s = CO.schema.defaults();
+  const w = (id, type) => ({ id, type, x: 0, y: 0, w: 200, h: 100, showOn: "dashboard", opacity: 1, config: {} });
+  s.widgets.items = [w("abcd1234", "notes"), w("whatif01", "whatIf")];
+  const area = fakeArea({ settings: s, widgetData: { abcd1234: { text: "hello" }, whatif01: { scores: { 1: 9 } }, oldwhat1: { scores: { 2: 3 } } } });
   const out = JSON.parse(await store(area).exportJson());
   assert.deepEqual(out.data, { widgetData: { abcd1234: { text: "hello" } }, profiles: {} });
 });
@@ -219,7 +224,10 @@ test("a version 1 export imports and leaves widget data alone", async () => {
 });
 
 test("a version 2 export writes widget data", async () => {
-  const src = fakeArea({ settings: CO.schema.defaults(), widgetData: { abcd1234: { text: "note" } } });
+  // The note belongs to a widget that exists (see the allow list test).
+  const withNote = CO.schema.defaults();
+  withNote.widgets.items = [{ id: "abcd1234", type: "notes", x: 0, y: 0, w: 200, h: 100, showOn: "dashboard", opacity: 1, config: {} }];
+  const src = fakeArea({ settings: withNote, widgetData: { abcd1234: { text: "note" } } });
   const file = await store(src).exportJson();
   const area = fakeArea({ widgetData: { zzzz9999: { text: "old" } } });
   const r = await store(area).importJson(file);
