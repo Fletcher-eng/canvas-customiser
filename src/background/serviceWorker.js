@@ -68,8 +68,17 @@ if (typeof importScripts === "function") importScripts(...DEPS.map((p) => "/" + 
   // worker would otherwise keep every page ever seen.
   const injected = new Set();
 
+  const scriptsRan = new Set();
   async function lazyLoad(message, sender) {
     const { settings } = await CO.getStore().load();
+    // Custom scripts are asked for like a module, by a page whose gate is
+    // open, and sent to that document only.
+    if (message.module === "userScripts") {
+      await CO.userScripts.runFor(ext, {
+        sender, settings, area: ext.storage.local, userAgent: globalThis.navigator ? navigator.userAgent : "", done: scriptsRan, testHosts: CO.testHosts,
+      });
+      return;
+    }
     await CO.lazy.inject(ext, { message, sender, settings, testHosts: CO.testHosts, injected });
   }
 

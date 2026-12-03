@@ -67,6 +67,7 @@
     if (root.getAttribute("data-co-dark") === "1" && CO.injector.wantsDarkModule(settings)) CO.lazyLoad("dark");
     if (CO.injector.wantsLookModule(settings)) CO.lazyLoad("look");
     if (settings.layout && settings.layout.backToTop) waitForLongScroll();
+    if (settings.custom.jsEnabled && root.dataset.coState === "on") CO.lazyLoad("userScripts");
     if (root.dataset.coWidgets !== "on" && wantsWidgets(settings, route.id)) await CO.lazyLoad("widgets");
   }
 

@@ -15,7 +15,8 @@
   const panel = $("jsSetup");
 
   const WARNING = "Custom code can read everything on the page, including your grades and messages. "
-    + "Only use code you wrote yourself or fully trust. It never runs on quiz pages.\n\nTurn on custom scripts?";
+    + "Only use code you wrote yourself or fully trust. Easel only starts it on pages it may touch, never on a quiz or tool page, "
+    + "but a script that is already running keeps running until you reload, unless it listens for easel.onSuspend.\n\nTurn on custom scripts?";
 
   const list = E.createList({
     kind: "js",
@@ -61,7 +62,7 @@
     panel.replaceChildren();
     const state = reply && reply.ok && reply.availability ? reply.availability.state : null;
     if (state === "unsupported") {
-      panel.append(el("p", { text: "This browser cannot run custom scripts. Custom CSS still works." }));
+      panel.append(el("p", { text: "This browser cannot run custom scripts. They need Chrome 135 or newer. Custom CSS still works." }));
     } else if (state === "noPermission") {
       panel.append(el("p", { text: "Easel needs your permission to run custom scripts. Chrome will ask you once." }),
         button("Allow custom scripts", allow));

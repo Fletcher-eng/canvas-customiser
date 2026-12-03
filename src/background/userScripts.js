@@ -1,8 +1,10 @@
 /*
  * userScripts.js: the student's own scripts, run only by the browser's
  * userScripts API in its USER_SCRIPT world. Easel never evaluates the code
- * itself; it wraps it with a route guard and an error reporter and hands
- * the text to the browser. Only the service worker registers scripts.
+ * itself. Nothing is registered for the browser to run on its own: the
+ * page's content script asks once the integrity gate is open, and only then
+ * is the code sent to that one document with userScripts.execute. So code
+ * that steps outside its wrapper still never reaches a quiz or tool page.
  */
 (function () {
   const CO = (globalThis.CO = globalThis.CO || {});
@@ -12,11 +14,6 @@
   const MAX_CODE = 60000;
   const MAX_ERRORS = 30;
   const MAX_MESSAGE = 300;
-  const DEFAULT_MATCHES = ["https://*.instructure.com/*"];
-  const EXCLUDE = ["https://*/courses/*/quizzes/*/take*"];
-  // Only the test build pages are plain http, on this one address.
-  const TEST_MATCH = "http://127.0.0.1/*";
-  const TEST_EXCLUDE = "http://127.0.0.1/courses/*/quizzes/*/take*";
 
   function chromeMajor(userAgent) {
     const m = /(?:Chrome|Chromium)\/(\d+)/.exec(String(userAgent || ""));
@@ -56,6 +53,9 @@
     } catch (_) {
       return { state: "switchOff", chromeMajor: major };
     }
+    // execute arrived in Chrome 135; without it code would have to guard
+    // itself, which the author's own code can break out of.
+    if (typeof us.execute !== "function") return { state: "unsupported", chromeMajor: major };
     return { state: "ready", chromeMajor: major };
   }
 
@@ -81,6 +81,9 @@
       "(function () {",
       "  var easelId = " + JSON.stringify(String(script && script.id)) + ";",
       "  var easelPath = String(location.pathname);",
+      // The injector's mark already folds in safe mode, the off switch, the
+      // host and the integrity gate.
+      "  if (document.documentElement.dataset.coState !== \"on\") return;",
       "  if (new RegExp(" + JSON.stringify(String(quizPattern)) + ").test(easelPath)) return;",
     ];
     if (pageRegexes !== null && pageRegexes !== undefined) {
@@ -94,8 +97,8 @@
       "      var easelParts = " + JSON.stringify(quizParts) + ";",
       "      var easelFrames = document.querySelectorAll(\"iframe\");",
       "      for (var i = 0; i < easelFrames.length; i++) {",
-      "        var m = /^[a-z][a-z0-9+.-]*:\\/\\/([^\\/?#]*)/i.exec(String(easelFrames[i].getAttribute(\"src\") || \"\"));",
-      "        var h = m ? m[1].toLowerCase() : \"\";",
+      "        var h = \"\";",
+      "        try { h = new URL(String(easelFrames[i].getAttribute(\"src\") || \"\"), location.href).hostname.toLowerCase(); } catch (e) {}",
       "        if (h && easelParts.some(function (p) { return h.indexOf(p) >= 0; })) return;",
       "      }",
       "    } catch (e) { return; }",
@@ -106,6 +109,9 @@
       "      (typeof browser !== \"undefined\" ? browser : chrome).runtime.sendMessage({ type: \"userScript:error\", id: easelId, message: msg });",
       "    } catch (_) {}",
       "  }",
+      // Easel cannot stop a running script, so a script that keeps timers or
+      // boxes is told when the page turns into a quiz or safe mode turns on.
+      "  var easel = { onSuspend: function (fn) { document.addEventListener(\"co:teardown\", function () { try { fn(); } catch (e) { easelReport(e); } }); } };",
       "  try {",
       String((script && script.code) || ""),
       "  } catch (e) { easelReport(e); }",
@@ -148,51 +154,64 @@
     return { ok: errors.length === 0, errors, value };
   }
 
-  // Only the test build defines testHosts.
-  function testBuild() {
-    return Array.isArray(CO.testHosts) && CO.testHosts.includes("127.0.0.1");
-  }
-
-  function matchesFor(settings) {
-    const out = DEFAULT_MATCHES.slice();
-    for (const d of (settings && settings.domains) || []) if (CO.schema.parseHost(d).ok) out.push("https://" + d + "/*");
-    if (testBuild()) out.push(TEST_MATCH);
-    return out;
-  }
-
   async function ours(us) {
     const list = (await us.getScripts()) || [];
     return list.map((r) => r.id).filter((id) => typeof id === "string" && id.startsWith(PREFIX));
   }
 
+  // Removes scripts an older Easel registered; nothing new is registered.
   async function sync(ext, deps) {
-    const { settings } = await deps.store.load();
-    const got = (await deps.area.get([CO.KEYS.safeMode, CO.KEYS.userScriptsData])) || {};
     const avail = await availability(ext, deps.userAgent);
     const us = api(ext);
-    const existing = avail.state === "ready" ? await ours(us) : [];
-    const on = avail.state === "ready" && settings.custom.jsEnabled === true && got[CO.KEYS.safeMode] !== true;
-    if (!on) {
+    let existing = [];
+    try {
+      existing = us ? await ours(us) : [];
       if (existing.length) await us.unregister({ ids: existing });
-      return { registered: 0, removed: existing.length, state: avail.state };
+    } catch (_) {
+      existing = [];
     }
-    await us.configureWorld({ messaging: true });
+    return { registered: 0, removed: existing.length, state: avail.state };
+  }
+
+  // Messaging arrived after the API itself, so an older browser that does
+  // not know the option still gets a world, without error reports.
+  async function configure(us) {
+    try {
+      await us.configureWorld({ messaging: true });
+    } catch (_) {
+      await us.configureWorld({});
+    }
+  }
+
+  // Called when a page's content script says its gate is open. The page is
+  // checked again here, and the code goes to that document only.
+  async function runFor(ext, { sender, settings, area, userAgent, done, testHosts }) {
+    if (!sender || !sender.tab || typeof sender.tab.id !== "number" || sender.frameId !== 0) throw new Error("Only a top frame tab may ask");
+    const docId = sender.documentId;
+    if (typeof docId !== "string" || docId === "") throw new Error("No document id");
+    const url = new URL(sender.url);
+    const route = CO.route.detect(url.pathname, CO.selectors.routes);
+    if (route.neverTouch) throw new Error("Never on a quiz page");
+    if (!CO.lazy.hostOk(url.hostname, settings, testHosts)) throw new Error("Not a Canvas address");
+    const got = (await area.get([CO.KEYS.safeMode, CO.KEYS.userScriptsData])) || {};
+    if (settings.custom.jsEnabled !== true || got[CO.KEYS.safeMode] === true) return { ran: 0 };
+    if ((await availability(ext, userAgent)).state !== "ready") return { ran: 0 };
+    if (done.has(docId)) return { ran: 0 };
+    if (done.size > 500) done.clear();
+    done.add(docId);
+    const us = api(ext);
     const quiz = CO.selectors.routes.find((r) => r.neverTouch).test;
-    const wanted = validateScripts(got[CO.KEYS.userScriptsData] || []).value.filter((s) => s.enabled && s.code.trim() !== "");
-    const matches = matchesFor(settings);
-    const regs = wanted.map((s) => ({
-      id: PREFIX + s.id,
-      matches,
-      excludeMatches: testBuild() ? [...EXCLUDE, TEST_EXCLUDE] : EXCLUDE.slice(),
-      js: [{ code: wrap(s, quiz, pagesToRegex(s.pages, CO.selectors.routes)) }],
-      runAt: "document_idle",
-      world: "USER_SCRIPT",
-    }));
-    // Replacing every one of ours keeps the code, pages and hosts current.
-    if (existing.length) await us.unregister({ ids: existing });
-    if (regs.length) await us.register(regs);
-    const keep = new Set(regs.map((r) => r.id));
-    return { registered: regs.length, removed: existing.filter((id) => !keep.has(id)).length, state: avail.state };
+    const wanted = validateScripts(got[CO.KEYS.userScriptsData] || []).value
+      .filter((s) => s.enabled && s.code.trim() !== "" && (s.pages.includes("*") || s.pages.includes(route.id)));
+    if (wanted.length) await configure(us);
+    for (const s of wanted) {
+      await us.execute({
+        target: { tabId: sender.tab.id, documentIds: [docId] },
+        js: [{ code: wrap(s, quiz, pagesToRegex(s.pages, CO.selectors.routes)) }],
+        world: "USER_SCRIPT",
+      });
+    }
+    return { ran: wanted.length };
   }
 
   async function recordError(area, { id, message }, now = () => Date.now()) {
@@ -204,5 +223,5 @@
     return true;
   }
 
-  CO.userScripts = { availability, pagesToRegex, wrap, validateScripts, sync, recordError, chromeMajor, PREFIX, MAX_SCRIPTS, MAX_CODE, ID_RE };
+  CO.userScripts = { availability, pagesToRegex, wrap, validateScripts, sync, runFor, recordError, chromeMajor, PREFIX, MAX_SCRIPTS, MAX_CODE, ID_RE };
 })();

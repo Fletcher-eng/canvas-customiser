@@ -459,7 +459,7 @@
     <section aria-labelledby="customJsHeading" id="customJsSection">
       <h2 id="customJsHeading">Custom JavaScript</h2>
       <div class="dangerBox">
-        <p><strong>Read this first.</strong> Custom code can read everything on the page, including your grades and messages. Only use code you wrote yourself or fully trust. It never runs on quiz pages, and safe mode stops it.</p>
+        <p><strong>Read this first.</strong> Custom code can read everything on the page, including your grades and messages. Only use code you wrote yourself or fully trust. Easel only starts it on pages it may touch, never on a quiz or tool page, and not in safe mode. A script that is already running keeps running until you reload the page; it can call <code>easel.onSuspend(function () { ... })</code> to stop itself when Easel steps back.</p>
       </div>
       <div id="jsSetup" class="setupPanel" role="status" aria-live="polite">Checking whether this browser can run custom scripts.</div>
       <div class="row">
