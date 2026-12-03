@@ -40,7 +40,7 @@ async function notesPage(note, text) {
 test("typing then leaving the note saves it, and a reload shows markdown", async () => {
   const note = item({ type: "notes", w: 300, h: 260 });
   const { page, errors } = await notesPage(note);
-  assert.match(await page.locator('[data-id="' + note.id + '"]').textContent(), /Double click to write a note/);
+  assert.match(await page.locator('[data-id="' + note.id + '"]').textContent(), /double click, to write a note/);
   await page.locator('[data-id="' + note.id + '"] button', { hasText: "Edit" }).click();
   await page.locator('[data-id="' + note.id + '"] textarea').fill("# Plan\n* read\n* write");
   await page.mouse.click(900, 700);

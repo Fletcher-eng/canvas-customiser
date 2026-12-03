@@ -78,6 +78,16 @@
         const behavior = reduce ? "auto" : "smooth";
         host.setAttribute("data-scroll", behavior);
         scroller().scrollTo({ top: 0, behavior });
+        // The button hides at the top, so the focus moves to the page heading
+        // instead of falling to the body.
+        const top = doc.querySelector("#content h1") || doc.querySelector("h1") || doc.querySelector("[role=main]");
+        if (top) {
+          if (!top.hasAttribute("tabindex")) {
+            top.setAttribute("tabindex", "-1");
+            top.addEventListener("blur", () => top.removeAttribute("tabindex"), { once: true });
+          }
+          top.focus({ preventScroll: true });
+        }
       }, "backToTop click"));
       root.appendChild(button);
       doc.documentElement.appendChild(host);

@@ -59,7 +59,7 @@
     ".notes p,.notes ul,.notes ol,.notes pre{margin:.3em 0}",
     ".notes ul,.notes ol{padding-left:1.3em}",
     ".notes pre{background:" + RAISED + ";padding:6px;border-radius:4px;overflow:auto}",
-    ".notes a,.todo a{color:" + LINK + "}",
+    ".notes a,.todo a,.dueList a{color:" + LINK + "}",
     ".notes textarea{width:100%;height:calc(100% - 30px);min-height:60px;resize:none}",
     ".row{display:flex;align-items:center;gap:6px;justify-content:space-between}",
 
@@ -78,7 +78,9 @@
     ".todoRow{display:flex;align-items:flex-start;gap:6px;padding:3px 0;border-bottom:1px solid " + BORDER + "}",
     ".todoMain{flex:1;min-width:0}",
     ".todoCourse{font-size:12px;color:" + MUTED + "}",
-    ".urgency-overdue .badge{background:" + DANGER + ";color:#ffffff;border-color:" + DANGER + "}",
+    // The page colour is dark where the danger colour is light, and the
+    // other way round, so it reads well in every preset.
+    ".urgency-overdue .badge{background:" + DANGER + ";color:var(--co-bg, #ffffff);border-color:" + DANGER + "}",
     ".urgency-today .badge{background:#b45f06;color:#ffffff;border-color:#b45f06}",
     ".urgency-soon .badge{border-color:" + ACCENT + "}",
     ".done .todoTitle{text-decoration:line-through;color:" + MUTED + "}",

@@ -30,6 +30,8 @@
       row.append(count, button);
       const view = doc.createElement("div");
       view.tabIndex = 0;
+      view.setAttribute("role", "region");
+      view.setAttribute("aria-label", "Note");
       el.append(row, view);
       let area = null;
 
@@ -46,7 +48,7 @@
         if (t.trim() === "") {
           const hint = doc.createElement("p");
           hint.className = "hint";
-          hint.textContent = "Double click to write a note";
+          hint.textContent = "Choose Edit, or double click, to write a note";
           view.replaceChildren(hint);
         } else {
           view.replaceChildren(CO.markdown.toDom(CO.markdown.parse(t), doc));

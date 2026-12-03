@@ -1,5 +1,7 @@
 # Accessibility findings
 
+**Status after Stage 7B:** problems 1 to 7 and 9 are fixed, so `KNOWN_PROBLEMS` is now empty and the audit passes with no problems found. Problems 8 and 10 to 15 were found by reading the code, are not covered by the audit, and are still open. The audit was not extended to the Stage 6 screens one by one: the custom CSS and JavaScript editors, profiles, per course looks and master reset all live on the settings page, which the audit already walks section by section, so they are covered by that walk but no special check was added for them.
+
 This is the audit of every Easel screen that exists today (Stage 5 code). Nothing in `src/` was changed. The final stage fixes these, and removes each fixed id from `KNOWN_PROBLEMS` in `tests/integration/a11y.test.js`.
 
 ## How it was checked
@@ -12,7 +14,7 @@ Good news first: the popup and the settings page had no problems in light or dar
 
 ## Blocks use
 
-### 1. Next due titles are almost invisible in dark mode and High contrast
+### 1. Next due titles are almost invisible in dark mode and High contrast (fixed in Stage 7B)
 
 * **Screen:** Next due widget, in every dark preset and in the High contrast theme (light and dark).
 * **Element:** each assignment title link, `a.dueTitle`.
@@ -23,7 +25,7 @@ Good news first: the popup and the settings page had no problems in light or dar
 
 ## Hard to use
 
-### 2. The Overdue badge is white on light red in dark mode and High contrast
+### 2. The Overdue badge is white on light red in dark mode and High contrast (fixed in Stage 7B)
 
 * **Screen:** To do and Next due widgets, every dark preset and High contrast.
 * **Element:** `span.badge` in a row with the class `urgency-overdue`.
@@ -32,7 +34,7 @@ Good news first: the popup and the settings page had no problems in light or dar
 * **Fix:** `src/widgets/styles.js`, the rule `.urgency-overdue .badge{background:DANGER;color:#ffffff;...}`. Change `color:#ffffff` to `color:var(--co-bg, #ffffff)`. Dark presets have a light danger colour and a dark page colour, light themes the other way round, so the page colour contrasts well with the danger colour in all four presets and High contrast (for example `#15191d` on `#ff7b72` is about 7.0, white on `#c23c2d` is about 5.3).
 * **Ids:** `<look> | contrast | widget todo span.badge`, `<look> | contrast | widget nextDue span.badge` and the same with `editing`, for the six looks above (24 ids).
 
-### 3. After Done in the gear form, the focus is lost
+### 3. After Done in the gear form, the focus is lost (fixed in Stage 7B)
 
 * **Screen:** edit mode, any widget's gear form.
 * **Element:** the Done button.
@@ -41,7 +43,7 @@ Good news first: the popup and the settings page had no problems in light or dar
 * **Fix:** `src/widgets/editMode.js`, `closeForm(rec)`. Before `rec.form.remove()`, remember `const had = rec.form.contains(api.root.activeElement)`; after it, `if (had && rec.gear) rec.gear.focus()`.
 * **Id:** `focus return | focusReturn | gear form Done`.
 
-### 4. Escape in the gear form leaves edit mode completely
+### 4. Escape in the gear form leaves edit mode completely (fixed in Stage 7B)
 
 * **Screen:** edit mode, any gear form.
 * **Rule:** Escape and focus return. The edit mode Escape listener is on the document in the capture phase, so it runs before anything in the form and closes edit mode, the form and every tool button at once. The focus then falls to the body.
@@ -49,7 +51,7 @@ Good news first: the popup and the settings page had no problems in light or dar
 * **Fix:** `src/widgets/editMode.js`, the `onKey` function made in `enter()`. Before calling `exit()`, close the innermost open panel instead: if the palette is open, `closePalette()` and `dock.add.focus()`; else if a box has `rec.form` and the form contains `api.root.activeElement`, `closeForm(rec)` and `rec.gear.focus()`; only otherwise `exit()`. Call `e.preventDefault()` in the first two cases.
 * **Ids:** `focus return | escape | gear form Escape`, `focus return | focusReturn | gear form Escape`.
 
-### 5. After adding a widget from the palette, the focus is lost
+### 5. After adding a widget from the palette, the focus is lost (fixed in Stage 7B)
 
 * **Screen:** edit mode, palette.
 * **Rule:** focus return. `addWidget` closes the palette, and the focused palette button is removed with it.
@@ -57,14 +59,14 @@ Good news first: the popup and the settings page had no problems in light or dar
 * **Fix:** `src/widgets/editMode.js`, `addWidget(type)`. Keep the new item (`const it = newItem(...)`), and after `addItems([it])` and `closePalette()` focus its move handle: `const rec = api.boxes.get(it.id); (rec ? rec.el.querySelector("[data-co=handle]") : dock.add).focus()`.
 * **Id:** `focus return | focusReturn | palette adds a widget`.
 
-### 6. After deleting a widget, the focus is lost
+### 6. After deleting a widget, the focus is lost (fixed in Stage 7B)
 
 * **Screen:** edit mode, the Delete tool on any widget.
 * **Rule:** focus return. The box with the focused Delete button is removed.
 * **Fix:** `src/widgets/editMode.js`, `removeWidget(rec)`. Before removing, find the next box in `api.boxes` (or the previous one); after `api.render()`, focus that box's move handle, or `dock.add` when no box is left.
 * **Id:** `focus return | focusReturn | widget delete`.
 
-### 7. After Back to top, the focus is lost
+### 7. After Back to top, the focus is lost (fixed in Stage 7B)
 
 * **Screen:** any long Canvas page, the Back to top button.
 * **Rule:** focus return. The page scrolls to the top, the button hides itself (it only shows below 600 px), and the focus that was on it falls to the body. The next Tab then starts from wherever the browser guesses.
@@ -80,7 +82,7 @@ Good news first: the popup and the settings page had no problems in light or dar
 
 ## Polish
 
-### 9. The note view is a tab stop with no role (tested)
+### 9. The note view is a tab stop with no role (tested) (fixed in Stage 7B)
 
 * **Screen:** Notes widget.
 * **Element:** the view `div` with `tabIndex = 0` in `src/widgets/types/notes.js`.

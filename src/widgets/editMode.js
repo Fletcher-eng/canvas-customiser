@@ -224,7 +224,7 @@
     field(form, "Opacity", opacity, false);
     const done = api.make("button", "btn", "Done");
     done.type = "button";
-    done.addEventListener("click", () => closeForm(rec));
+    done.addEventListener("click", () => closeForm(rec, true));
     form.appendChild(done);
     if (rec.box && rec.box.top > api.viewport().h / 2) form.classList.add("above");
     rec.form = form;
@@ -234,21 +234,27 @@
     if (first) first.focus();
   }
 
-  function closeForm(rec) {
+  // The focus goes back to the gear that opened the form, so a keyboard
+  // user is not thrown to the top of the page.
+  function closeForm(rec, refocus) {
     if (!rec.form) return;
     rec.form.remove();
     rec.form = null;
     if (rec.gear) rec.gear.setAttribute("aria-expanded", "false");
+    if (refocus && rec.gear && rec.gear.isConnected) rec.gear.focus();
   }
 
   function removeWidget(rec) {
     const held = api.data.get(rec.id);
     if (Object.keys(held).length && !api.win.confirm("Delete this " + rec.label + " widget and what it holds?")) return;
     const s = api.settings;
+    const ids = s.widgets.items.map((i) => i.id);
+    const at = ids.indexOf(rec.id);
     s.widgets.items = s.widgets.items.filter((i) => i.id !== rec.id);
     api.data.remove(rec.id);
     api.render();
     api.save();
+    focusBox(ids[at + 1] || ids[at - 1]);
   }
 
   function decorate(rec) {
@@ -292,8 +298,18 @@
     const step = 0.03 * (n % 8);
     // Added away from the dashboard, a dashboard only widget would vanish at once.
     const showOn = api.routeId() === "dashboard" ? "dashboard" : "everywhere";
-    addItems([newItem(type, 0.1 + step, 0.1 + step, showOn)]);
+    const it = newItem(type, 0.1 + step, 0.1 + step, showOn);
+    addItems([it]);
     closePalette();
+    focusBox(it.id);
+  }
+
+  // Keeps the keyboard near the widgets after one is added or deleted.
+  function focusBox(id) {
+    const rec = id ? api.boxes.get(id) : null;
+    const target = rec && rec.el.querySelector("[data-co=handle]");
+    if (target) target.focus();
+    else if (dock) dock.add.focus();
   }
 
   function closePalette() {
@@ -408,8 +424,14 @@
   function enter() {
     if (!api || editing) return;
     editing = true;
+    // Escape inside an open gear form closes just that form.
     const onKey = CO.guard((e) => {
-      if (e.key === "Escape") exit();
+      if (e.key !== "Escape") return;
+      const open = [...api.boxes.values()].find((r) => r.form && e.composedPath().includes(r.form));
+      if (open) {
+        e.stopPropagation();
+        closeForm(open, true);
+      } else exit();
     }, "widget escape");
     api.doc.addEventListener("keydown", onKey, true);
     removeKeys = () => api && api.doc.removeEventListener("keydown", onKey, true);

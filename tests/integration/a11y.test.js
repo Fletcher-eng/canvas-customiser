@@ -15,52 +15,9 @@ const { item, openPage, sleep, until } = require("../helpers/widgets.js");
 const { audit } = require("../helpers/a11y.js");
 const { loadCO, plain, SRC } = require("../helpers/load.js");
 
-const KNOWN_PROBLEMS = [
-  "focus return | escape | gear form Escape",
-  "focus return | focusReturn | back to top",
-  "focus return | focusReturn | gear form Done",
-  "focus return | focusReturn | gear form Escape",
-  "focus return | focusReturn | palette adds a widget",
-  "focus return | focusReturn | widget delete",
-  "dark amoled editing | contrast | widget nextDue a.dueTitle",
-  "dark amoled editing | contrast | widget nextDue span.badge",
-  "dark amoled editing | contrast | widget todo span.badge",
-  "dark amoled | contrast | widget nextDue a.dueTitle",
-  "dark amoled | contrast | widget nextDue span.badge",
-  "dark amoled | contrast | widget todo span.badge",
-  "dark dark editing | contrast | widget nextDue a.dueTitle",
-  "dark dark editing | contrast | widget nextDue span.badge",
-  "dark dark editing | contrast | widget todo span.badge",
-  "dark dark | contrast | widget nextDue a.dueTitle",
-  "dark dark | contrast | widget nextDue span.badge",
-  "dark dark | contrast | widget todo span.badge",
-  "dark dim editing | contrast | widget nextDue a.dueTitle",
-  "dark dim editing | contrast | widget nextDue span.badge",
-  "dark dim editing | contrast | widget todo span.badge",
-  "dark dim | contrast | widget nextDue a.dueTitle",
-  "dark dim | contrast | widget nextDue span.badge",
-  "dark dim | contrast | widget todo span.badge",
-  "dark pastel editing | contrast | widget nextDue a.dueTitle",
-  "dark pastel editing | contrast | widget nextDue span.badge",
-  "dark pastel editing | contrast | widget todo span.badge",
-  "dark pastel | contrast | widget nextDue a.dueTitle",
-  "dark pastel | contrast | widget nextDue span.badge",
-  "dark pastel | contrast | widget todo span.badge",
-  "high contrast dark editing | contrast | widget nextDue a.dueTitle",
-  "high contrast dark editing | contrast | widget nextDue span.badge",
-  "high contrast dark editing | contrast | widget todo span.badge",
-  "high contrast dark | contrast | widget nextDue a.dueTitle",
-  "high contrast dark | contrast | widget nextDue span.badge",
-  "high contrast dark | contrast | widget todo span.badge",
-  "high contrast editing | contrast | widget nextDue a.dueTitle",
-  "high contrast editing | contrast | widget nextDue span.badge",
-  "high contrast editing | contrast | widget todo span.badge",
-  "high contrast | contrast | widget nextDue a.dueTitle",
-  "high contrast | contrast | widget nextDue span.badge",
-  "high contrast | contrast | widget todo span.badge",
-  "widget notes editing | role | widget notes div \"Plan Read the notes and revise .\"",
-  "widget notes | role | widget notes div \"Plan Read the notes and revise .\"",
-];
+// Empty since Stage 7B: every problem the audit finds was fixed. The
+// untested findings (8, 10 to 15) are still open in docs/A11Y_FINDINGS.md.
+const KNOWN_PROBLEMS = [];
 
 const CO = loadCO(["core/ns.js", "core/colour.js", "config/selectors.js", "core/tokens.js", "core/darkPresets.js",
   "core/schedule.js", "core/gradient.js", "core/keys.js", "config/schema.js", "core/themes.js", "core/themeLib.js"]);
