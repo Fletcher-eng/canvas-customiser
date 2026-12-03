@@ -241,7 +241,8 @@
         processEl(el);
         processed++;
         windowCount++;
-        if (processed >= PAGE_LIMIT) {
+        // The limit is for the first pass; later work is held to PER_SECOND.
+        if (firstPass && processed >= PAGE_LIMIT) {
           giveUp();
           return;
         }

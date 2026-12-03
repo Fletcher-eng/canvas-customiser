@@ -150,3 +150,22 @@ test("a very large page switches the pass off without errors", async () => {
   assert.deepEqual(errors, []);
   await page.close();
 });
+
+// Review part 1 W3: later re walks used to count toward the first pass
+// limit, so a long session switched the dark pass off for good.
+test("many later class changes never switch the pass off", async () => {
+  await darkOn();
+  const { page, errors } = await open(base + "/?fixture=darkTail");
+  await until(() => page.evaluate(() => document.documentElement.getAttribute("data-co-remap-done")), 3000);
+  const total = await page.evaluate(() => document.body.getElementsByTagName("*").length);
+  const rounds = Math.ceil(21000 / Math.max(1, total)) + 1;
+  for (let i = 0; i < rounds; i++) {
+    await page.evaluate((n) => document.body.classList.toggle("flip" + (n % 2)), i);
+    // Wait out the per second budget so each re walk really runs.
+    await page.waitForTimeout(Math.ceil(total / 1500) * 1000 + 300);
+  }
+  assert.equal(await page.evaluate(() => document.documentElement.getAttribute("data-co-remap")), null);
+  assert.ok((await tagCount(page)) > 100);
+  assert.deepEqual(errors, []);
+  await page.close();
+});
