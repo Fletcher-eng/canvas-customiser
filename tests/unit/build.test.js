@@ -236,12 +236,13 @@ test("no network APIs in src outside the Canvas data client", () => {
   assert.ok(fonts.includes('credentials: "omit"'));
   assert.ok(/if \(Array\.isArray\(CO\.testHosts\)\)/.test(fonts));
   assert.equal((fonts.match(/fetch\(/g) || []).length, 1);
-  // The feed download names no host of its own, sends no cookies, follows
-  // no redirect by itself, and has exactly one fetch.
+  // The feed download names no host of its own, sends no cookies, checks
+  // where a followed redirect ended (Stage 7B plan), and has one fetch.
   const feeds = fs.readFileSync(FEED_FETCH, "utf8");
   assert.deepEqual(feeds.match(/https?:\/\/[a-z0-9.-]+/gi) || [], []);
   assert.ok(feeds.includes('credentials: "omit"'));
-  assert.ok(feeds.includes('redirect: "manual"'));
+  assert.ok(feeds.includes('redirect: "follow"'));
+  assert.ok(feeds.includes("end.hostname.toLowerCase() !== host"));
   assert.equal((feeds.match(/globalThis\.fetch\(/g) || []).length, 1);
   const api = fs.readFileSync(FETCH_ALLOWED, "utf8");
   assert.ok(!/method:\s*"(POST|PUT|DELETE|PATCH)"/.test(api));

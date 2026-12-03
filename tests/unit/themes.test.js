@@ -376,6 +376,10 @@ test("privacy elements are derived, unverified and safe", () => {
   }
   assert.ok(S.elements.privateNames.css.includes(".fs-exclude"));
   assert.ok(S.elements.privateGrades.css.includes("#grades_summary .grade"));
+  // Review part 2 W5: the grades page total and other score places (guesses).
+  for (const sel of ["#student-grades-final", "#student-grades-right-content .grade", ".course_details .percent", ".submission_details .grade"]) {
+    assert.ok(S.elements.privateGrades.css.split(", ").includes(sel), sel);
+  }
 });
 
 test("privacy css blurs names and grades only when each switch is on", () => {

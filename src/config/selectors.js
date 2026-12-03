@@ -156,7 +156,9 @@
       // Privacy mode. fs-exclude is Canvas's own mark for personal details
       // (seen on the avatar). The grade list is a starter, not complete.
       privateNames:   { css: ".fs-exclude, #global_nav_profile_link .menu-item-icon-container, .ic-avatar", status: "unverified", source: "derived" },
-      privateGrades:  { css: "#grades_summary .grade, #grades_summary .score_holder, .student_assignment .assignment_score", status: "unverified", source: "derived" },
+      // The total, the all courses table and the submission score were added
+      // from the review, not seen on a real Canvas.
+      privateGrades:  { css: "#grades_summary .grade, #grades_summary .score_holder, .student_assignment .assignment_score, #student-grades-final, #student-grades-right-content .grade, .course_details .percent, .submission_details .grade", status: "unverified", source: "derived" },
     },
 
     // Frames dark mode looks at. Same origin frames (the editor, about:blank
