@@ -93,6 +93,24 @@ test("a page that loads with a tool frame never shows widgets, the pet or dark f
   await page.close();
 });
 
+// Review part 3 I1: shard and SIS course ids in the address.
+test("a tool page on a course with a shard or SIS id is suspended too", async () => {
+  await setSettings(env.sw, everything());
+  for (const id of ["12~345", "sis_course_id:ABC"]) {
+    const { page, errors } = await openPage(env, base + "/courses/" + id + "/assignments/6?fixture=toolLaunch&now=1");
+    assert.equal(await waitFor(() => state(page), "neverTouch", 1500), "neverTouch", id);
+    await page.waitForTimeout(1000);
+    assert.equal(await hasHost(page), false, id);
+    assert.equal(await pets(page), 0, id);
+    assert.equal(await sheets(page), 0, id);
+    await page.keyboard.press("Control+KeyK");
+    await page.waitForTimeout(400);
+    assert.equal(await page.locator("#coSearchHost").count(), 0, id);
+    assert.deepEqual(errors, [], id);
+    await page.close();
+  }
+});
+
 test("a frame on a quiz host is never styled and suspends the course page", async () => {
   await setSettings(env.sw, everything());
   const { page } = await openPage(env, base + "/courses/1/pages/intro?fixture=toolLaunch");

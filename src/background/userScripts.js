@@ -73,7 +73,7 @@
   // cannot swallow the closing code.
   function wrap(script, quizPattern, pageRegexes, selectors) {
     const S = selectors || CO.selectors;
-    const coursePath = (S.integrity && S.integrity.coursePath) || "^/courses/\\d+(/|$)";
+    const coursePath = (S.integrity && S.integrity.coursePath) || "^/courses/[^/]+(/|$)";
     const toolCss = (S.elements.toolLaunchFrames && S.elements.toolLaunchFrames.css) || "iframe#tool_content";
     const quizParts = (S.frames && S.frames.neverTouchFrameHosts && S.frames.neverTouchFrameHosts.hosts) || ["quiz"];
     const lines = [

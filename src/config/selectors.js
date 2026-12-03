@@ -24,14 +24,15 @@
   CO.selectors = {
     schema: 1,
 
-    // Pages recognised from location.pathname. First match wins.
+    // Pages recognised from location.pathname. First match wins. Course and
+    // item ids may be shard ids (12~345) or SIS ids, so any path part counts.
     // neverTouch pages get no scripts, no custom CSS and no theme from us (academic integrity).
     routes: [
-      { id: "quizTake",  test: "^/courses/\\d+/quizzes/\\d+/(take|questions)", neverTouch: true, status: "unverified", source: "author memory" },
+      { id: "quizTake",  test: "^/courses/[^/]+/quizzes/[^/]+/(take|questions)", neverTouch: true, status: "unverified", source: "author memory" },
       { id: "dashboard", test: "^/?$",                          status: "verified", checked: "2026-12-01", source: "probe" },
-      { id: "courseHome", test: "^/courses/\\d+/?$",            status: "unverified", source: "author memory" },
-      { id: "assignment", test: "^/courses/\\d+/assignments/\\d+", status: "verified", checked: "2026-12-01", source: "probe" },
-      { id: "grades",     test: "^/(courses/\\d+/)?grades",      status: "verified", checked: "2026-12-01", source: "probe" },
+      { id: "courseHome", test: "^/courses/[^/]+/?$",            status: "unverified", source: "author memory" },
+      { id: "assignment", test: "^/courses/[^/]+/assignments/[^/]+", status: "verified", checked: "2026-12-01", source: "probe" },
+      { id: "grades",     test: "^/(courses/[^/]+/)?grades",      status: "verified", checked: "2026-12-01", source: "probe" },
       { id: "inbox",      test: "^/conversations",               status: "unverified", source: "author memory" },
       { id: "calendar",   test: "^/calendar",                    status: "unverified", source: "author memory" },
     ],
@@ -176,7 +177,7 @@
     // suspends Easel completely, the same as a quiz route.
     integrity: {
       courseRoutes: ["courseHome", "assignment"],
-      coursePath: "^/courses/\\d+(/|$)",
+      coursePath: "^/courses/[^/]+(/|$)",
     },
 
     // Which elements each feature needs, per page and layout. This drives the health check:

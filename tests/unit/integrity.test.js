@@ -63,3 +63,26 @@ test("the tool launch list lives in selectors", () => {
   assert.equal(S.elements.toolLaunchFrames.css, "iframe#tool_content, iframe[data-lti-launch], iframe.tool_launch, .tool_content_wrapper iframe");
   assert.equal(S.elements.toolLaunchFrames.source, "derived");
 });
+
+// Review part 3 I1: Canvas also uses shard ids (12~345) and SIS ids in
+// course addresses, and those pages must be gated the same way.
+test("course ids that are not plain digits are gated like digit ones", () => {
+  const launch = frame({ id: "tool_content", src: "about:blank" });
+  for (const id of ["12~345", "sis_course_id:ABC", "sis_course_id%3AABC-2026", "lti_context_id:x9"]) {
+    const assignment = "/courses/" + id + "/assignments/6";
+    const r = CO.route.detect(assignment, S.routes);
+    assert.equal(r.id, "assignment", assignment);
+    assert.deepEqual(plain(CO.integrity.pageState(doc(assignment, [launch]), r.id, S)), { suspended: true, reason: "toolFrame" }, assignment);
+    const take = "/courses/" + id + "/quizzes/7~8/take";
+    assert.equal(CO.route.detect(take, S.routes).neverTouch, true, take);
+    const page = "/courses/" + id + "/pages/intro";
+    assert.equal(CO.integrity.pageState(doc(page, [launch]), CO.route.detect(page, S.routes).id, S).suspended, true, page);
+    assert.equal(CO.route.detect("/courses/" + id, S.routes).id, "courseHome");
+    assert.equal(CO.route.detect("/courses/" + id + "/grades", S.routes).id, "grades");
+    // With the integrity gate open, the page is not suspended for nothing.
+    assert.equal(CO.integrity.pageState(doc(page, []), "unknown", S).suspended, false);
+  }
+  // Quiz frames named with a protocol relative address are read too.
+  const rel = frame({ src: "//abc.quiz-lti-iad-prod.instructure.com/x" });
+  assert.equal(CO.integrity.pageState(doc("/courses/12~345/assignments/6", [rel]), "assignment", S).reason, "quizFrame");
+});
