@@ -8,7 +8,7 @@
 
 **Tech Stack:** Unchanged. Zero npm dependencies. Playwright for browser tests. Firefox is **not installed** in this container, so the Firefox build can only be checked statically; say so honestly.
 
-**Spec:** `docs/PLAN.md` (Phase 7 in the brief). Read every `docs/PHASE*_REPORT.md` first, then `docs/REVIEW_PART1.md` and `docs/REVIEW_PART2.md` (written by independent reviewers) and `docs/STAGE7A_REPORT.md` (the documents and tools already merged into this branch).
+**Spec:** `docs/PLAN.md` (Phase 7 in the brief). Read every `docs/PHASE*_REPORT.md` first, then `docs/REVIEW_PART1.md`, `docs/REVIEW_PART2.md` and `docs/REVIEW_PART3.md` (independent reviews of everything built), `docs/STAGE7A_REPORT.md` (documents and tools) and `docs/A11Y_FINDINGS.md` plus the audit in `tests/integration/a11y.test.js` (an accessibility audit already written, with a `KNOWN_PROBLEMS` list). All of these are already merged into this branch.
 
 ## Global Constraints
 
@@ -52,6 +52,13 @@ tests/integration/safety.test.js a11y.test.js tour.test.js
 * [ ] **Step 2:** Also fix these known weak spots from the stage reports, each with a failing test first:
   * **Dropped scores:** `CO.grades.calcCourse` drops the lowest scores one by one, but Canvas chooses the drops that give the student the best total. Implement the best total choice (try dropping each allowed combination for the group sizes involved, or the equivalent greedy that Canvas uses for equal weighting by points; keep it fast for groups up to 60 assignments) and keep the mismatch warning in the what if tool.
   * **Calendar feed redirects:** a feed request with `redirect: "manual"` returns an opaque response, so every redirect is refused even to the same host. Use `redirect: "follow"` with `credentials: "omit"` instead, then after the response compare `new URL(response.url).host` with the host the author granted: refuse and store nothing when it differs, accept when it is the same host. Hosts without permission already fail because of browser rules, so say so in a comment. Add tests with the mock server (same host redirect works, other host redirect is refused, no secret in any message).
+  * **The audit tool misses real violations** (`REVIEW_PART2.md` I2): it passed on 15 planted violations (`Function(...)`, indirect eval, `innerHTML +=`, `el["innerHTML"] =`, `sendBeacon`, `XMLHttpRequest`, `WebSocket`, `srcdoc`, `setHTMLUnsafe`, dynamic `import()`, and a `.cjs` file was not scanned). Make `tools/audit.mjs` catch every one with a test per rule on a planted temp copy, scan `.js`, `.mjs` and `.cjs`, and keep it free of false positives on `src`.
+  * **`tools/build.mjs --out` deletes its target** (I3): pointing it at `src` deleted the source. Refuse any `--out` that is not inside this repo's `dist/` folder or the system temp folder, refuse paths that contain `src`, the repo root or a parent of the repo, and only delete a folder that holds a marker file the build wrote earlier (`.easelBuild`). Test each refusal.
+  * **Privacy mode state** (I4): the popup shows privacy as on while safe mode or the master switch makes it do nothing. Show the real state ("Privacy mode is on but paused by safe mode") and test it.
+  * **Firefox lazy loading** (W1): `lazy.js` refuses to load a module when `sender.documentId` is missing, but Firefox probably does not send it. When it is missing, fall back to `frameIds: [0]` and have every lazy module's start code re check the integrity gate for the page it actually runs in; fix `docs/FIREFOX.md` to match.
+  * **Shortcut keys** (W2, W3): key matching must use the typed character first and the physical key only when the typed one is not a letter or digit (Dvorak, AZERTY, QWERTZ must not trigger two shortcuts); refuse reserved combos (Ctrl or Cmd plus C, V, X, A, Z, Y, W, T, N, R, F5, Alt plus F4, and the safe mode command key) with a clear message.
+  * **Search terms** (W4): do not keep typed search words in `storage.session`; keep them in memory only.
+  * **Grades blur** (W5, unconfirmed): add a grades page total and score cells to the privacy targets as derived guesses and say so in the checklist.
   * Any item listed under "Open problems" in `docs/PHASE3A_REPORT.md`, `docs/PHASE3B_REPORT.md`, `docs/PHASE4_REPORT.md`, `docs/PHASE5_REPORT.md` and `docs/PHASE6_REPORT.md` that can be fixed without a real Canvas.
 * [ ] **Step 3:** Run `npm test` and `npm run test:int` twice; confirm all PASS.
 * [ ] **Step 4: Commit** one commit per fix, message `Fix: <short name>`.
@@ -64,22 +71,20 @@ tests/integration/safety.test.js a11y.test.js tour.test.js
 * [ ] **Step 2: Run `npm run test:int`; fix the code (not the tests) until PASS.**
 * [ ] **Step 3: Commit** `Add cross feature safety tests`, then push the branch.
 
-### Task 3: Accessibility pass
+### Task 3: Accessibility fixes
 
-**Files:** Create `tests/helpers/a11y.js`, `tests/integration/a11y.test.js`. Modify any UI file the checks flag.
+**Files:** `docs/A11Y_FINDINGS.md` (input), `tests/integration/a11y.test.js` (already written: it fails on a new problem and on a known problem that has disappeared), any UI file the findings name.
 
-**Interfaces:** `a11y.audit(page, { roots }): Promise<{ problems: string[] }>` runs in the page and checks, for the given roots (open shadow roots included): every `button`, `a[href]`, `input`, `select`, `textarea` and `[role=button]` has an accessible name (text, `aria-label`, `aria-labelledby` or an associated `label`); every input has a label; images have `alt` (or are `aria-hidden`); `role`s used are in a short allowed list; `tabindex` is never above 0; every element with `onclick` style behaviour is a button or link (check `div` and `span` with click listeners is not possible, so check by the allowed roles list and by a keyboard walk); a **keyboard walk** presses `Tab` up to 200 times and verifies that every interactive element in the roots receives focus at least once, focus is visible (computed `outline` or box shadow not none, or a `:focus-visible` rule exists), and focus never gets stuck on one element for 3 presses; a touch target check that interactive elements are at least 24 by 24 CSS pixels; a heading order check on options (no skipped levels); `html[lang]` exists on every extension page; a contrast check using `CO.colour.contrast` on computed text and background colours of visible text nodes (ignoring transparent backgrounds by walking up) requiring 4.5 (3 for large text).
-
-* [ ] **Step 1: Write the tests.** Run the audit on the popup, every options section (open each in turn), the widgets overlay (dock, edit mode, palette, gear form, each widget type with mock data), the search dialog, the focus mode exit button, back to top, in light and in each dark preset and in the High contrast stock theme. Include a case that the audit fails on a deliberately bad fixture (a button with no name) to prove it works (Review Focus 5 applies here too).
-* [ ] **Step 2: Run, read the problems, fix the UI code** (names, labels, focus styles, sizes, contrast) until the audit is clean. Add `lang`, fix heading levels, make `Escape` and focus return consistent in dialogs.
-* [ ] **Step 3: Run `npm test` and `npm run test:int`; confirm PASS.**
-* [ ] **Step 4: Commit** `Add accessibility checks and fixes`.
+* [ ] **Step 1:** Read `docs/A11Y_FINDINGS.md` and the `KNOWN_PROBLEMS` list. Extend the audit to cover the screens added since it was written (Stage 6: custom CSS and JavaScript editors, profiles, per course overrides, master reset, the Stage 6 popup controls) and any screen it skipped; record new problems in `A11Y_FINDINGS.md` and `KNOWN_PROBLEMS`.
+* [ ] **Step 2:** Fix every problem, worst first (blocks use, then hard to use, then polish): names, labels, focus styles, focus order, target sizes, contrast in light, every dark preset and the High contrast theme, heading levels, `lang`, consistent Escape and focus return in dialogs. Remove each id from `KNOWN_PROBLEMS` as it is fixed. The target is an empty list; for anything that cannot be fixed, keep the id and write the reason next to it in the findings file.
+* [ ] **Step 3:** Run `npm test` and `npm run test:int` twice; confirm PASS.
+* [ ] **Step 4: Commit** `Fix accessibility problems`.
 
 ### Task 4: Check the documents against the final code
 
 **Files:** `docs/PRIVACY.md`, `docs/PERMISSIONS.md`, `docs/STORE_LISTING.md`, `docs/TEST_CHECKLIST.md`, `docs/FIREFOX.md`, `README.md`.
 
-* [ ] **Step 1:** Read `docs/STAGE7A_REPORT.md` and the list of sentences that depend on Stage 5 and 6 features. For every claim in every document, find the code that makes it true (search the source). Fix each sentence that is wrong, add each feature that is missing, and remove each claim that is not true. Make sure every item that is unverified on a real Canvas (see every stage report) has a specific step in `docs/TEST_CHECKLIST.md`.
+* [ ] **Step 1:** Read `docs/STAGE7A_REPORT.md`, the section "Document claims that are wrong" in `docs/REVIEW_PART2.md` (about 26 sentences: "never runs on quiz taking pages", "nothing leaves your device" while search asks the school's Canvas, the privacy mode wording, the Firefox `documentId` line, features still marked planned, a missing `search/` and `layout/` in the README layout, the `?easel_safe=1` description, and more) and the list of sentences that depend on Stage 5 and 6 features. The manifest `description` in `src/manifest.json` must also stop saying nothing leaves the device (suggested wording: "Theme and organise Canvas LMS in your own browser. No accounts, no tracking. Anything that leaves your device is something you switched on."). For every claim in every document, find the code that makes it true (search the source). Fix each sentence that is wrong, add each feature that is missing, and remove each claim that is not true. Make sure every item that is unverified on a real Canvas (see every stage report) has a specific step in `docs/TEST_CHECKLIST.md`.
 * [ ] **Step 2:** Run `node tools/audit.mjs` and `node tools/build.mjs --firefox --zip`; confirm clean.
 * [ ] **Step 3: Commit** `Check documents against the final code`, then push the branch.
 
