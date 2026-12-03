@@ -118,3 +118,29 @@ test("an export carries the note and an import restores it", async () => {
   assert.ok(await until(() => page.locator('[data-id="' + note.id + '"] p', { hasText: "remember this" }).count()));
   await page.close();
 });
+
+// Review part 1 W9: a note too long to store used to vanish on Done.
+test("a note too long to store stays open with a lasting message", async () => {
+  const note = item({ type: "notes", w: 300, h: 260 });
+  const { page, errors } = await notesPage(note, "old text");
+  const card = page.locator('[data-id="' + note.id + '"]');
+  await card.locator("button", { hasText: "Edit" }).click();
+  const long = '"\n'.repeat(6000);
+  await card.locator("textarea").evaluate((el, v) => {
+    el.value = v;
+    el.dispatchEvent(new Event("input"));
+  }, long);
+  await card.locator("button", { hasText: "Done" }).click();
+  await sleep(400);
+  assert.equal(await card.locator("textarea").count(), 1, "the box stayed open");
+  assert.equal((await card.locator("textarea").inputValue()).length, long.length);
+  assert.match(await card.textContent(), /Too long to save/);
+  assert.equal(await noteText(note.id), "old text");
+  // Shortening it lets Done save and close.
+  await card.locator("textarea").fill("short now");
+  await card.locator("button", { hasText: "Done" }).click();
+  assert.equal(await waitFor(() => noteText(note.id), "short now", 3000), "short now");
+  assert.equal(await card.locator("textarea").count(), 0);
+  assert.deepEqual(errors, []);
+  await page.close();
+});

@@ -53,15 +53,21 @@
         }
       }
 
+      // Line breaks and quotes cost extra once stored, so a note under the
+      // box limit can still be too long; then the box stays open.
       function save() {
-        if (!area) return;
+        if (!area) return true;
         const ok = ctx.data.set({ text: area.value.slice(0, MAX_TEXT) });
-        if (!ok) count.textContent = "Too long to save";
+        count.textContent = ok ? area.value.length + " of " + MAX_TEXT : "Too long to save. Make the note shorter.";
+        return ok;
       }
 
       function finish() {
         if (!area) return;
-        save();
+        if (!save()) {
+          area.focus();
+          return;
+        }
         area.remove();
         area = null;
         view.hidden = false;
@@ -74,10 +80,7 @@
         area.maxLength = MAX_TEXT;
         area.value = text();
         area.setAttribute("aria-label", "Note text");
-        area.addEventListener("input", () => {
-          count.textContent = area.value.length + " of " + MAX_TEXT;
-          save();
-        });
+        area.addEventListener("input", save);
         area.addEventListener("blur", (e) => {
           // Clicking Done also blurs; let the click finish it instead.
           if (e.relatedTarget === button) return;
