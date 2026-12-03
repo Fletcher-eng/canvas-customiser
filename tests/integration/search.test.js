@@ -130,6 +130,9 @@ test("course search waits for quiet, sends one chain, never overlaps, and keeps 
     pwned: window.__pwned,
   }));
   assert.deepEqual(r, { imgs: 0, pwned: undefined });
+  // Review part 2 W4: typed words stay in memory, never in session storage.
+  const session = await env.sw.evaluate(() => chrome.storage.session.get(null));
+  assert.ok(!JSON.stringify(session).includes("essay"), "search words in storage.session: " + Object.keys(session).join(", "));
   // A result whose html_url points elsewhere is rebuilt as a path on this site.
   const idx = t.findIndex((x) => x.includes("<img"));
   await options(page).nth(idx).click();

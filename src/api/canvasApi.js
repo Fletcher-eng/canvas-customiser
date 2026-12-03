@@ -330,6 +330,21 @@
   }
 
   const SEARCH_TTL = 60000;
+  // Search has its own client with a memory only cache, so the words a
+  // student types never reach storage and vanish with the tab.
+  let searchClient = null;
+  function getSearchClient() {
+    if (!searchClient) {
+      searchClient = createClient({
+        fetch: (url, init) => globalThis.fetch(url, init),
+        sleep: (ms) => new Promise((resolve) => setTimeout(resolve, ms)),
+        now: () => Date.now(),
+        origin: location.origin,
+        cache: memoryCache(),
+      });
+    }
+    return searchClient;
+  }
   const SLUG = /^[A-Za-z0-9._~%-]{1,200}$/;
 
   function cut(text) {
@@ -359,7 +374,7 @@
     const id = typeof courseId === "string" ? courseId : "";
     const t = typeof term === "string" ? term.trim().slice(0, 100) : "";
     if (!/^\d{1,20}$/.test(id) || t.length < 2) return [];
-    const client = getClient();
+    const client = getSearchClient();
     const origin = location.origin;
     const out = [];
     try {
