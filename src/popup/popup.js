@@ -24,9 +24,23 @@
 
   async function showSafe() {
     safeBox.checked = await CO.safeMode.get(area);
+    showPrivacyState();
+  }
+
+  // The blur is part of the theme sheet, so safe mode or the main switch
+  // silently turn it off; the help line says so instead of a switch that lies.
+  const privacyHelp = document.getElementById("privacyHelp");
+  let lastSettings = null;
+  function showPrivacyState() {
+    const on = Boolean(lastSettings && lastSettings.privacy.enabled);
+    let text = "Blurs names and grades for screenshots.";
+    if (on && safeBox.checked) text = "Privacy mode is on but paused by safe mode, so nothing is blurred.";
+    else if (on && lastSettings.enabled === false) text = "Privacy mode is on but paused because Easel is switched off, so nothing is blurred.";
+    privacyHelp.textContent = text;
   }
 
   safeBox.addEventListener("change", () => {
+    showPrivacyState();
     CO.safeMode.set(area, safeBox.checked).catch(() => showSafe());
   });
 
@@ -58,6 +72,8 @@
 
   async function showWidgets() {
     const { settings } = await store.load();
+    lastSettings = settings;
+    showPrivacyState();
     widgetsBox.checked = settings.widgets.enabled;
     for (const [box, read] of switches) box.checked = read(settings);
     for (const r of modeRadios) r.checked = r.value === settings.appearance.mode;
@@ -139,7 +155,10 @@
 
   ext.storage.onChanged.addListener((changes, areaName) => {
     if (areaName !== "local") return;
-    if (changes[CO.KEYS.safeMode]) safeBox.checked = changes[CO.KEYS.safeMode].newValue === true;
+    if (changes[CO.KEYS.safeMode]) {
+      safeBox.checked = changes[CO.KEYS.safeMode].newValue === true;
+      showPrivacyState();
+    }
     if (changes[CO.KEYS.health]) renderHealth(changes[CO.KEYS.health].newValue);
     if (changes[CO.KEYS.settings]) showWidgets().catch(() => {});
   });

@@ -135,6 +135,25 @@ test("the popup privacy switch works", async () => {
   await page.close();
 });
 
+// Review part 2 I4: the switch said on while safe mode made it do nothing.
+test("the popup says when privacy mode is paused by safe mode or by Easel being off", async () => {
+  await setSettings(env.sw, { privacy: { enabled: true } });
+  const popup = await env.ctx.newPage();
+  await popup.goto("chrome-extension://" + env.extId + "/popup/popup.html");
+  const help = popup.locator("#privacyHelp");
+  assert.equal(await waitFor(() => help.textContent(), "Blurs names and grades for screenshots."), "Blurs names and grades for screenshots.");
+  await popup.getByRole("switch", { name: "Safe mode" }).check();
+  const paused = "Privacy mode is on but paused by safe mode, so nothing is blurred.";
+  assert.equal(await waitFor(() => help.textContent(), paused), paused);
+  assert.equal(await popup.getByRole("switch", { name: "Privacy mode" }).isChecked(), true);
+  await popup.getByRole("switch", { name: "Safe mode" }).uncheck();
+  assert.equal(await waitFor(() => help.textContent(), "Blurs names and grades for screenshots."), "Blurs names and grades for screenshots.");
+  await setSettings(env.sw, { enabled: false, privacy: { enabled: true } });
+  const off = "Privacy mode is on but paused because Easel is switched off, so nothing is blurred.";
+  assert.equal(await waitFor(() => help.textContent(), off), off);
+  await popup.close();
+});
+
 test("the options Privacy section sets the switches and says what is not covered", async () => {
   const { page } = await open({});
   const options = await env.ctx.newPage();
