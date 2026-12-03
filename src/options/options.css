@@ -299,3 +299,20 @@ h3 {
 .pageList label {
   margin-right: 12px;
 }
+
+.dangerBox {
+  border: 2px solid #c4191f;
+  border-radius: 6px;
+  padding: 4px 12px;
+  margin: 8px 0;
+}
+.setupPanel {
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  padding: 8px 12px;
+  margin: 8px 0;
+}
+.setupPanel input[type=text] {
+  width: 100%;
+  box-sizing: border-box;
+}

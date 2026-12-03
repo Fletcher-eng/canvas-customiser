@@ -427,6 +427,29 @@
       </div>
     </section>
 
+    <section aria-labelledby="customJsHeading" id="customJsSection">
+      <h2 id="customJsHeading">Custom JavaScript</h2>
+      <div class="dangerBox">
+        <p><strong>Read this first.</strong> Custom code can read everything on the page, including your grades and messages. Only use code you wrote yourself or fully trust. It never runs on quiz pages, and safe mode stops it.</p>
+      </div>
+      <div id="jsSetup" class="setupPanel" role="status" aria-live="polite">Checking whether this browser can run custom scripts.</div>
+      <div class="row">
+        <label for="customJsEnabled">Run custom scripts</label>
+        <input type="checkbox" role="switch" id="customJsEnabled">
+      </div>
+      <p id="jsHint" class="help">In the code box, Tab adds two spaces. Press Escape, then Tab, to leave the box. New scripts start switched off.</p>
+      <div id="jsList"></div>
+      <div class="row">
+        <button type="button" id="newJsScript">New script</button>
+      </div>
+      <h3>Last errors</h3>
+      <p class="help">Errors your scripts throw are listed here. A typing mistake that stops a script from starting only shows in the page console.</p>
+      <ul id="jsErrors" class="netlog"></ul>
+      <div class="row">
+        <button type="button" id="clearJsErrors">Clear errors</button>
+      </div>
+    </section>
+
     <section aria-labelledby="customCodeHeading" id="customCodeSection">
       <h2 id="customCodeHeading">Custom code files</h2>
       <p class="help">Custom code is never part of Export settings. Share it with its own file instead. Imported code always arrives switched off.</p>
@@ -489,5 +512,7 @@
   <script src="../core/customCss.js"></script>
   <script src="customCssCheck.js"></script>
   <script src="editors.js"></script>
+  <script src="../background/userScripts.js"></script>
+  <script src="jsPanel.js"></script>
 </body>
 </html>
