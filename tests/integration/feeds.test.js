@@ -44,7 +44,7 @@ async function addFeed(options, name, url) {
 }
 
 function assertNoSecret(label, text) {
-  for (const part of [TOKEN, "/calendar/ical/class", "feed.ics", "missing.ics"]) assert.ok(!String(text).includes(part), label + " holds " + part);
+  for (const part of [TOKEN, "/calendar/ical/class", "feed.ics", "missing.ics", "toSame.ics", "toOther.ics"]) assert.ok(!String(text).includes(part), label + " holds " + part);
 }
 
 test("adding a feed keeps the link only in feedSecrets and loads its events", async (t) => {
@@ -182,4 +182,34 @@ test("removing a feed on the school's own domain keeps the domain, its scripts a
   const ids = await env.sw.evaluate(() => chrome.scripting.getRegisteredContentScripts().then((l) => l.map((s) => s.id).sort()));
   assert.deepEqual(ids, ["coEarly:" + HOST, "coIdle:" + HOST]);
   await options.close();
+});
+
+// Phase 4 open problem: a redirect to the same host used to be refused too.
+test("a feed redirect to the same host works and one to another host is refused", async (t) => {
+  if (!servers.httpsPort) return t.skip("no openssl");
+  const { options, consoleText } = await openOptions();
+  await addFeed(options, "Moved calendar", feedUrl("toSame.ics"));
+  assert.equal(await waitFor(async () => /events? found/.test(await options.locator("#feedStatus").textContent()), true, 8000), true);
+  const reqs = (await servers.log()).feedRequests;
+  assert.deepEqual(reqs.map((r) => r.path.split("/").pop()), ["toSame.ics", "feed.ics"]);
+  assert.ok(reqs.every((r) => r.cookie === ""), "no cookies are sent");
+  const ids = Object.keys(await getLocal(env.sw, "feedSecrets"));
+  assert.equal(ids.length, 1);
+  assert.ok((await getLocal(env.sw, "feedEvents"))[ids[0]].events.length > 0);
+  await options.close();
+
+  await clearLocal(env.sw);
+  await setSettings(env.sw, {});
+  await servers.setState({});
+  const second = await openOptions();
+  await addFeed(second.options, "Sneaky calendar", feedUrl("toOther.ics"));
+  assert.equal(await waitFor(async () => /another address/.test(await second.options.locator("#feedStatus").textContent()), true, 8000), true);
+  // The browser did follow it, which is why the end address is checked.
+  assert.deepEqual((await servers.log()).feedRequests.map((r) => r.host.split(":")[0]), ["feeds.myschool.test", "canvas.myschool.test"]);
+  assert.deepEqual(await getLocal(env.sw, "feedSecrets") || {}, {});
+  assert.deepEqual(await getLocal(env.sw, "feedEvents") || {}, {});
+  assert.deepEqual((await getLocal(env.sw, "settings")).feeds, []);
+  for (const [label, text] of [["status", await second.options.locator("#feedStatus").textContent()], ["console", consoleText.concat(second.consoleText).join("\n")],
+    ["network log", JSON.stringify(await getLocal(env.sw, "networkLog") || [])]]) assertNoSecret(label, text);
+  await second.options.close();
 });

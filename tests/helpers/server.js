@@ -185,6 +185,14 @@ function feedRequest(req, res, url, ctl) {
     res.end("<!doctype html><html><body>Sign in</body></html>");
     return;
   }
+  // Redirect stand ins: one to the same host, one to the other test host.
+  if (name === "toSame.ics" || name === "toOther.ics") {
+    const [hostName, port] = String(req.headers.host || "").split(":");
+    const target = name === "toSame.ics" ? hostName : hostName === "feeds.myschool.test" ? "canvas.myschool.test" : "feeds.myschool.test";
+    res.writeHead(302, { Location: "https://" + target + ":" + port + url.pathname.replace(/[^/]+$/, "feed.ics") });
+    res.end();
+    return;
+  }
   const file = path.join(FIXTURES, name);
   if (!/^[A-Za-z]{1,40}\.ics$/.test(name) || !fs.existsSync(file)) {
     res.writeHead(404, { "Content-Type": "text/plain" });

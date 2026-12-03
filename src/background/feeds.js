@@ -3,7 +3,7 @@
  * A feed link is a secret (anyone holding a Google "secret address" can read
  * that calendar), so the link is read from feedSecrets only for the request
  * itself and never put in a reply, an error, the Network log or the console.
- * Requests send no cookies, follow no redirect to another host, stop after
+ * Requests send no cookies, refuse a redirect that ends on another host, stop after
  * 15 seconds and stop reading after 2 MB.
  */
 (function () {
@@ -116,46 +116,41 @@
     return new TextDecoder("utf-8").decode(all);
   }
 
+  // Redirects are followed, because Chrome hides where a manual redirect
+  // goes, and the final address is checked before anything is read. A
+  // redirect to a host Easel has no permission for already fails inside
+  // the browser, since no cookies are sent and the site gives no CORS
+  // answer; this check also refuses other hosts that are allowed.
   async function download(url, host, d) {
-    let target = url;
-    for (let hop = 0; hop < 2; hop++) {
-      // Logged first, so even a request that fails is on the list.
-      await d.log.add({ host, purpose: "calendar feed" });
-      const ctl = new AbortController();
-      const timer = d.setTimeout(() => ctl.abort(), d.timeoutMs);
-      let res;
+    // Logged first, so even a request that fails is on the list.
+    await d.log.add({ host, purpose: "calendar feed" });
+    const ctl = new AbortController();
+    const timer = d.setTimeout(() => ctl.abort(), d.timeoutMs);
+    try {
+      const res = await d.fetch(url, {
+        method: "GET", credentials: "omit", redirect: "follow", cache: "no-store", referrerPolicy: "no-referrer", signal: ctl.signal,
+      });
+      if (res.type === "opaqueredirect" || res.status === 0) throw new FeedError("redirect");
+      let end = null;
       try {
-        res = await d.fetch(target, {
-          method: "GET", credentials: "omit", redirect: "manual", cache: "no-store", referrerPolicy: "no-referrer", signal: ctl.signal,
-        });
-        if (res.type === "opaqueredirect" || res.status === 0) throw new FeedError("redirect");
-        if (res.status >= 300 && res.status < 400) {
-          const loc = res.headers && typeof res.headers.get === "function" ? res.headers.get("location") : null;
-          let next = null;
-          try {
-            next = loc ? new URL(loc, target) : null;
-          } catch (_) {
-            next = null;
-          }
-          if (!next || hop > 0 || next.protocol !== "https:" || next.hostname.toLowerCase() !== host || next.username || next.password) {
-            throw new FeedError("redirect");
-          }
-          target = next.href;
-          continue;
-        }
-        if (res.status === 404 || res.status === 410) throw new FeedError("notFound");
-        if (res.status === 401 || res.status === 403) throw new FeedError("refused");
-        if (res.status < 200 || res.status >= 300) throw new FeedError("server");
-        return await readCapped(res, d.maxBytes);
-      } catch (err) {
-        if (err instanceof FeedError) throw err;
-        if (ctl.signal.aborted || (err && err.name === "AbortError")) throw new FeedError("timeout");
-        throw new FeedError("network");
-      } finally {
-        d.clearTimeout(timer);
+        end = new URL(res.url || url);
+      } catch (_) {
+        end = null;
       }
+      if (!end || end.protocol !== "https:" || end.hostname.toLowerCase() !== host || end.username || end.password) {
+        throw new FeedError("redirect");
+      }
+      if (res.status === 404 || res.status === 410) throw new FeedError("notFound");
+      if (res.status === 401 || res.status === 403) throw new FeedError("refused");
+      if (res.status < 200 || res.status >= 300) throw new FeedError("server");
+      return await readCapped(res, d.maxBytes);
+    } catch (err) {
+      if (err instanceof FeedError) throw err;
+      if (ctl.signal.aborted || (err && err.name === "AbortError")) throw new FeedError("timeout");
+      throw new FeedError("network");
+    } finally {
+      d.clearTimeout(timer);
     }
-    throw new FeedError("redirect");
   }
 
   // One refresh at a time, so the agenda and the settings page asking at

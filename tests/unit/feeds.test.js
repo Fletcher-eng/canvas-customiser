@@ -75,10 +75,10 @@ function setup({ granted = true, cache, secret = SECRET } = {}) {
   return { ext, local, asked };
 }
 
-function textBody(text, { status = 200, headers = {}, type = "basic" } = {}) {
+function textBody(text, { status = 200, headers = {}, type = "basic", url = SECRET, redirected = false } = {}) {
   const bytes = new TextEncoder().encode(text);
   return {
-    status, ok: status >= 200 && status < 300, type,
+    status, ok: status >= 200 && status < 300, type, url, redirected,
     headers: { get: (n) => (Object.prototype.hasOwnProperty.call(headers, n.toLowerCase()) ? headers[n.toLowerCase()] : null) },
     body: {
       getReader() {
@@ -124,7 +124,7 @@ test("a good feed stores events in the window and logs only the host", async () 
   assert.equal(d.calls.length, 1);
   assert.equal(d.calls[0].url, SECRET);
   assert.equal(d.calls[0].init.credentials, "omit");
-  assert.equal(d.calls[0].init.redirect, "manual");
+  assert.equal(d.calls[0].init.redirect, "follow");
   assert.ok(d.calls[0].init.signal);
   const stored = local.data.feedEvents[ID];
   assert.equal(stored.t, NOW);
@@ -184,23 +184,28 @@ test("404 and 403 give fixed sentences", async () => {
   assert.match(c.r.reason, /had a problem/);
 });
 
-test("a redirect to another host is refused and a same host one is followed once", async () => {
-  const other = await failure(() => textBody("", { status: 302, headers: { location: "https://evil.example.net/steal" } }));
+// Chrome hides where a manual redirect goes, so redirects are followed and
+// the final address is checked instead (Phase 4 open problem).
+test("a redirect to another host is refused after the fact and a same host one is kept", async () => {
+  const other = await failure(() => textBody(GOOD, { url: "https://evil.example.net/steal.ics", redirected: true }));
   assert.match(other.r.reason, /another address/);
   assert.equal(other.d.calls.length, 1);
-  const opaque = await failure(() => textBody("", { status: 0, type: "opaqueredirect" }));
+  const sub = await failure(() => textBody(GOOD, { url: "https://calendar.example.com.evil.example/x.ics", redirected: true }));
+  assert.match(sub.r.reason, /another address/);
+  const plainHttp = await failure(() => textBody(GOOD, { url: "http://calendar.example.com/x.ics", redirected: true }));
+  assert.match(plainHttp.r.reason, /another address/);
+  const opaque = await failure(() => textBody("", { status: 0, type: "opaqueredirect", url: "" }));
   assert.match(opaque.r.reason, /another address/);
-  const twice = await failure(() => textBody("", { status: 302, headers: { location: "/again.ics" } }));
-  assert.match(twice.r.reason, /another address/);
-  assert.equal(twice.d.calls.length, 2);
 
   const { ext, local } = setup();
-  const d = deps((url, init, n) => (n === 1 ? textBody("", { status: 301, headers: { location: "/calendar/new.ics" } }) : textBody(GOOD)));
+  const d = deps(() => textBody(GOOD, { url: "https://Calendar.Example.com/calendar/new.ics", redirected: true }));
   const r = await F.refresh(ext, ID, d);
   assert.equal(r.ok, true);
-  assert.equal(d.calls[1].url, "https://calendar.example.com/calendar/new.ics");
-  assert.equal(d.calls[1].init.credentials, "omit");
-  assert.equal(local.data.networkLog.length, 2);
+  assert.equal(d.calls.length, 1);
+  assert.equal(d.calls[0].init.credentials, "omit");
+  assert.equal(d.calls[0].init.redirect, "follow");
+  assert.equal(local.data.networkLog.length, 1);
+  assert.deepEqual(local.data.feedEvents[ID].events.map((e) => e.title), ["Lab report"]);
 });
 
 test("a stream over 2 MB stops and reports too big", async () => {
