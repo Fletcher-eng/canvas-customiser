@@ -36,9 +36,9 @@ Layout and privacy
 * Privacy mode that blurs names, pictures and grades for screenshots
 * Search with Ctrl or Cmd plus K, shortcuts you can change, a Back to top button, and Next due and Quick links widgets (see `docs/PHASE5_REPORT.md`)
 
-Planned, being built now
+Power tools
 
-* Added in Stage 6: custom CSS per page, custom JavaScript through the browser's user scripts feature (off by default), profiles, per course looks, a master reset and a copyable health report
+* Custom CSS per page, custom JavaScript through the browser's user scripts feature (off by default), profiles, per course looks, a master reset and a copyable health report (see `docs/PHASE6_REPORT.md`)
 
 Safety
 
