@@ -62,37 +62,85 @@
     return n !== null && n > 0 ? Math.floor(n) : 0;
   }
 
-  // Drops by score over possible. Extra credit (no possible points) is never
-  // a candidate, and at least one assignment always stays.
+  // Canvas keeps the set of assignments that gives the best group total
+  // (drop lowest) or the lowest (drop highest), which differs from dropping
+  // the worst ratio one by one when points possible differ. Extra credit
+  // (no possible points) and never_drop items are never candidates, but
+  // they still count in the total, and at least one assignment stays.
+  function ratio(fs, fp, set) {
+    let s = fs;
+    let p = fp;
+    for (const it of set) {
+      s += it.score;
+      p += it.possible;
+    }
+    return p > 0 ? s / p : 0;
+  }
+
+  // Exhaustive for small groups, where every kept set can be tried.
+  function bestByCombos(cands, k, fs, fp, maximise) {
+    let best = null;
+    let bestR = 0;
+    const pick = [];
+    const walk = (from) => {
+      if (pick.length === k) {
+        const r = ratio(fs, fp, pick);
+        if (best === null || (maximise ? r > bestR : r < bestR)) {
+          best = pick.slice();
+          bestR = r;
+        }
+        return;
+      }
+      for (let i = from; i <= cands.length - (k - pick.length); i++) {
+        pick.push(cands[i]);
+        walk(i + 1);
+        pick.pop();
+      }
+    };
+    walk(0);
+    return best || [];
+  }
+
+  // Large groups: for a guess q of the best ratio, the k items with the
+  // largest (or smallest) score minus q times possible form the best set
+  // for that q; repeating with the ratio of that set settles on the optimum.
+  function bestByRatio(cands, k, fs, fp, maximise) {
+    let q = ratio(fs, fp, cands);
+    let set = cands.slice(0, k);
+    for (let round = 0; round < 100; round++) {
+      const sorted = cands.slice().sort((x, y) => {
+        const d = (y.score - q * y.possible) - (x.score - q * x.possible);
+        return maximise ? d : -d;
+      });
+      set = sorted.slice(0, k);
+      const next = ratio(fs, fp, set);
+      if (Math.abs(next - q) < 1e-12) break;
+      q = next;
+    }
+    return set;
+  }
+
+  function keepBest(items, keepIds, drop, maximise) {
+    if (!drop) return items;
+    const fixed = items.filter((it) => keepIds.has(it.id) || it.possible <= 0);
+    const cands = items.filter((it) => !keepIds.has(it.id) && it.possible > 0);
+    const n = Math.min(drop, cands.length, items.length - 1);
+    if (n <= 0) return items;
+    const k = cands.length - n;
+    const fs = fixed.reduce((s, it) => s + it.score, 0);
+    const fp = fixed.reduce((s, it) => s + it.possible, 0);
+    const kept = cands.length <= 12 ? bestByCombos(cands, k, fs, fp, maximise) : bestByRatio(cands, k, fs, fp, maximise);
+    const keepSet = new Set([...fixed, ...kept]);
+    return items.filter((it) => keepSet.has(it));
+  }
+
   function applyDrops(items, rules) {
     if (!rules || typeof rules !== "object") return items;
     const lowest = wholeCount(rules.drop_lowest);
     const highest = wholeCount(rules.drop_highest);
     if (!lowest && !highest) return items;
     const keep = new Set(list(rules.never_drop).map(String));
-    let kept = items.slice();
-    const dropSome = (n, worstFirst) => {
-      for (let i = 0; i < n; i++) {
-        if (kept.length <= 1) return;
-        let pick = -1;
-        for (let j = 0; j < kept.length; j++) {
-          const it = kept[j];
-          if (keep.has(it.id) || it.possible <= 0) continue;
-          if (pick < 0) {
-            pick = j;
-            continue;
-          }
-          const r = it.score / it.possible;
-          const best = kept[pick].score / kept[pick].possible;
-          if (worstFirst ? r < best : r > best) pick = j;
-        }
-        if (pick < 0) return;
-        kept.splice(pick, 1);
-      }
-    };
-    dropSome(lowest, true);
-    dropSome(highest, false);
-    return kept;
+    return keepBest(keepBest(items, keep, lowest, true), keep, highest, false);
   }
 
   function calcCourse(groups, opts) {
@@ -138,9 +186,10 @@
         sum += g.percent * w;
         weights += w;
       }
-      // With every weight at zero Canvas has nothing to scale by, so the
-      // plain points total is the fairest answer.
-      if (weights > 0) percent = sum / weights;
+      // Canvas only scales up when the weights in use add to less than
+      // 100; extra credit groups on top of 100 are not scaled down. With
+      // every weight at zero the plain points total is used.
+      if (weights > 0) percent = weights < 100 ? sum / weights : sum / 100;
     }
     return { percent, earned, possible, groups: out };
   }

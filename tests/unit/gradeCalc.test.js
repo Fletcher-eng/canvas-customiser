@@ -78,6 +78,69 @@ test("never_drop protects an assignment from being dropped", () => {
   close(r.percent, 1900 / 24);
 });
 
+// These two follow the independent review's description of Canvas
+// (docs/REVIEW_PART1.md, I2 and I3); not checked on a real account.
+test("weighted: weights that add to more than 100 are not scaled down", () => {
+  // 90 * 100 / 100 + 100 * 10 / 100 = 90 + 10 = 100
+  const r = G.calcCourse([group(1, 100, [a(1, 90, 100)]), group(2, 10, [a(2, 10, 10)])], { weighted: true });
+  close(r.percent, 100);
+});
+
+test("drop lowest keeps the set with the best group total, not the worst ratio", () => {
+  // Dropping 0 of 1 gives 150 / 200 = 75; dropping 50 of 100 gives 100 / 101 = 99.0099
+  const r = G.calcCourse([group(1, null, [a(1, 0, 1), a(2, 50, 100), a(3, 100, 100)], { drop_lowest: 1 })], { weighted: false });
+  close(r.percent, 10000 / 101);
+});
+
+test("drop highest keeps the set with the lowest group total", () => {
+  // Keep two of 1 of 1, 50 of 100, 100 of 100. Dropping 100 of 100 gives 51 / 101 = 50.495,
+  // dropping 1 of 1 gives 150 / 200 = 75, so 100 of 100 goes.
+  const r = G.calcCourse([group(1, null, [a(1, 1, 1), a(2, 50, 100), a(3, 100, 100)], { drop_highest: 1 })], { weighted: false });
+  close(r.percent, 5100 / 101);
+});
+
+test("best set drops match brute force on groups larger than 12, and stay fast for 60", () => {
+  let seed = 7;
+  const rnd = () => {
+    seed = (seed * 16807) % 2147483647;
+    return seed / 2147483647;
+  };
+  const make = (n) => Array.from({ length: n }, (_, i) => {
+    const p = 1 + Math.floor(rnd() * 100);
+    return a(i + 1, Math.round(rnd() * p), p);
+  });
+  // Brute force over every kept set, for a 14 item group dropping 3.
+  const best = (items, drop, maximise) => {
+    let out = null;
+    const n = items.length;
+    for (let mask = 0; mask < 1 << n; mask++) {
+      let bits = 0;
+      let s = 0;
+      let p = 0;
+      for (let i = 0; i < n; i++) {
+        if (mask & (1 << i)) {
+          bits++;
+          s += items[i].submission.score;
+          p += items[i].points_possible;
+        }
+      }
+      if (bits !== n - drop) continue;
+      const r = (s / p) * 100;
+      if (out === null || (maximise ? r > out : r < out)) out = r;
+    }
+    return out;
+  };
+  for (let round = 0; round < 5; round++) {
+    const items = make(14);
+    close(G.calcCourse([group(1, null, items, { drop_lowest: 3 })], { weighted: false }).percent, best(items, 3, true), 1e-7);
+    close(G.calcCourse([group(1, null, items, { drop_highest: 3 })], { weighted: false }).percent, best(items, 3, false), 1e-7);
+  }
+  const big = make(60);
+  const t0 = Date.now();
+  for (let i = 0; i < 20; i++) G.calcCourse([group(1, null, big, { drop_lowest: 5, drop_highest: 5 })], { weighted: false });
+  assert.ok(Date.now() - t0 < 500, "60 assignments must stay fast");
+});
+
 test("dropping more than a group holds keeps one assignment", () => {
   const r = G.calcCourse([group(1, null, [a(1, 5, 10), a(2, 9, 10)], { drop_lowest: 5 })], { weighted: false });
   close(r.percent, 90);
