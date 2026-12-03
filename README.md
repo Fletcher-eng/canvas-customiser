@@ -34,10 +34,10 @@ Layout and privacy
 * Slim main menu, hide the logo, Help item, right side panel or breadcrumbs
 * Focus mode (with an Exit focus mode button and Escape) and compact mode
 * Privacy mode that blurs names, pictures and grades for screenshots
+* Search with Ctrl or Cmd plus K, shortcuts you can change, a Back to top button, and Next due and Quick links widgets (see `docs/PHASE5_REPORT.md`)
 
 Planned, being built now
 
-* Added in Stage 5: search with Ctrl or Cmd plus K, rebindable shortcuts, a back to top button, Next due and Quick links widgets
 * Added in Stage 6: custom CSS per page, custom JavaScript through the browser's user scripts feature (off by default), profiles, per course looks, a master reset and a copyable health report
 
 Safety
