@@ -116,3 +116,17 @@ test("rename, duplicate, update and removing the active profile", async () => {
   assert.deepEqual(plain(m.get().profile.courseMap), { 6: "zzzzzzzz" });
   assert.deepEqual(plain((await m.ps.list()).map((p) => p.id)), [copy]);
 });
+
+test("effective applies the mapped profile for its course only, and falls back when it is gone", () => {
+  const s = fresh();
+  s.domains = ["canvas.myschool.edu"];
+  s.profile.courseMap = { 5: "darkone1", 7: "deleted1" };
+  const data = { darkone1: { name: "Night", settings: { appearance: { mode: "on" } } } };
+  assert.equal(P.effective(s, data, "5").appearance.mode, "on");
+  assert.deepEqual(plain(P.effective(s, data, "5").domains), ["canvas.myschool.edu"]);
+  assert.equal(P.effective(s, data, "6"), s, "an unmapped course gets the settings unchanged");
+  assert.equal(P.effective(s, data, "7"), s, "a deleted profile falls back to the main look");
+  assert.equal(P.effective(s, data, null), s);
+  assert.equal(P.effective(s, undefined, "5"), s);
+  assert.equal(P.effective(s, data, "__proto__"), s);
+});

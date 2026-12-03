@@ -51,6 +51,23 @@
       <p id="profileStatus" class="status" role="status" aria-live="polite"></p>
     </section>
 
+    <section aria-labelledby="courseMapHeading" id="courseMapSection">
+      <h2 id="courseMapHeading">Per course</h2>
+      <p class="help">Give a course its own look by picking one of your profiles. Every other page keeps your main look.</p>
+      <table class="courseMap">
+        <thead><tr><th scope="col">Course</th><th scope="col">Look</th></tr></thead>
+        <tbody id="courseMapRows"></tbody>
+      </table>
+      <div class="row">
+        <label for="courseMapId">Course number</label>
+        <input type="text" id="courseMapId" inputmode="numeric" maxlength="20" autocomplete="off">
+        <label for="courseMapProfile">Profile</label>
+        <select id="courseMapProfile"></select>
+        <button type="button" id="addCourseMap">Use for this course</button>
+      </div>
+      <p id="courseMapStatus" class="status" role="status" aria-live="polite"></p>
+    </section>
+
     <section aria-labelledby="lookHeading" id="lookSection">
       <h2 id="lookHeading">Look</h2>
       <p id="lookStatus" class="status" role="status" aria-live="polite"></p>
@@ -529,5 +546,6 @@
   <script src="../background/userScripts.js"></script>
   <script src="jsPanel.js"></script>
   <script src="profilesPanel.js"></script>
+  <script src="courseMapPanel.js"></script>
 </body>
 </html>

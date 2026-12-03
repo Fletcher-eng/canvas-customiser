@@ -55,6 +55,7 @@
         "config/schema.js",
         "core/themes.js",
         "core/customCss.js",
+        "core/profiles.js",
         "core/storage.js",
         "core/route.js",
         "core/integrity.js",

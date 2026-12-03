@@ -6,7 +6,7 @@ const path = require("node:path");
 const { loadCO, plain, SRC } = require("../helpers/load.js");
 
 const FILES = ["core/ns.js", "core/colour.js", "config/selectors.js", "core/tokens.js", "core/gradient.js", "core/keys.js", "config/schema.js",
-  "core/themes.js", "core/customCss.js", "core/storage.js", "core/route.js", "core/integrity.js", "core/safeMode.js", "core/injector.js"];
+  "core/themes.js", "core/customCss.js", "core/profiles.js", "core/storage.js", "core/route.js", "core/integrity.js", "core/safeMode.js", "core/injector.js"];
 const CO = loadCO(FILES);
 
 function input(over = {}) {

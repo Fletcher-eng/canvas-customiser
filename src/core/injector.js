@@ -79,6 +79,14 @@
   // It holds colours and addresses only, because the page can read it.
   const MIRROR_KEY = "easelBoot";
   const MIRROR_MAX = 300000;
+  // Room for the base css plus up to 20 course looks.
+  const MIRROR_TEXT = 1200000;
+  const MAX_COURSES = 20;
+
+  function courseOf(path) {
+    const m = /^\/courses\/(\d{1,20})(\/|$)/.exec(path || "");
+    return m ? m[1] : null;
+  }
   const SIX_HOURS = 6 * 3600000;
 
   function readMirror(storage) {
@@ -88,7 +96,7 @@
     } catch (_) {
       return null;
     }
-    if (typeof text !== "string" || text.length > MIRROR_MAX + 10000) return null;
+    if (typeof text !== "string" || text.length > MIRROR_TEXT) return null;
     let m;
     try {
       m = JSON.parse(text);
@@ -103,6 +111,14 @@
     if (typeof m.custom === "string" && m.custom.length <= 130000 && typeof m.customRoute === "string") {
       out.custom = m.custom;
       out.customRoute = m.customRoute;
+    }
+    // Per course looks, so a course with its own profile starts right.
+    if (m.courses && typeof m.courses === "object" && !Array.isArray(m.courses)) {
+      out.courses = {};
+      for (const id of Object.keys(m.courses).slice(0, MAX_COURSES)) {
+        const c = m.courses[id];
+        if (/^\d{1,20}$/.test(id) && c && typeof c.css === "string" && c.css.length <= MIRROR_MAX) out.courses[id] = { css: c.css };
+      }
     }
     return out;
   }
@@ -119,8 +135,17 @@
     try {
       if (!storage) return;
       if (mirror === null) storage.removeItem(MIRROR_KEY);
-      else if (mirror.css.length <= MIRROR_MAX) storage.setItem(MIRROR_KEY, JSON.stringify(mirror));
-      else storage.removeItem(MIRROR_KEY);
+      else if (mirror.css.length > MIRROR_MAX) storage.removeItem(MIRROR_KEY);
+      else {
+        let text = JSON.stringify(mirror);
+        // Oldest course looks go first when the copy grows too big.
+        const ids = Object.keys(mirror.courses || {});
+        while (text.length > MIRROR_TEXT && ids.length) {
+          delete mirror.courses[ids.shift()];
+          text = JSON.stringify(mirror);
+        }
+        storage.setItem(MIRROR_KEY, text);
+      }
     } catch (_) {
       // A full or blocked page storage only costs the fast first paint.
     }
@@ -203,13 +228,17 @@
     const root = doc.documentElement;
     let applied = null;
     let lastMirror = null;
+    let courses = {};
 
     // Nothing may be awaited before this, or the first frame can win.
     if (param !== true) {
       const mirror = readMirror(store);
-      if (mirrorDecision(mirror, loc.hostname, loc.pathname).apply && mirror.css) {
-        sheet.set(mirror.css);
-        applied = mirror.css;
+      if (mirror && mirror.courses) courses = mirror.courses;
+      const own = courses[courseOf(loc.pathname)];
+      const first = own ? own.css : mirror && mirror.css;
+      if (mirrorDecision(mirror, loc.hostname, loc.pathname).apply && first) {
+        sheet.set(first);
+        applied = first;
         if (mirror.custom && mirror.customRoute === route.id) customSheet.set(mirror.custom);
         lastMirror = JSON.stringify(mirror);
         markApplied();
@@ -218,8 +247,9 @@
 
     if (param !== null) await CO.safeMode.set(area, param);
 
-    const got = (await area.get([K.themeCache, K.safeMode, K.settings, K.customCss])) || {};
+    const got = (await area.get([K.themeCache, K.safeMode, K.settings, K.customCss, K.profiles])) || {};
     let customList = got[K.customCss];
+    let profilesData = got[K.profiles];
     let safe = param !== null ? param : got[K.safeMode] === true;
     let rawSettings = got[K.settings];
     let cached = got[K.themeCache];
@@ -344,15 +374,15 @@
         setState("neverTouch");
         return;
       }
-      const settings = loadSettings(rawSettings);
-      const mirror = { v: CO.themes.BUILD_VERSION, css: "", safe, domains: settings.domains.slice() };
+      const base = loadSettings(rawSettings);
+      const mirror = { v: CO.themes.BUILD_VERSION, css: "", safe, domains: base.domains.slice() };
       if (safe) {
         clear();
         setState("safe");
         saveMirror(mirror);
         return;
       }
-      const decision = decide({ hostname: loc.hostname, pathname: loc.pathname, settings, safe });
+      const decision = decide({ hostname: loc.hostname, pathname: loc.pathname, settings: base, safe });
       if (!decision.apply) {
         clear();
         setState(decision.reason);
@@ -360,8 +390,20 @@
         saveMirror(decision.reason === "host" ? null : mirror);
         return;
       }
-      const dark = isDarkNow(settings);
-      const css = CO.themes.cssFor(settings, CO.selectors, { dark });
+      // A course mapped to a profile gets that look; the base css is still
+      // built for the cache and the mirror, so other pages start right.
+      const cid = courseOf(loc.pathname);
+      const eff = cid ? CO.profiles.effective(base, profilesData, cid) : base;
+      const dark = isDarkNow(eff);
+      const css = CO.themes.cssFor(eff, CO.selectors, { dark });
+      const baseCss = eff === base ? css : CO.themes.cssFor(base, CO.selectors, { dark: isDarkNow(base) });
+      if (cid) {
+        delete courses[cid];
+        if (eff !== base) courses[cid] = { css };
+        const ids = Object.keys(courses);
+        while (ids.length > MAX_COURSES) delete courses[ids.shift()];
+      }
+      const settings = eff;
       paint(css);
       setState("on");
       setDark(dark);
@@ -377,10 +419,11 @@
       }
       arm(settings);
       if (dark && wantsDarkModule(settings) && typeof CO.lazyLoad === "function") CO.lazyLoad("dark");
-      mirror.css = css;
+      mirror.css = baseCss;
+      if (Object.keys(courses).length) mirror.courses = courses;
       saveMirror(mirror);
-      if (!cached || cached.v !== CO.themes.BUILD_VERSION || cached.css !== css) {
-        cached = { v: CO.themes.BUILD_VERSION, css };
+      if (!cached || cached.v !== CO.themes.BUILD_VERSION || cached.css !== baseCss) {
+        cached = { v: CO.themes.BUILD_VERSION, css: baseCss };
         Promise.resolve(area.set({ [K.themeCache]: cached })).catch(() => {});
       }
     }
@@ -471,6 +514,10 @@
       }
       if (changes[K.customCss]) {
         customList = changes[K.customCss].newValue;
+        relevant = true;
+      }
+      if (changes[K.profiles]) {
+        profilesData = changes[K.profiles].newValue;
         relevant = true;
       }
       // Reset everything removes the theme cache; the mirror goes with it.
