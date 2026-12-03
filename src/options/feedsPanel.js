@@ -117,7 +117,7 @@
   }
 
   // Removes the secret, the events and the entry, then gives the host
-  // permission back if no other feed still uses that host.
+  // permission back only if no other feed and no school domain uses it.
   async function forget(id) {
     const secrets = await readSecrets(CO.KEYS.feedSecrets);
     const gone = CO.feeds.parseFeedUrl(secrets[id]);
@@ -132,11 +132,12 @@
     await store.save(current);
     settings = current;
     if (gone.ok) {
-      const stillUsed = Object.values(secrets).some((u) => {
+      const feedHosts = [];
+      for (const u of Object.values(secrets)) {
         const p = CO.feeds.parseFeedUrl(u);
-        return p.ok && p.host === gone.host;
-      });
-      if (!stillUsed) {
+        if (p.ok) feedHosts.push(p.host);
+      }
+      if (!CO.domains.hostStillNeeded(gone.host, { domains: current.domains, feedHosts })) {
         try {
           await ext.permissions.remove({ origins: [CO.feeds.originPattern(gone.host)] });
         } catch (_) {

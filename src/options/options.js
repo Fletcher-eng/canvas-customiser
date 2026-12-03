@@ -315,10 +315,20 @@
       await store.save(current);
       settings = current;
       render();
-      try {
-        await ext.permissions.remove({ origins: [CO.domains.originPattern(host)] });
-      } catch (_) {
-        // A permission that was granted in the manifest cannot be removed; the script is still unregistered.
+      // A calendar feed on the same host still needs the permission.
+      const got = (await ext.storage.local.get([CO.KEYS.feedSecrets])) || {};
+      const secrets = got[CO.KEYS.feedSecrets] && typeof got[CO.KEYS.feedSecrets] === "object" ? got[CO.KEYS.feedSecrets] : {};
+      const feedHosts = [];
+      for (const u of Object.values(secrets)) {
+        const p = CO.feeds ? CO.feeds.parseFeedUrl(u) : { ok: false };
+        if (p.ok) feedHosts.push(p.host);
+      }
+      if (!CO.domains.hostStillNeeded(host, { domains: current.domains, feedHosts })) {
+        try {
+          await ext.permissions.remove({ origins: [CO.domains.originPattern(host)] });
+        } catch (_) {
+          // A permission that was granted in the manifest cannot be removed; the script is still unregistered.
+        }
       }
       await syncDomains();
       say(host + " was removed.");

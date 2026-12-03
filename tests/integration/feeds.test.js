@@ -148,3 +148,37 @@ test("bad links are refused before anything is asked or stored", async () => {
   assert.equal(await getLocal(env.sw, "feedSecrets"), undefined);
   await options.close();
 });
+
+// Review item I4: a feed on the school's own address shares its permission.
+test("removing a feed on the school's own domain keeps the domain, its scripts and its permission", async (t) => {
+  if (!servers.httpsPort) return t.skip("no openssl");
+  const HOST = "canvas.myschool.test";
+  const schoolFeed = (file) => "https://" + HOST + ":" + servers.httpsPort + "/feeds/calendars/" + file;
+  await setSettings(env.sw, { domains: [HOST] });
+  const { options } = await openOptions();
+  const sync = await options.evaluate(() => chrome.runtime.sendMessage({ type: "domains:sync" }));
+  assert.equal(sync.ok, true);
+  // The test build always has this host, so a real removal would throw;
+  // recording the calls shows what Easel asked for.
+  await options.evaluate(() => {
+    window.__removed = [];
+    chrome.permissions.remove = (p) => {
+      window.__removed.push(...(p.origins || []));
+      return Promise.resolve(true);
+    };
+  });
+  // A stale link: the first download fails and the feed is forgotten.
+  await addFeed(options, "Old school calendar", schoolFeed("missing.ics"));
+  assert.equal(await waitFor(async () => /Nothing was saved/.test(await options.locator("#feedStatus").textContent()), true, 8000), true);
+  // A working link that is then removed by hand.
+  await addFeed(options, "School calendar", schoolFeed("feed.ics"));
+  assert.equal(await waitFor(async () => /events? found/.test(await options.locator("#feedStatus").textContent()), true, 8000), true);
+  await options.getByRole("button", { name: "Remove School calendar" }).click();
+  assert.equal(await waitFor(async () => /was removed/.test(await options.locator("#feedStatus").textContent()), true, 4000), true);
+  const removed = await options.evaluate(() => window.__removed);
+  assert.ok(!removed.some((o) => o.includes(HOST)), "asked to give back " + JSON.stringify(removed));
+  assert.deepEqual((await getLocal(env.sw, "settings")).domains, [HOST]);
+  const ids = await env.sw.evaluate(() => chrome.scripting.getRegisteredContentScripts().then((l) => l.map((s) => s.id).sort()));
+  assert.deepEqual(ids, ["coEarly:" + HOST, "coIdle:" + HOST]);
+  await options.close();
+});

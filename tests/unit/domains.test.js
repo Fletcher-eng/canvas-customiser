@@ -134,3 +134,13 @@ test("sync still fails once when registering fails for another reason", async ()
   await assert.rejects(D.sync(ext, oneDomainStore()), /Duplicate script ID/);
   assert.equal(calls, 1);
 });
+
+test("hostStillNeeded keeps a permission a school domain, another feed or Canvas still needs", () => {
+  const ctx = { domains: ["canvas.school.edu"], feedHosts: ["calendar.google.com"] };
+  assert.equal(D.hostStillNeeded("canvas.school.edu", ctx), true, "the school domain keeps its permission");
+  assert.equal(D.hostStillNeeded("calendar.google.com", ctx), true, "another feed keeps it");
+  assert.equal(D.hostStillNeeded("school.instructure.com", ctx), true, "a default Canvas host is never given back");
+  assert.equal(D.hostStillNeeded("feeds.other.org", ctx), false);
+  assert.equal(D.hostStillNeeded("feeds.other.org", {}), false);
+  assert.equal(D.hostStillNeeded("", ctx), true, "an unreadable host is never given back");
+});

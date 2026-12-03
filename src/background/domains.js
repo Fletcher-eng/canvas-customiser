@@ -102,5 +102,15 @@
     return { registered: plan.register, unregistered: plan.unregister, dropped: plan.drop };
   }
 
-  CO.domains = { originPattern, hostsFromOrigins, scriptIds, planSync, sync };
+  // Feeds and school domains share host permissions, so giving one back
+  // for a removed feed could switch Easel off on the school's own site
+  // (and the reverse). A permission goes back only when nothing else uses it.
+  function hostStillNeeded(host, { domains, feedHosts } = {}) {
+    if (typeof host !== "string" || host === "") return true;
+    if (CO.schema.isDefaultHost(host)) return true;
+    if (Array.isArray(domains) && domains.includes(host)) return true;
+    return Array.isArray(feedHosts) && feedHosts.includes(host);
+  }
+
+  CO.domains = { originPattern, hostsFromOrigins, scriptIds, planSync, sync, hostStillNeeded };
 })();
