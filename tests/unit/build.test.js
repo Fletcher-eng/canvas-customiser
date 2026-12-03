@@ -103,11 +103,23 @@ function readZip(file) {
     const raw = buf.subarray(start, start + compSize);
     const data = method === 8 ? zlib.inflateRawSync(raw) : Buffer.from(raw);
     assert.equal(data.length, size, name);
-    assert.equal(zlib.crc32 ? zlib.crc32(data) : crc, crc, "crc " + name);
+    assert.equal(testCrc(data), crc, "crc " + name);
     entries.set(name, data);
     p += 46 + nameLen + extraLen + commentLen;
   }
   return entries;
+}
+
+// Bit by bit CRC32, written apart from the build's table version, so the
+// check works on Node versions without zlib.crc32 and cannot compare a
+// stored value with itself (review part 2 W6).
+function testCrc(buf) {
+  let c = 0xffffffff;
+  for (const byte of buf) {
+    c ^= byte;
+    for (let k = 0; k < 8; k++) c = c & 1 ? (c >>> 1) ^ 0xedb88320 : c >>> 1;
+  }
+  return (c ^ 0xffffffff) >>> 0;
 }
 
 // The build's own marker file (see outGuard.mjs) is never shipped.
