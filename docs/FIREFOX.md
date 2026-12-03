@@ -13,7 +13,7 @@
 * Adds `browser_specific_settings.gecko` with the id `easel@users.noreply.github.com`, `strict_min_version` `128.0` and `data_collection_permissions` `{ "required": ["none"] }`. Newer Firefox versions read the data collection key; older ones may show a warning for it.
 * Keeps both `background.service_worker` and `background.scripts`. Firefox 121 and later starts the background page from `scripts` even when `service_worker` is present; Chrome uses the service worker.
 * Keeps `host_permissions`, the content scripts and `optional_host_permissions` as they are. Firefox may ask the student to allow the Canvas site, or the student allows it from Easel's entry in `about:addons`.
-* Keeps `userScripts` optional only, never required. It is not in the manifest yet (planned, added in Stage 6); the build fails if it ever appears under `permissions`.
+* Keeps `userScripts` optional only, never required. It is listed under `optional_permissions`; the build fails if it ever appears under `permissions`.
 * Drops nothing else. A unit test compares the Firefox manifest with the source manifest plus exactly these two edits.
 
 ## What the build checks statically
@@ -33,7 +33,7 @@ The build prints this list every time and ends with `Firefox build not run in a 
 | API | Where | Status |
 | --- | --- | --- |
 | `storage.session.setAccessLevel` | `background/serviceWorker.js` | Guarded. Called only when the function exists. Without it, the course data cache in `api/canvasApi.js` falls back to memory in the page (also guarded with try and catch), which only means a few more Canvas requests. |
-| `userScripts.configureWorld` | not in the code yet | Not guarded, reason: the code does not exist yet (planned, added in Stage 6). Stage 6 must check for the API before calling it and treat a missing API as "This browser cannot run custom scripts". |
+| `userScripts.execute` and `configureWorld` | guarded | Custom scripts need `userScripts.execute`. When it is missing the panel says "This browser cannot run custom scripts". `configureWorld({ messaging: true })` falls back to `configureWorld({})`. Whether Firefox has `execute` was not checked. |
 | `scripting.registerContentScripts` option `persistAcrossSessions` | `background/domains.js` | Guarded in Stage 7A. If the browser refuses the option by name, Easel registers again without it. Every start syncs school domains again, so the scripts come back after a restart. The error text Firefox uses was not seen, so the match on the option name is a best guess. |
 | `window.navigation` | `core/route.js` | Guarded. The navigation event is used only when it exists; a once a second check covers in page navigation everywhere. |
 | CSS `:has()` | `config/selectors.js` (`helpNavItem`) | Guarded by the minimum version. Firefox supports `:has()` from version 121 and the build asks for 128. An unsupported selector would only drop that one rule. |

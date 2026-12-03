@@ -1,6 +1,6 @@
 # Store listing
 
-Draft text for the Chrome Web Store (and later addons.mozilla.org). Everything here must stay true of the code. Lines marked "added in Stage 5" or "added in Stage 6" describe planned features that Stage 7B must confirm or remove before publishing.
+Draft text for the Chrome Web Store (and later addons.mozilla.org). Everything here must stay true of the code. Every feature listed here is built. Nothing was checked on a real Canvas, Firefox was never run, and custom scripts were never run in a real browser, so check the listing against your own testing before publishing.
 
 ## Single purpose statement
 
@@ -50,20 +50,20 @@ Easel lets you make Canvas LMS look and work the way you like, in your own brows
 **Layout and privacy**
 * Slim main menu, hide the logo, Help item, right side panel or breadcrumbs
 * Focus mode and compact mode
-* Privacy mode blurs names, pictures and grades for screenshots
-* Search with Ctrl or Cmd plus K, rebindable shortcuts, a back to top button, Next due and Quick links widgets (added in Stage 5)
+* Privacy mode blurs your name, picture and grades on the pages Easel knows (not while safe mode is on). Check before you share.
+* Search with Ctrl or Cmd plus K, rebindable shortcuts, a back to top button, Next due and Quick links widgets
 
-**Power tools (added in Stage 6)**
+**Power tools**
 * Your own custom CSS, per page
-* Your own custom JavaScript, off by default, through the browser's user scripts feature
+* Your own custom JavaScript, off by default, through the browser's user scripts feature (Chrome 135 or newer). Easel ships no scripts and only runs code you typed or imported yourself
 * Profiles you switch with one click, and a different look per course
 * A master reset
 
 **Safe by design**
-* Never runs on quiz taking pages
+* Switches itself off on quiz taking pages and on course pages that hold a quiz or tool frame, such as New Quizzes
 * Only reads from Canvas, never changes anything there
-* Nothing leaves your device unless you switch it on: Google font downloads and calendar feed downloads, each shown in a Network log
-* Safe mode (popup, Alt+Shift+S, or easel_safe=1 in the address) turns everything off at once
+* Nothing is sent to the developer or any company. Search words go only to your own school's Canvas site. Google font and calendar feed downloads happen only when you add them, each shown in a Network log
+* Safe mode (popup, Alt+Shift+S, or easel_safe=1 in the address) turns everything off on every page until you switch it back
 
 **Honest limits**
 * Works on Canvas sites at an instructure.com address. Other school addresses work after you add them in settings and allow them.
@@ -79,7 +79,7 @@ Easel lets you make Canvas LMS look and work the way you like, in your own brows
 | Personally identifiable information | Not collected | Nothing is sent to the author or any server |
 | Health, financial, authentication, personal communications, location | Not collected | Sunset times use a latitude and longitude typed by the student, kept on the device |
 | Web history, user activity | Not collected | Pages are read on the device only, to restyle them |
-| Website content | Not collected | Canvas pages and Canvas data are read on the device only; nothing is transmitted |
+| Website content | Not collected | Canvas pages and Canvas data are read on the device; nothing is transmitted to the developer or any third party, and search words go only to the student's own Canvas site |
 | Sold to third parties | No | |
 | Used for purposes unrelated to the single purpose | No | |
 | Used for creditworthiness or lending | No | |

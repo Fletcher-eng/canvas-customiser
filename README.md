@@ -33,18 +33,18 @@ Layout and privacy
 
 * Slim main menu, hide the logo, Help item, right side panel or breadcrumbs
 * Focus mode (with an Exit focus mode button and Escape) and compact mode
-* Privacy mode that blurs names, pictures and grades for screenshots
+* Privacy mode that blurs your name, picture and grades on the pages Easel knows, for screenshots (not while safe mode is on; check before you share)
 * Search with Ctrl or Cmd plus K, shortcuts you can change, a Back to top button, and Next due and Quick links widgets (see `docs/PHASE5_REPORT.md`)
 
 Power tools
 
-* Custom CSS per page, custom JavaScript through the browser's user scripts feature (off by default), profiles, per course looks, a master reset and a copyable health report (see `docs/PHASE6_REPORT.md`)
+* Custom CSS per page, custom JavaScript through the browser's user scripts feature (off by default, needs Chrome 135 or newer, never run in a real browser by the builder), profiles, per course looks, a master reset and a copyable health report (see `docs/PHASE6_REPORT.md`)
 
 Safety
 
-* Never runs on quiz taking pages
+* Switches itself off on quiz taking pages and on course pages that hold a quiz or tool frame (New Quizzes); checked on copies of Canvas pages only
 * Reads your Canvas data through your own login and never changes anything in Canvas
-* Safe mode turns everything off: popup switch, Alt+Shift+S, or `?easel_safe=1` in the address
+* Safe mode turns everything off on every page until you switch it back: popup switch, Alt+Shift+S, or `?easel_safe=1` in the address
 
 ## Install in Chrome and other Chromium browsers
 
@@ -80,7 +80,7 @@ To try it: open `about:debugging`, This Firefox, the button "Load Temporary Add-
 * `npm run build:test` builds the test version into `dist/chromeTest`.
 * `node tools/audit.mjs` prints the size table and runs the safety scans on `src`.
 
-The project has zero npm dependencies. Nothing was tested on a real Canvas site by the builder; `docs/TEST_CHECKLIST.md` is the list to work through on yours.
+The project has zero npm dependencies. Nothing was tested on a real Canvas site by the builder, Firefox was never run, and custom scripts were never run in a real browser; `docs/TEST_CHECKLIST.md` is the list to work through on yours.
 
 ## Project layout
 
@@ -95,6 +95,8 @@ src/
   grades/            grade maths and Canvas grade data
   dark/              dark mode runtime pass and frames
   look/              background picture and fonts
+  search/            the search dialog and its sources
+  layout/            back to top
   options/  popup/   the settings page and the popup
   css/  icons/
 tools/               build, audit and icon scripts (Node, no dependencies)
@@ -106,7 +108,7 @@ docs/                plans, stage reports, privacy policy, store texts, checklis
 
 ## Privacy in short
 
-Everything is stored on your device. Easel reads Canvas pages and your own Canvas data only to show them to you. Nothing leaves your device unless you switch it on: a Google font download or a calendar feed download, each listed in the Network log in settings. No accounts, no analytics, no tracking, no ads, no remote code. The full policy is in [`docs/PRIVACY.md`](docs/PRIVACY.md).
+Everything is stored on your device. Easel reads Canvas pages and your own Canvas data only to show them to you. Nothing goes to the developer or any company. Search words go only to your own school's Canvas site; Google font and calendar feed downloads happen only when you add them, and are listed in the Network log in settings. No accounts, no analytics, no tracking, no ads, no remote code. The full policy is in [`docs/PRIVACY.md`](docs/PRIVACY.md).
 
 ## Documents
 

@@ -17,15 +17,15 @@ Saves the student's settings, themes, widget contents, downloaded fonts, backgro
 Two uses, both only on Canvas sites the student allows:
 
 1. When the student adds their own school address (a Canvas site that does not end in `instructure.com`), Easel registers its own content scripts for that one site with `scripting.registerContentScripts`.
-2. Larger features (widgets, dark mode, look) load only on pages that need them. The service worker injects those packaged files into the asking tab with `scripting.executeScript`. No code is ever downloaded.
+2. Larger features (widgets, dark mode, look, search and back to top) load only on pages that need them. The service worker injects those packaged files into the asking tab with `scripting.executeScript`. No code is ever downloaded.
 
 ### Host permission `https://*.instructure.com/*`
 
-Most schools host Canvas at an address ending in `instructure.com`. Easel needs this to restyle those pages and to read the student's own courses, colours, planner and assignment groups from the same site through the login the student already has. These reads are GET requests to `/api/v1/` on the same site only. Easel never writes to Canvas.
+Most schools host Canvas at an address ending in `instructure.com`. Easel needs this to restyle those pages and to read the student's own courses, colours, planner and assignment groups, and search the open course's assignments and pages from the same site through the login the student already has. These reads are GET requests to `/api/v1/` on the same site only. Easel never writes to Canvas.
 
 ### Content scripts
 
-Two content scripts run on `https://*.instructure.com/*`: a small early script that applies the theme before the page draws, and an idle script that checks page health and loads features. Both are excluded from quiz taking pages (`https://*/courses/*/quizzes/*/take*`), so Easel never touches a quiz.
+Two content scripts run on `https://*.instructure.com/*`: a small early script that applies the theme before the page draws, and an idle script that checks page health and loads features. Both are excluded from classic quiz taking pages (`https://*/courses/*/quizzes/*/take*`). New Quizzes run inside a tool frame on an assignment page, so the scripts also check every course page for a tool or quiz frame and switch everything off when they find one. That frame check was only tested on copies of Canvas pages.
 
 ### `commands`
 
@@ -37,15 +37,15 @@ One keyboard command, Alt+Shift+S, turns safe mode on or off, so the student can
 
 Nothing is granted at install. Chrome asks the student for one exact site, at the moment they click a button, in three cases only:
 
-1. Adding a school address that is not on `instructure.com`: Easel asks for `https://<that address>/*` so it can theme that Canvas site. Removing the address gives the permission back.
+1. Adding a school address that is not on `instructure.com`: Easel asks for `https://<that address>/*` so it can theme that Canvas site. Removing the address gives the permission back, unless a calendar feed still uses that site.
 2. Adding a calendar feed: Easel asks for the feed's own site (for example `https://calendar.google.com/*`) so the service worker can download that one calendar. Removing the feed gives the permission back when no other feed uses that site.
 3. Picking a Google font: Easel asks for `https://fonts.googleapis.com/*` and `https://fonts.gstatic.com/*` to download the font files once.
 
 Each download is written to the Network log in settings.
 
-### Optional permission `userScripts` (planned, added in Stage 6)
+### Optional permission `userScripts`
 
-Not in the manifest yet. Stage 6 plans to add it to `optional_permissions` for the custom JavaScript editor. It is off by default and is asked for only when the student clicks "Allow custom scripts". Scripts are the student's own code, run in the browser's user script world, and never run on quiz taking pages. Chrome 138 and newer also need the "Allow User Scripts" switch on Easel's extension details page.
+Listed in `optional_permissions` for the custom JavaScript editor. It is off by default and is asked for only when the student clicks "Allow custom scripts". Scripts are the student's own code, typed or imported by them; Easel ships no scripts. Nothing is registered for the browser to run by itself: when a page's own checks say Easel may run there (not a quiz, no tool frame, not safe mode), the service worker sends the enabled scripts to that one page with `userScripts.execute`, in the browser's user script world. That needs Chrome 135 or newer. Chrome 138 and newer also need the "Allow User Scripts" switch on Easel's extension details page. **This was never run in a real browser**: the test browser cannot switch the API on, so it was tested with a stand in.
 
 ## Deliberately not requested
 
@@ -58,4 +58,4 @@ Not in the manifest yet. Stage 6 plans to add it to `optional_permissions` for t
 
 ## Remote code
 
-Easel uses no remote code. Every script is packaged in the extension. There is no `eval` and no `new Function`, and the build checks for both.
+Easel uses no remote code. Every script is packaged in the extension. There is no `eval` and no `new Function`. The build runs `tools/audit.mjs`, which fails on `eval` in any form, `Function(`, HTML parsing from a value, requests other than `fetch` in the three network files, dynamic `import(`, string timers and unknown file types.

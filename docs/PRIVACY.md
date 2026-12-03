@@ -4,27 +4,28 @@ Easel (working name) is a free extension that changes how Canvas LMS looks in yo
 
 ## What Easel stores
 
-Everything is saved on your device in the browser's local extension storage: your settings, saved themes and widget layout; what your widgets hold (note text, ticked tasks); a daily grade history, only if you switch it on; the calendar feed links you paste; a background picture and Google fonts, if you choose them; and a short Network log. Profiles (planned, added in Stage 6) will be stored the same way. Easel never uses sync storage, so it copies nothing to your other devices.
+Everything is saved on your device in the browser's local extension storage: your settings, saved themes and widget layout; what your widgets hold (note text, ticked tasks, What if scores); a daily grade history, only if you switch it on; the calendar feed links you paste; a background picture and Google fonts, if you choose them; and a short Network log. Profiles, custom CSS and custom scripts are stored the same way. Easel never uses sync storage, so it copies nothing to your other devices.
 
 Two smaller copies also stay on the device:
 
 * The Canvas page's own storage holds Easel's current page styles and your school addresses, so the theme shows at once. Canvas can read it. It holds no grades, names or notes.
-* Canvas data the widgets read is cached for five minutes in the browser's session storage, which empties when the browser closes.
+* Canvas data the widgets read is kept in the browser's session storage until the browser closes, and reused for up to five minutes. The words you type in the search box are never stored: they stay in the open tab's memory only.
 
 ## What Easel reads
 
-Easel reads the Canvas pages you open and your own Canvas data (courses, colours, planner items, assignment groups) from your school's Canvas site, using the login you already have. It only reads. It never changes anything in Canvas and never runs on quiz taking pages.
+Easel reads the Canvas pages you open and your own Canvas data (courses, colours, planner items, assignment groups and, when you search, the open course's assignments and pages) from your school's Canvas site, using the login you already have. It only reads. It never changes anything in Canvas. It switches itself off on quiz taking pages and on course pages that hold a quiz or another tool (New Quizzes start that way); this was tested on copies of Canvas pages, not yet on a real Canvas.
 
 ## What leaves your device
 
-Nothing, unless you switch it on. Only two things can:
+Nothing goes to the developer or to any company. Three things can leave your device:
 
+* Words you type in the search box, sent only to your own school's Canvas site to search the open course.
 * Google font files from fonts.googleapis.com and fonts.gstatic.com, when you pick a Google font.
 * Calendar downloads from the link you paste, when you add a calendar feed.
 
-The browser asks for your permission before either one. Each request is listed in the Network log in settings with the time, the site and the reason, never the full address.
+For fonts and feeds the browser asks for your permission first, except for a feed on an instructure.com address, which Easel can already reach. Each request is listed in the Network log in settings with the time, the site and the reason, never the full address.
 
-Custom CSS and JavaScript you write yourself (planned, added in Stage 6) can make its own requests.
+Custom CSS and JavaScript you write or import yourself can make its own requests, which Easel cannot see or list. Custom scripts were never run in a real browser during testing.
 
 ## What Easel never does
 
@@ -32,8 +33,8 @@ No accounts, analytics, tracking, ads or selling of data, and no code downloaded
 
 ## How to delete everything
 
-* Reset everything in settings puts every setting back to the start.
-* Master reset (planned, added in Stage 6) will clear every key Easel stores.
+* Reset everything in settings puts every setting back to the start. It leaves notes, custom code and saved calendar links in storage; use Master reset to delete those too.
+* Master reset in settings deletes every key Easel stores, the cached Canvas data, and gives back the permissions you allowed.
 * Removing the extension deletes all of its storage. The style copy in the Canvas page's storage goes when you clear that site's data in the browser.
 
 ## Contact

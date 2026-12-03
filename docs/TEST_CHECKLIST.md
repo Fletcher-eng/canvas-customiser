@@ -8,7 +8,7 @@ Tips:
 * Turn on Privacy mode before you take any screenshot to send back.
 * If a page looks broken, turn on Safe mode in the popup (or press Alt+Shift+S, or add `?easel_safe=1` to the address), then note what you saw.
 * Lines marked "unverified" check a guess the builder could not test. They matter most.
-* Lines marked "added in Stage 5" or "added in Stage 6" are for features that may not be in your build yet. Skip them if the control is not there, and write "not there".
+* Nothing in this list was ever checked on a real Canvas. Firefox was never run, and custom scripts were never run in a real browser.
 
 ## 1. Install and load
 
@@ -39,7 +39,7 @@ Tips:
 | Agenda: with a feed added (section 6) | Today, Tomorrow and the next days, in your time zone | [ ] |
 | The cat: Settings, Widgets and pet, Show the cat | It walks, sits and sleeps; never on a quiz page | [ ] |
 | Move to another page inside Canvas without reloading (new dashboard) | Widgets come back within about a second | [ ] |
-| Next due and Quick links widgets (added in Stage 5) | Next due shows countdowns; Quick links opens your links | [ ] |
+| Next due and Quick links widgets | Next due shows countdowns; Quick links opens your links | [ ] |
 
 ## 3. Dark mode
 
@@ -98,13 +98,14 @@ Tips:
 | Popup, Focus mode | Only the content shows, centred; an "Exit focus mode" button shows (unverified: layout rules) | [ ] |
 | Press Escape, or click Exit focus mode | Everything comes back | [ ] |
 | Popup, Compact mode on a course page and a table page | Less spacing, nothing cut off | [ ] |
-| Back to top button (added in Stage 5) | Shows after you scroll down; brings you back up | [ ] |
-| Popup, Privacy mode | Your name, avatar and grades on the grades page are blurred (unverified: privacy blur targets) | [ ] |
+| Back to top button | Shows after you scroll down; brings you back up | [ ] |
+| Popup, Privacy mode | Your name, avatar and grades on the grades page are blurred, including the Total line in the right column (unverified: privacy blur targets, the total was added as a guess) | [ ] |
+| Popup with Safe mode on and Privacy mode on | The popup says privacy mode is paused by safe mode | [ ] |
 | Privacy mode on the dashboard with Courses and GPA | Grade badges and the GPA are blurred, course names are not | [ ] |
 | Privacy mode, find any name or grade still visible | Note where. Names inside to do titles are known not to be blurred | [ ] |
 | The dock shows "Privacy mode on" while it is on | The note is visible | [ ] |
 
-## 8. Search and shortcuts (added in Stage 5)
+## 8. Search and shortcuts
 
 | Check | Expected | Done |
 | --- | --- | --- |
@@ -114,8 +115,11 @@ Tips:
 | Press Ctrl+K while typing in a comment box or the rich text editor | Search does not open | [ ] |
 | Alt+P, Alt+F, Alt+E | Privacy, focus and edit mode toggle | [ ] |
 | Settings, Shortcuts, Change one, then use it | The new keys work without a reload | [ ] |
+| Try to set a shortcut to Ctrl+C | It is refused: that combo belongs to the browser | [ ] |
+| Press Ctrl+K and Alt+F on a New Quiz assignment page | Nothing happens | [ ] |
+| Use the shortcuts with a non QWERTY keyboard layout (Dvorak, AZERTY) | Only the keys shown in settings work | [ ] |
 
-## 9. Custom CSS (added in Stage 6)
+## 9. Custom CSS
 
 | Check | Expected | Done |
 | --- | --- | --- |
@@ -123,7 +127,7 @@ Tips:
 | Turn the snippet off, then the master switch off | The outline goes each time, without a reload | [ ] |
 | Open a quiz | No custom CSS on the quiz | [ ] |
 
-## 10. Custom JavaScript (added in Stage 6)
+## 10. Custom JavaScript
 
 | Check | Expected | Done |
 | --- | --- | --- |
@@ -132,11 +136,11 @@ Tips:
 | Chrome 138 or newer: open `chrome://extensions`, click Details on Easel, turn on "Allow User Scripts", come back and press "Check again" | The panel says ready | [ ] |
 | Older Chrome: turn on Developer mode on `chrome://extensions` instead | The panel says ready | [ ] |
 | Turn on the master switch | A warning asks you to confirm first | [ ] |
-| Save a script `document.title = "Easel test";` for every page, reload | The tab title changes (unverified: real user script runs were never tested in a browser) | [ ] |
+| Save a script `document.title = "Easel test";` for every page, reload | The tab title changes (unverified: real user script runs were never tested in a browser, and need Chrome 135 or newer) | [ ] |
 | Save a script with an error, reload | The error shows under Last errors; the rest of Easel still works | [ ] |
-| Open a quiz | The script does not run there | [ ] |
+| Open a quiz, and a New Quiz assignment | The script does not run there | [ ] |
 
-## 11. Profiles and per course (added in Stage 6)
+## 11. Profiles and per course
 
 | Check | Expected | Done |
 | --- | --- | --- |
@@ -151,10 +155,13 @@ Tips:
 | Popup, Safe mode on | Every Easel change goes away on every tab | [ ] |
 | Safe mode off | Everything comes back | [ ] |
 | Alt+Shift+S on a Canvas page | Safe mode toggles | [ ] |
-| Add `?easel_safe=1` to a Canvas address | Easel stays off on that page | [ ] |
+| Add `?easel_safe=1` to a Canvas address | Easel turns off on every page until you switch safe mode off again | [ ] |
 | Open a quiz (taking it, the page ending in `/take`), also a New Quiz | Easel does nothing at all there (unverified: New Quizzes were never checked) | [ ] |
+| Open a New Quiz in a course whose address has a `~` or `sis_course_id:` in it | Easel does nothing at all there | [ ] |
 | Settings, Backup, Reset everything | Settings go back to the start; a backup is kept | [ ] |
-| Master reset (added in Stage 6): type RESET | Every Easel key is cleared; Easel works like a new install | [ ] |
+| Master reset: type RESET | Every Easel key is cleared; Easel works like a new install | [ ] |
+| On a mapped course with focus mode in its profile, press Exit focus mode | Focus mode leaves (course profiles never change focus or privacy) | [ ] |
+| A calendar feed whose link redirects to the same site | It loads (unverified on real calendar sites) | [ ] |
 
 ## 13. What looked wrong
 

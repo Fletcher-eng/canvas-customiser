@@ -78,3 +78,13 @@ On the final code, 2026-12-03:
 ## Commit
 
 The last code commit before this report is `6dfa888`. The hash of the commit that adds this report is given in the hand over message.
+
+## Corrections after Stage 7B
+
+Some sentences above were found wrong by the third review and were fixed in the code in Stage 7B:
+
+* The gate missed course addresses with ids like `12~345` or `sis_course_id:ABC`. It knows them now.
+* Custom JavaScript did not use the gate and could step out of its wrapper. It is no longer registered; the service worker sends it with `userScripts.execute` only to a page whose gate is open (Chrome 135 or newer). It was still never run in a real browser.
+* A settings import could switch custom scripts on without the question. Imports now keep the current switch.
+* Master reset left cached Canvas data and the page copies on sites with no open tab. The cache is cleared now; the settings page says where a page copy can stay.
+* A course profile can change colours, dark mode and most layout flags, but never custom CSS, privacy mode, focus mode or the main switch.
