@@ -411,3 +411,69 @@ test("masterReset removes every Easel key and writes fresh settings", async () =
   assert.deepEqual(Object.keys(area.data).sort(), ["notOurs", "settings"]);
   assert.deepEqual(plain(area.data.settings), plain(CO.schema.defaults()));
 });
+
+// Review part 1 W2 and part 3 W3: a delayed save from one page used to
+// write its whole old copy back over a change made elsewhere.
+test("a delayed save only writes what this page changed, on top of newer settings", async () => {
+  const start = CO.schema.defaults();
+  start.custom.jsEnabled = true;
+  const area = fakeArea({ settings: start });
+  const timers = fakeTimers();
+  const options = store(area, { timers });
+  const other = store(area);
+  const { settings: mine } = await options.load();
+  mine.theme.colours.bg = "#112233";
+  const pending = options.saveSoon(mine);
+  const { settings: theirs } = await other.load();
+  theirs.custom.jsEnabled = false;
+  theirs.appearance.mode = "on";
+  await other.save(theirs);
+  timers.runAll();
+  await pending;
+  assert.equal(area.data.settings.theme.colours.bg, "#112233");
+  assert.equal(area.data.settings.custom.jsEnabled, false, "custom scripts were switched back on");
+  assert.equal(area.data.settings.appearance.mode, "on");
+});
+
+test("master reset cancels this page's delayed save", async () => {
+  const area = fakeArea({ settings: CO.schema.defaults() });
+  const timers = fakeTimers();
+  const st = store(area, { timers });
+  const { settings } = await st.load();
+  settings.theme.colours.bg = "#112233";
+  st.saveSoon(settings).catch(() => {});
+  await st.masterReset();
+  timers.runAll();
+  await new Promise((r) => setTimeout(r, 10));
+  assert.equal(area.data.settings.theme.colours.bg, CO.schema.defaults().theme.colours.bg);
+});
+
+// Review part 3 W5: only the switch, with its question, turns scripts on.
+test("a settings import never changes the custom scripts switch", async () => {
+  for (const current of [false, true]) {
+    const s = CO.schema.defaults();
+    s.custom.jsEnabled = current;
+    const area = fakeArea({ settings: s });
+    const file = CO.schema.defaults();
+    file.custom.jsEnabled = !current;
+    file.theme.colours.bg = "#445566";
+    const r = await store(area).importJson(JSON.stringify({ app: "easel", exportVersion: 2, schemaVersion: file.schemaVersion, settings: file }));
+    assert.equal(r.ok, true, JSON.stringify(r));
+    assert.equal(area.data.settings.custom.jsEnabled, current);
+    assert.equal(area.data.settings.theme.colours.bg, "#445566");
+  }
+});
+
+test("a delayed save also removes what this page removed", async () => {
+  const start = CO.schema.defaults();
+  start.profile.courseMap = { 5: "abcdefgh", 6: "abcdefgh" };
+  const area = fakeArea({ settings: start });
+  const timers = fakeTimers();
+  const st = store(area, { timers });
+  const { settings } = await st.load();
+  delete settings.profile.courseMap["5"];
+  const p = st.saveSoon(settings);
+  timers.runAll();
+  await p;
+  assert.deepEqual(plain(area.data.settings.profile.courseMap), { 6: "abcdefgh" });
+});

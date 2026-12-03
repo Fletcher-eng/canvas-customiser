@@ -79,6 +79,7 @@
         await write({ [KEY]: v.value });
       }
       lastStatus = "ok";
+      known = JSON.stringify(v.value);
       return { settings: v.value, status: "ok", errors: v.errors };
     }
 
@@ -89,13 +90,36 @@
       const v = schema.validate(settings);
       if (!v.ok) throw new Error("These settings are not valid: " + v.errors.join(", "));
       await write({ [KEY]: v.value });
+      known = JSON.stringify(v.value);
     }
 
+    // A delayed save writes only what this page changed since it last read
+    // or wrote settings, on top of what is stored now, so a change made in
+    // another page meanwhile is kept.
+    function patch(fresh, base, mine) {
+      for (const k of Object.keys(mine)) {
+        const a = base[k];
+        const b = mine[k];
+        const obj = (x) => x && typeof x === "object" && !Array.isArray(x);
+        if (obj(a) && obj(b) && obj(fresh[k])) patch(fresh[k], a, b);
+        else if (JSON.stringify(a) !== JSON.stringify(b)) fresh[k] = b;
+      }
+      for (const k of Object.keys(base)) if (!Object.prototype.hasOwnProperty.call(mine, k)) delete fresh[k];
+      return fresh;
+    }
+    async function saveMerged(mine) {
+      const base = known ? JSON.parse(known) : null;
+      if (!base) return save(mine);
+      const { settings: fresh } = await load();
+      return save(patch(fresh, base, mine));
+    }
+
+    let known = null;
     let waiting = [];
     const flushSoon = CO.debounce((settings) => {
       const batch = waiting;
       waiting = [];
-      save(settings).then(
+      saveMerged(settings).then(
         () => batch.forEach((w) => w.resolve()),
         (err) => batch.forEach((w) => w.reject(err)),
       );
@@ -132,6 +156,9 @@
     // like a new install. The service worker sees the settings change and
     // unregisters domain scripts and user scripts itself.
     async function masterReset() {
+      flushSoon.cancel();
+      waiting.forEach((w) => w.resolve());
+      waiting = [];
       await area.remove(Object.values(CO.KEYS));
       await write({ [KEY]: schema.defaults() });
       lastStatus = "ok";
@@ -201,6 +228,8 @@
 
       const raw = await readRaw(KEY);
       const before = schema.validate(schema.migrate(raw).value).value;
+      // Custom scripts are only switched on by their own switch, which asks.
+      v.value.custom.jsEnabled = before.custom.jsEnabled === true;
       await pushBackup(versionOf(raw), raw);
       // One write, so settings and notes can never be restored half way.
       const next = { [KEY]: v.value };
