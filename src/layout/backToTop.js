@@ -39,7 +39,10 @@
     function update() {
       queued = null;
       last = Date.now();
-      if (button) button.hidden = scroller().scrollTop <= SHOW_AFTER;
+      // A tool frame may be a New Quiz whose host we cannot read, and the
+      // quiz rule says hands off, so the button never sits over one.
+      const tool = doc.querySelector(CO.selectors.frames.toolFrames.css);
+      if (button) button.hidden = Boolean(tool) || scroller().scrollTop <= SHOW_AFTER;
     }
 
     // At most one check every 100 ms, plus one at the end of a burst.

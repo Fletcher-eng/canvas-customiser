@@ -34,6 +34,22 @@
     return m.invalid || m.tooNew ? CO.schema.defaults() : CO.schema.validate(m.value).value;
   }
 
+  // Back to top is on by default, so fetching it on every page would make
+  // short pages pay for it. It is asked for only once the page has really
+  // scrolled; the module keeps the 600 px rule itself after that.
+  let scrollWatch = null;
+  function waitForLongScroll() {
+    if (scrollWatch) return;
+    scrollWatch = CO.guard(() => {
+      const el = document.scrollingElement || document.documentElement;
+      if (el.scrollTop <= 600) return;
+      window.removeEventListener("scroll", scrollWatch);
+      CO.lazyLoad("layout").then((ok) => { if (!ok) scrollWatch = null; });
+    }, "backToTop watch");
+    window.addEventListener("scroll", scrollWatch, { passive: true });
+    scrollWatch();
+  }
+
   // Asks for the modules the current route wants. The route is read fresh
   // each time because Canvas can change pages in page without a reload.
   async function loadWanted() {
@@ -50,7 +66,7 @@
     // the code that follows the mark.
     if (root.getAttribute("data-co-dark") === "1" && CO.injector.wantsDarkModule(settings)) CO.lazyLoad("dark");
     if (CO.injector.wantsLookModule(settings)) CO.lazyLoad("look");
-    if (settings.layout && settings.layout.backToTop) CO.lazyLoad("layout");
+    if (settings.layout && settings.layout.backToTop) waitForLongScroll();
     if (root.dataset.coWidgets !== "on" && wantsWidgets(settings, route.id)) await CO.lazyLoad("widgets");
   }
 

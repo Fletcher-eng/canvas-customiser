@@ -38,10 +38,13 @@ async function scrollTo(page, y) {
 test("back to top shows only after 600 px and scrolls to the top", async () => {
   await setSettings(env.sw, {});
   const { page, errors } = await openPage(env, base + PAGE);
-  await until(() => page.locator("#coBackToTopHost").count(), 6000);
+  await until(() => page.evaluate(() => document.documentElement.dataset.coState === "on"));
+  // The module is only fetched once the page has scrolled far enough.
   await scrollTo(page, 500);
-  assert.equal(await topButton(page).isVisible(), false);
+  await sleep(600);
+  assert.equal(await page.locator("#coBackToTopHost").count(), 0);
   await scrollTo(page, 700);
+  await until(() => page.locator("#coBackToTopHost").count(), 6000);
   assert.equal(await waitFor(() => topButton(page).isVisible(), true), true);
   assert.equal(await topButton(page).getAttribute("aria-label"), "Back to top");
   assert.equal(await topButton(page).textContent(), "Back to top");
@@ -57,8 +60,9 @@ test("back to top shows only after 600 px and scrolls to the top", async () => {
 test("with reduced motion back to top jumps at once", async () => {
   await setSettings(env.sw, {});
   const { page } = await openPage(env, base + PAGE, { reducedMotion: "reduce" });
-  await until(() => page.locator("#coBackToTopHost").count(), 6000);
+  await until(() => page.evaluate(() => document.documentElement.dataset.coState === "on"));
   await scrollTo(page, 1500);
+  await until(() => page.locator("#coBackToTopHost").count(), 6000);
   await until(() => topButton(page).isVisible());
   await topButton(page).click();
   assert.equal(await page.evaluate(() => window.scrollY), 0);
@@ -66,14 +70,38 @@ test("with reduced motion back to top jumps at once", async () => {
   await page.close();
 });
 
+// New Quizzes and other tools run in a tool frame whose host we often cannot
+// read, so the button stays out of the way on any page that holds one.
+test("back to top stays hidden on a page with a tool frame", async () => {
+  await setSettings(env.sw, {});
+  const { page, errors } = await openPage(env, base + PAGE);
+  await until(() => page.evaluate(() => document.documentElement.dataset.coState === "on"));
+  await page.evaluate(() => {
+    const f = document.createElement("iframe");
+    f.id = "tool_content";
+    f.className = "tool_launch";
+    document.getElementById("content").appendChild(f);
+  });
+  await scrollTo(page, 1500);
+  assert.equal(await until(() => page.locator("#coBackToTopHost").count(), 6000), 1);
+  await sleep(300);
+  assert.equal(await topButton(page).isVisible(), false);
+  assert.deepEqual(errors, []);
+  await page.close();
+});
+
 test("back to top is not added when switched off, and goes away when switched off", async () => {
   await setSettings(env.sw, { layout: { backToTop: false } });
   const off = await openPage(env, base + PAGE);
+  await until(() => off.page.evaluate(() => document.documentElement.dataset.coState === "on"));
+  await scrollTo(off.page, 1500);
   await sleep(1200);
   assert.equal(await off.page.locator("#coBackToTopHost").count(), 0);
   await off.page.close();
   await setSettings(env.sw, {});
   const { page } = await openPage(env, base + PAGE);
+  await until(() => page.evaluate(() => document.documentElement.dataset.coState === "on"));
+  await scrollTo(page, 1500);
   await until(() => page.locator("#coBackToTopHost").count(), 6000);
   await setSettings(env.sw, { layout: { backToTop: false } });
   assert.equal(await waitFor(() => page.locator("#coBackToTopHost").count(), 0), 0);
