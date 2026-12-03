@@ -124,6 +124,8 @@ test("master reset needs RESET typed exactly, clears every key and leaves a new 
     userScriptsData: [SCRIPT],
     profiles: { prof0001: { name: "P", settings: {} } },
   });
+  // Review part 3 W4: cached Canvas answers (grades, search) go too.
+  await env.sw.evaluate(() => chrome.storage.session.set({ "apiCache:https://x/api/v1/courses": { ts: 1, data: [{ total_scores: 1 }] } }));
   const options = await openOptions();
   assert.equal((await options.evaluate(() => chrome.runtime.sendMessage({ type: "domains:sync" }))).ok, true);
   assert.deepEqual(await ids(), ["coEarly:" + HOST, "coIdle:" + HOST]);
@@ -153,6 +155,7 @@ test("master reset needs RESET typed exactly, clears every key and leaves a new 
   assert.deepEqual(left, ["settings"], JSON.stringify(Object.keys(all)));
   assert.equal(all.settings.domains.length, 0);
   assert.equal(all.settings.custom.jsEnabled, false);
+  assert.deepEqual(await env.sw.evaluate(() => chrome.storage.session.get(null)), {});
   assert.equal(await waitFor(async () => (await ids()).length, 0, 3000), 0);
   assert.equal(await waitFor(async () => (await fakeIds()).length, 0, 3000), 0);
   assert.equal(await waitFor(() => getBg(page), "rgb(250, 250, 250)", 3000), "rgb(250, 250, 250)");

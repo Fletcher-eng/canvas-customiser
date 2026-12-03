@@ -49,6 +49,12 @@
     statusEl.textContent = "Resetting.";
     try {
       await store.masterReset();
+      // Cached Canvas answers (course scores, assignment groups) live here.
+      try {
+        if (ext.storage.session) await ext.storage.session.clear();
+      } catch (_) {
+        // It empties when the browser closes anyway.
+      }
       await giveBack();
       await Promise.resolve(ext.runtime.sendMessage({ type: "domains:sync" })).catch(() => {});
       await Promise.resolve(ext.runtime.sendMessage({ type: "userScripts:sync" })).catch(() => {});
