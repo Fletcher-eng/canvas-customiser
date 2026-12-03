@@ -192,6 +192,8 @@
     // them. How Canvas spaces its content beside the main menu, and which
     // element scrolls, is NOT verified, so every margin, width and padding
     // here is a guess with !important. Look at these first on a real Canvas.
+    // Back to top also guesses: it reads document.scrollingElement, so if
+    // Canvas scrolls an inner element instead the button never shows.
     layoutRules: [
       { flag: "minimalNav", targets: ["navLabels"], css: "display:none !important" },
       { flag: "minimalNav", targets: ["globalNav"], css: "width:56px !important;min-width:56px !important;max-width:56px !important;overflow-x:hidden !important" },
