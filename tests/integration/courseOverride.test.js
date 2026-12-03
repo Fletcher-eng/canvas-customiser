@@ -122,3 +122,18 @@ test("the Per course section saves a course link and Use main look removes it", 
   assert.equal(await waitFor(async () => (await getLocal(env.sw, "settings")).profile.courseMap["42"] === undefined, true, 3000), true);
   await options.close();
 });
+
+// Review part 3 I4: a course look saved with focus mode on and privacy off.
+test("on a mapped course privacy follows the popup and focus mode can always be left", async () => {
+  const snap = { appearance: { mode: "on" }, privacy: { enabled: false }, layout: { focusMode: true } };
+  await setSettings(env.sw, { privacy: { enabled: true }, profile: { activeId: null, courseMap: { 5: "bio00001" } } });
+  await setLocal(env.sw, { profiles: { bio00001: { name: "Bio", settings: snap } } });
+  const { page, errors } = await openPage(env, base + "/courses/5/");
+  assert.equal(await waitFor(() => dark(page), "1", 3000), "1");
+  const root = (name) => page.evaluate((n) => document.documentElement.getAttribute(n), name);
+  assert.equal(await waitFor(() => root("data-co-privacy"), "1", 3000), "1");
+  const layout = await root("data-co-layout");
+  assert.ok(!String(layout || "").includes("focusMode"), "focus mode came from the course look: " + layout);
+  assert.deepEqual(errors, []);
+  await page.close();
+});

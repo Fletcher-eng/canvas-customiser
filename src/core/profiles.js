@@ -36,7 +36,15 @@
     const map = settings && settings.profile && settings.profile.courseMap;
     const id = courseId && map && Object.prototype.hasOwnProperty.call(map, courseId) ? map[courseId] : null;
     const hit = id && profilesData && Object.prototype.hasOwnProperty.call(profilesData, id) ? profilesData[id] : null;
-    return hit && hit.settings ? apply(settings, hit.settings) : settings;
+    if (!hit || !hit.settings) return settings;
+    // Privacy, focus mode and the main switch are changed by the popup and
+    // the shortcuts on the main settings, so a course look never takes them
+    // over; otherwise focus mode could not be left on that course.
+    const out = apply(settings, hit.settings);
+    out.privacy = JSON.parse(JSON.stringify(settings.privacy));
+    out.layout.focusMode = settings.layout.focusMode;
+    out.enabled = settings.enabled;
+    return out;
   }
 
   Object.assign(P, { snapshot, apply, effective, sections });

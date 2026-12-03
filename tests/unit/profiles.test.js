@@ -130,3 +130,25 @@ test("effective applies the mapped profile for its course only, and falls back w
   assert.equal(P.effective(s, undefined, "5"), s);
   assert.equal(P.effective(s, data, "__proto__"), s);
 });
+
+// Review part 3 I4: the popup, Alt+P, Alt+F and the focus exit button work on
+// the main settings, so a course look must not take those two away.
+test("a course profile never changes privacy mode, focus mode or the main switch", () => {
+  const s = fresh();
+  s.privacy.enabled = true;
+  s.layout.focusMode = false;
+  s.layout.compact = false;
+  s.profile.courseMap = { 5: "bio00001" };
+  const snap = fresh();
+  snap.privacy.enabled = false;
+  snap.privacy.blurAmount = 2;
+  snap.layout.focusMode = true;
+  snap.layout.compact = true;
+  snap.enabled = false;
+  const data = { bio00001: { name: "Bio", settings: snap } };
+  const eff = P.effective(s, data, "5");
+  assert.deepEqual(plain(eff.privacy), plain(s.privacy));
+  assert.equal(eff.layout.focusMode, false);
+  assert.equal(eff.layout.compact, true, "other layout flags still follow the profile");
+  assert.equal(eff.enabled, true);
+});
