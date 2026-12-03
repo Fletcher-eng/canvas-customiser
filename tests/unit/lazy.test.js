@@ -5,7 +5,7 @@ const fs = require("node:fs");
 const path = require("node:path");
 const { loadCO, plain, SRC } = require("../helpers/load.js");
 
-const CO = loadCO(["core/ns.js", "core/colour.js", "config/selectors.js", "core/tokens.js", "core/gradient.js", "core/keys.js", "config/schema.js", "background/lazy.js"]);
+const CO = loadCO(["core/ns.js", "core/colour.js", "config/selectors.js", "core/tokens.js", "core/gradient.js", "core/keys.js", "config/schema.js", "core/route.js", "background/lazy.js"], { URL });
 
 test("hostOk accepts Canvas hosts only", () => {
   const d = CO.schema.defaults();
@@ -58,4 +58,34 @@ test("the dark module ends with its boot file", () => {
   const list = CO.lazy.MODULES.dark;
   assert.equal(list[0], "dark/remap.js");
   assert.equal(list[list.length - 1], "dark/boot.js");
+});
+
+function fakeExt() {
+  const calls = [];
+  return { calls, scripting: { executeScript: async (opts) => { calls.push(opts); return []; } } };
+}
+const SENDER = (extra = {}) => ({ tab: { id: 4 }, frameId: 0, documentId: "doc-A", url: "https://school.instructure.com/", ...extra });
+
+test("inject binds the module to the exact document that asked", async () => {
+  const ext = fakeExt();
+  const injected = new Set();
+  await CO.lazy.inject(ext, { message: { module: "dark" }, sender: SENDER(), settings: CO.schema.defaults(), injected });
+  assert.equal(ext.calls.length, 1);
+  assert.deepEqual(plain(ext.calls[0].target), { tabId: 4, documentIds: ["doc-A"] });
+  assert.deepEqual(plain(ext.calls[0].files), plain(CO.lazy.MODULES.dark));
+  // The same document asking again runs nothing twice.
+  await CO.lazy.inject(ext, { message: { module: "dark" }, sender: SENDER(), settings: CO.schema.defaults(), injected });
+  assert.equal(ext.calls.length, 1);
+});
+
+test("inject refuses a sender without a document id, a quiz page, a frame and an unknown module", async () => {
+  const ext = fakeExt();
+  const d = CO.schema.defaults();
+  const run = (sender, module = "widgets") => CO.lazy.inject(ext, { message: { module }, sender, settings: d, injected: new Set() });
+  await assert.rejects(run(SENDER({ documentId: undefined })), /document/);
+  await assert.rejects(run(SENDER({ url: "https://school.instructure.com/courses/1/quizzes/2/take" })), /quiz/);
+  await assert.rejects(run(SENDER({ frameId: 3 })), /top frame/);
+  await assert.rejects(run(SENDER(), "toString"), /Unknown/);
+  await assert.rejects(run(SENDER({ url: "https://evil.example/" })), /Canvas/);
+  assert.equal(ext.calls.length, 0);
 });

@@ -3,7 +3,7 @@
  * and loads DEPS with importScripts; Firefox lists the same files in
  * background.scripts, so the build checks that both lists agree.
  */
-const DEPS = ["core/ns.js", "core/colour.js", "core/tokens.js", "core/gradient.js", "core/keys.js", "config/schema.js", "core/storage.js", "core/safeMode.js", "core/netlog.js", "core/ics.js", "background/domains.js", "background/lazy.js", "background/feeds.js"];
+const DEPS = ["core/ns.js", "core/colour.js", "core/tokens.js", "core/gradient.js", "core/keys.js", "config/schema.js", "config/selectors.js", "core/route.js", "core/storage.js", "core/safeMode.js", "core/netlog.js", "core/ics.js", "background/domains.js", "background/lazy.js", "background/feeds.js"];
 // importScripts resolves paths against this file, which lives in background/,
 // so each path is made absolute from the extension root.
 if (typeof importScripts === "function") importScripts(...DEPS.map((p) => "/" + p));
@@ -34,33 +34,8 @@ if (typeof importScripts === "function") importScripts(...DEPS.map((p) => "/" + 
   const injected = new Set();
 
   async function lazyLoad(message, sender) {
-    const name = message.module;
-    if (!sender.tab || typeof sender.tab.id !== "number" || sender.frameId !== 0) throw new Error("Only a top frame tab may ask");
-    if (typeof name !== "string" || !Object.prototype.hasOwnProperty.call(CO.lazy.MODULES, name)) {
-      throw new Error("Unknown module");
-    }
-    let hostname = "";
-    try {
-      hostname = new URL(sender.url).hostname;
-    } catch (_) {
-      throw new Error("Bad page address");
-    }
     const { settings } = await CO.getStore().load();
-    if (!CO.lazy.hostOk(hostname, settings, CO.testHosts)) throw new Error("Not a Canvas address");
-    const key = name + ":" + (sender.documentId || sender.tab.id + ":" + sender.url);
-    if (injected.has(key)) return;
-    if (injected.size > 500) injected.clear();
-    injected.add(key);
-    try {
-      await ext.scripting.executeScript({
-        target: { tabId: sender.tab.id, frameIds: [0] },
-        files: CO.lazy.MODULES[name],
-        world: "ISOLATED",
-      });
-    } catch (err) {
-      injected.delete(key);
-      throw err;
-    }
+    await CO.lazy.inject(ext, { message, sender, settings, testHosts: CO.testHosts, injected });
   }
 
   async function toggleSafeMode() {

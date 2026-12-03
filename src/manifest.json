@@ -19,6 +19,8 @@
       "core/gradient.js",
       "core/keys.js",
       "config/schema.js",
+      "config/selectors.js",
+      "core/route.js",
       "core/storage.js",
       "core/safeMode.js",
       "core/netlog.js",

@@ -20,5 +20,37 @@
     return domains.includes(hostname);
   }
 
-  CO.lazy = { MODULES, hostOk };
+  // Bound to the document that asked, not the tab: a fast navigation to a
+  // quiz page must never receive a module meant for the page before it.
+  // The quiz route is checked too, in case Canvas reached it in page.
+  async function inject(ext, { message, sender, settings, testHosts, injected }) {
+    const name = message && message.module;
+    if (!sender || !sender.tab || typeof sender.tab.id !== "number" || sender.frameId !== 0) throw new Error("Only a top frame tab may ask");
+    if (typeof name !== "string" || !Object.prototype.hasOwnProperty.call(MODULES, name)) throw new Error("Unknown module");
+    if (typeof sender.documentId !== "string" || sender.documentId === "") throw new Error("No document id");
+    let url;
+    try {
+      url = new URL(sender.url);
+    } catch (_) {
+      throw new Error("Bad page address");
+    }
+    if (CO.route.detect(url.pathname, CO.selectors.routes).neverTouch) throw new Error("Never on a quiz page");
+    if (!hostOk(url.hostname, settings, testHosts)) throw new Error("Not a Canvas address");
+    const key = name + ":" + sender.documentId;
+    if (injected.has(key)) return;
+    if (injected.size > 500) injected.clear();
+    injected.add(key);
+    try {
+      await ext.scripting.executeScript({
+        target: { tabId: sender.tab.id, documentIds: [sender.documentId] },
+        files: MODULES[name],
+        world: "ISOLATED",
+      });
+    } catch (err) {
+      injected.delete(key);
+      throw err;
+    }
+  }
+
+  CO.lazy = { MODULES, hostOk, inject };
 })();
