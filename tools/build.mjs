@@ -7,7 +7,9 @@ import { cpSync, existsSync, readFileSync, readdirSync, rmSync, statSync, writeF
 import { dirname, join, relative, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 import { deflateRawSync } from "node:zlib";
+import { tmpdir } from "node:os";
 import { audit, formatFinding } from "./audit.mjs";
+import { MARKER, outProblem, valueProblem } from "./outGuard.mjs";
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
 const PACKAGE_LIMIT = 1024 * 1024;
@@ -42,9 +44,12 @@ function option(name) {
 const SRC = option("--src") || join(ROOT, "src");
 const DIST = option("--dist") || join(ROOT, "dist");
 
+// The marker only tells a later build the folder is its own; it is never
+// measured or packaged.
 function walk(dir, out = []) {
   for (const entry of readdirSync(dir, { withFileTypes: true })) {
     const full = join(dir, entry.name);
+    if (entry.name === MARKER) continue;
     if (entry.isDirectory()) walk(full, out);
     else out.push(full);
   }
@@ -91,8 +96,11 @@ function firefoxChecks(manifest, out) {
 function buildOne(target, OUT) {
   const problems = [];
   const lines = [];
+  const refused = outProblem(OUT, { root: ROOT, src: SRC, tmp: tmpdir() });
+  if (refused) return { problems: [refused], lines: [] };
   rmSync(OUT, { recursive: true, force: true });
   cpSync(SRC, OUT, { recursive: true });
+  writeFileSync(join(OUT, MARKER), "Written by tools/build.mjs. This folder is replaced by the next build.\n");
 
   const manifestPath = join(OUT, "manifest.json");
   let manifest = JSON.parse(readFileSync(manifestPath, "utf8"));
@@ -264,7 +272,10 @@ function writeZip(dir, zipPath) {
 }
 
 const problems = [];
-if (isTest && (isFirefox || isZip)) {
+const badValue = ["--out", "--dist", "--src"].map((n) => valueProblem(args, n)).find(Boolean);
+if (badValue) {
+  problems.push(badValue);
+} else if (isTest && (isFirefox || isZip)) {
   problems.push("--test cannot be used with --firefox or --zip");
 } else if (isZip && option("--out")) {
   problems.push("--zip builds two folders, so use --dist instead of --out");

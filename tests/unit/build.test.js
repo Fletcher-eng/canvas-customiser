@@ -110,8 +110,9 @@ function readZip(file) {
   return entries;
 }
 
+// The build's own marker file (see outGuard.mjs) is never shipped.
 function relFiles(dir) {
-  return walk(dir).map((f) => path.relative(dir, f).split(path.sep).join("/")).sort();
+  return walk(dir).map((f) => path.relative(dir, f).split(path.sep).join("/")).filter((f) => f !== ".easelBuild").sort();
 }
 
 test("firefox build adjusts the manifest and keeps every file", () => {
