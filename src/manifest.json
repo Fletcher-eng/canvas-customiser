@@ -28,6 +28,7 @@
       "background/domains.js",
       "background/lazy.js",
       "background/feeds.js",
+      "background/userScripts.js",
       "background/serviceWorker.js"
     ]
   },
@@ -35,6 +36,7 @@
   "permissions": ["storage", "scripting"],
   "host_permissions": ["https://*.instructure.com/*"],
   "optional_host_permissions": ["https://*/*"],
+  "optional_permissions": ["userScripts"],
 
   "content_scripts": [
     {

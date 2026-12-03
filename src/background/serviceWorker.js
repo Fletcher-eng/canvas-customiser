@@ -3,7 +3,7 @@
  * and loads DEPS with importScripts; Firefox lists the same files in
  * background.scripts, so the build checks that both lists agree.
  */
-const DEPS = ["core/ns.js", "core/colour.js", "core/tokens.js", "core/gradient.js", "core/keys.js", "config/schema.js", "config/selectors.js", "core/route.js", "core/storage.js", "core/safeMode.js", "core/netlog.js", "core/ics.js", "background/domains.js", "background/lazy.js", "background/feeds.js"];
+const DEPS = ["core/ns.js", "core/colour.js", "core/tokens.js", "core/gradient.js", "core/keys.js", "config/schema.js", "config/selectors.js", "core/route.js", "core/storage.js", "core/safeMode.js", "core/netlog.js", "core/ics.js", "background/domains.js", "background/lazy.js", "background/feeds.js", "background/userScripts.js"];
 // importScripts resolves paths against this file, which lives in background/,
 // so each path is made absolute from the extension root.
 if (typeof importScripts === "function") importScripts(...DEPS.map((p) => "/" + p));
@@ -23,9 +23,44 @@ if (typeof importScripts === "function") importScripts(...DEPS.map((p) => "/" + 
     return next;
   }
 
+  // User script syncs queue the same way. Chrome clears every user script
+  // when the extension updates, so install, update and startup all sync.
+  let scriptChain = Promise.resolve();
+  function queueScripts() {
+    const next = scriptChain.then(() => CO.userScripts.sync(ext, {
+      store: CO.getStore(), area: ext.storage.local, userAgent: globalThis.navigator ? navigator.userAgent : "",
+    }));
+    scriptChain = next.catch((err) => {
+      console.debug("[Easel] user script sync stopped:", err && err.message);
+    });
+    return next;
+  }
+
   async function startUp() {
     await CO.getStore().load();
     await queueSync();
+    await queueScripts();
+  }
+
+  // Errors come from the user script world. Only Easel's own scripts may
+  // report, and only plain strings are stored.
+  function onScriptError(message, sender) {
+    if (!sender || sender.id !== ext.runtime.id || !message || message.type !== "userScript:error") return false;
+    if (typeof message.id !== "string" || typeof message.message !== "string") return false;
+    CO.userScripts.recordError(ext.storage.local, message).catch(() => {});
+    return false;
+  }
+
+  async function scriptStatus() {
+    const availability = await CO.userScripts.availability(ext, globalThis.navigator ? navigator.userAgent : "");
+    const got = (await ext.storage.local.get([CO.KEYS.userScriptsData])) || {};
+    const list = CO.userScripts.validateScripts(got[CO.KEYS.userScriptsData] || []).value;
+    let registered = 0;
+    if (availability.state === "ready") {
+      const regs = (await ext.userScripts.getScripts()) || [];
+      registered = regs.filter((r) => String(r.id).startsWith(CO.userScripts.PREFIX)).length;
+    }
+    return { availability, counts: { scripts: list.length, enabled: list.filter((s) => s.enabled).length, registered } };
   }
 
   // Keyed by document so a second quick request for the same page does not
@@ -60,13 +95,36 @@ if (typeof importScripts === "function") importScripts(...DEPS.map((p) => "/" + 
   // they exist when the worker wakes up for an event.
   ext.runtime.onInstalled.addListener(() => { startUp().catch(() => {}); });
   ext.runtime.onStartup.addListener(() => { startUp().catch(() => {}); });
-  ext.permissions.onRemoved.addListener(() => { queueSync().catch(() => {}); });
-  ext.storage.onChanged.addListener((changes, areaName) => {
-    if (areaName === "local" && changes[CO.KEYS.settings]) queueSync().catch(() => {});
+  ext.permissions.onRemoved.addListener(() => {
+    queueSync().catch(() => {});
+    queueScripts().catch(() => {});
   });
+  if (ext.permissions.onAdded) ext.permissions.onAdded.addListener(() => { queueScripts().catch(() => {}); });
+  ext.storage.onChanged.addListener((changes, areaName) => {
+    if (areaName !== "local") return;
+    if (changes[CO.KEYS.settings]) queueSync().catch(() => {});
+    if (changes[CO.KEYS.settings] || changes[CO.KEYS.safeMode] || changes[CO.KEYS.userScriptsData]) queueScripts().catch(() => {});
+  });
+  // Chrome sends user script world messages here, not to onMessage.
+  if (ext.runtime.onUserScriptMessage) ext.runtime.onUserScriptMessage.addListener(onScriptError);
 
   ext.runtime.onMessage.addListener((message, sender, sendResponse) => {
     if (!sender || sender.id !== ext.runtime.id || !message) return false;
+    if (message.type === "userScript:error") return onScriptError(message, sender);
+    if (message.type === "userScripts:status") {
+      scriptStatus().then(
+        (r) => sendResponse({ ok: true, ...r }),
+        (err) => sendResponse({ ok: false, error: String(err && err.message) }),
+      );
+      return true;
+    }
+    if (message.type === "userScripts:sync") {
+      queueScripts().then(
+        (result) => sendResponse({ ok: true, result }),
+        (err) => sendResponse({ ok: false, error: String(err && err.message) }),
+      );
+      return true;
+    }
     if (message.type === "domains:sync") {
       queueSync().then(
         (result) => sendResponse({ ok: true, result }),

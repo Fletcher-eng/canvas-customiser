@@ -45,7 +45,9 @@ test("normal build succeeds with a valid manifest", () => {
   assert.equal(m.minimum_chrome_version, "121");
   for (const f of manifestFiles(m)) assert.ok(fs.existsSync(path.join(b.out, f)), f);
   for (const cs of m.content_scripts) assert.ok(!cs.matches.includes("http://127.0.0.1/*"));
-  assert.ok(!("optional_permissions" in m));
+  // Stage 6: userScripts is optional only, asked for inside a click.
+  assert.deepEqual(m.optional_permissions, ["userScripts"]);
+  assert.ok(!m.permissions.includes("userScripts"));
   assert.ok(!fs.readFileSync(path.join(b.out, "core/ns.js"), "utf8").includes("testHosts"));
   assert.deepEqual(m.host_permissions, ["https://*.instructure.com/*"]);
   assert.match(b.stdout, /Lazy modules: [0-9.]+ KB of 300\.0 KB/);
