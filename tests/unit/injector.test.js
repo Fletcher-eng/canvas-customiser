@@ -6,7 +6,7 @@ const path = require("node:path");
 const { loadCO, plain, SRC } = require("../helpers/load.js");
 
 const FILES = ["core/ns.js", "core/colour.js", "config/selectors.js", "core/tokens.js", "core/gradient.js", "core/keys.js", "config/schema.js",
-  "core/themes.js", "core/storage.js", "core/route.js", "core/integrity.js", "core/safeMode.js", "core/injector.js"];
+  "core/themes.js", "core/customCss.js", "core/storage.js", "core/route.js", "core/integrity.js", "core/safeMode.js", "core/injector.js"];
 const CO = loadCO(FILES);
 
 function input(over = {}) {
@@ -168,4 +168,21 @@ test("createSheet falls back to a style element when adopting throws", () => {
   assert.equal(appended[0].textContent, "body{color:blue}");
   sheet.clear();
   assert.equal(appended[0].isConnected, false);
+});
+
+test("the mirror paints custom CSS at first paint only on the route it was built for", async () => {
+  const run = async (pathname) => {
+    const storage = memoryStorage({ easelBoot: JSON.stringify(goodMirror({ css: "t{}", custom: "c{}", customRoute: "dashboard" })) });
+    const sets = [];
+    const ext = { storage: { local: { get: () => new Promise(() => {}), set: async () => {} }, onChanged: { addListener() {} } } };
+    const doc = { readyState: "complete", documentElement: { dataset: {} }, adoptedStyleSheets: [], addEventListener() {}, querySelector: () => null };
+    CO.injector.start({ ext, doc, loc: { hostname: "school.instructure.com", pathname, search: "" }, storage,
+      createSheet: () => ({ set: (css) => sets.push(css), clear() {} }) });
+    await new Promise((r) => setTimeout(r, 0));
+    return sets;
+  };
+  assert.deepEqual(await run("/"), ["t{}", "c{}"]);
+  assert.deepEqual(await run("/courses/1/grades"), ["t{}"]);
+  const bad = CO.injector.readMirror(memoryStorage({ easelBoot: JSON.stringify(goodMirror({ custom: 5, customRoute: "dashboard" })) }));
+  assert.equal(bad.custom, undefined);
 });

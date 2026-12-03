@@ -413,6 +413,31 @@
       </div>
     </section>
 
+    <section aria-labelledby="customCssHeading" id="customCssSection">
+      <h2 id="customCssHeading">Custom CSS</h2>
+      <p class="help">Your own CSS, added after Easel's theme. It never runs on quiz pages or in safe mode. Any @import line is removed, so CSS cannot load other files through Easel. A url( in your CSS makes the page ask that address for a file.</p>
+      <div class="row">
+        <label for="customCssEnabled">Use custom CSS</label>
+        <input type="checkbox" role="switch" id="customCssEnabled">
+      </div>
+      <p id="cssHint" class="help">In the code box, Tab adds two spaces. Press Escape, then Tab, to leave the box.</p>
+      <div id="cssList"></div>
+      <div class="row">
+        <button type="button" id="newCssSnippet">New snippet</button>
+      </div>
+    </section>
+
+    <section aria-labelledby="customCodeHeading" id="customCodeSection">
+      <h2 id="customCodeHeading">Custom code files</h2>
+      <p class="help">Custom code is never part of Export settings. Share it with its own file instead. Imported code always arrives switched off.</p>
+      <div class="row">
+        <button type="button" id="exportCustomCode">Export custom code</button>
+        <label for="customImportFile" class="button">Import custom code</label>
+        <input type="file" id="customImportFile" accept="application/json,.json" class="visuallyHidden">
+      </div>
+      <p id="customStatus" class="status" role="status" aria-live="polite"></p>
+    </section>
+
     <section aria-labelledby="backupHeading">
       <h2 id="backupHeading">Backup</h2>
       <div class="row">
@@ -461,5 +486,8 @@
   <script src="../background/feeds.js"></script>
   <script src="feedsPanel.js"></script>
   <script src="layoutPanel.js"></script>
+  <script src="../core/customCss.js"></script>
+  <script src="customCssCheck.js"></script>
+  <script src="editors.js"></script>
 </body>
 </html>

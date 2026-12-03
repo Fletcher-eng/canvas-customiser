@@ -276,3 +276,26 @@ h3 {
   gap: 8px;
   padding: 4px 0;
 }
+
+.codeItem {
+  border: 1px solid var(--line, #c8ccd0);
+  border-radius: 6px;
+  margin: 0 0 12px;
+  padding: 8px 12px;
+}
+.codeItem textarea.code {
+  display: block;
+  width: 100%;
+  box-sizing: border-box;
+  font-family: ui-monospace, Menlo, Consolas, monospace;
+  font-size: 13px;
+  tab-size: 2;
+}
+.pageList {
+  border: 0;
+  padding: 0;
+  margin: 4px 0;
+}
+.pageList label {
+  margin-right: 12px;
+}

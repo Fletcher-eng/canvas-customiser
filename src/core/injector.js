@@ -20,7 +20,8 @@
     return { apply: true, reason: "ok" };
   }
 
-  function createSheet(doc) {
+  // last keeps the custom CSS sheet after the theme, so it wins ties.
+  function createSheet(doc, last) {
     const canAdopt = "adoptedStyleSheets" in doc && typeof CSSStyleSheet === "function"
       && typeof CSSStyleSheet.prototype.replaceSync === "function";
     const fallback = styleElementSheet(doc);
@@ -35,7 +36,10 @@
         if (!adoptBroken) {
           try {
             sheet.replaceSync(css);
-            if (!doc.adoptedStyleSheets.includes(sheet)) doc.adoptedStyleSheets = [...doc.adoptedStyleSheets, sheet];
+            const list = doc.adoptedStyleSheets;
+            if (!list.includes(sheet) || (last && list[list.length - 1] !== sheet)) {
+              doc.adoptedStyleSheets = [...list.filter((s) => s !== sheet), sheet];
+            }
             return;
           } catch (_) {
             adoptBroken = true;
@@ -94,7 +98,13 @@
     if (!m || typeof m !== "object" || Array.isArray(m)) return null;
     if (m.v !== CO.themes.BUILD_VERSION || typeof m.css !== "string" || m.css.length > MIRROR_MAX) return null;
     if (typeof m.safe !== "boolean" || !Array.isArray(m.domains) || !m.domains.every((d) => typeof d === "string")) return null;
-    return { v: m.v, css: m.css, safe: m.safe, domains: m.domains.slice() };
+    const out = { v: m.v, css: m.css, safe: m.safe, domains: m.domains.slice() };
+    // Custom CSS is mirrored for the route it was built for only.
+    if (typeof m.custom === "string" && m.custom.length <= 130000 && typeof m.customRoute === "string") {
+      out.custom = m.custom;
+      out.customRoute = m.customRoute;
+    }
+    return out;
   }
 
   function mirrorDecision(mirror, hostname, pathname) {
@@ -188,6 +198,8 @@
     const param = CO.safeMode.parseParam(loc.search);
     const store = storage === undefined ? pageStorage() : storage;
     const sheet = (makeSheet || createSheet)(doc);
+    const customSheet = (makeSheet || createSheet)(doc, true);
+    const routeId = () => CO.route.detect(loc.pathname, CO.selectors.routes).id;
     const root = doc.documentElement;
     let applied = null;
     let lastMirror = null;
@@ -198,6 +210,7 @@
       if (mirrorDecision(mirror, loc.hostname, loc.pathname).apply && mirror.css) {
         sheet.set(mirror.css);
         applied = mirror.css;
+        if (mirror.custom && mirror.customRoute === route.id) customSheet.set(mirror.custom);
         lastMirror = JSON.stringify(mirror);
         markApplied();
       }
@@ -205,7 +218,8 @@
 
     if (param !== null) await CO.safeMode.set(area, param);
 
-    const got = (await area.get([K.themeCache, K.safeMode, K.settings])) || {};
+    const got = (await area.get([K.themeCache, K.safeMode, K.settings, K.customCss])) || {};
+    let customList = got[K.customCss];
     let safe = param !== null ? param : got[K.safeMode] === true;
     let rawSettings = got[K.settings];
     let cached = got[K.themeCache];
@@ -231,6 +245,7 @@
 
     function clear() {
       sheet.clear();
+      customSheet.clear();
       applied = null;
       setDark(false);
       setLayout(null);
@@ -352,6 +367,14 @@
       setDark(dark);
       setLayout(settings);
       setPrivacy(settings.privacy && settings.privacy.enabled === true);
+      // Refresh is never reached on a suspended page or in safe mode.
+      const custom = settings.custom.cssEnabled ? CO.customCss.forRoute(customList, routeId()) : "";
+      if (custom) customSheet.set(custom);
+      else customSheet.clear();
+      if (custom) {
+        mirror.custom = custom;
+        mirror.customRoute = routeId();
+      }
       arm(settings);
       if (dark && wantsDarkModule(settings) && typeof CO.lazyLoad === "function") CO.lazyLoad("dark");
       mirror.css = css;
@@ -444,6 +467,10 @@
       }
       if (changes[K.safeMode]) {
         safe = changes[K.safeMode].newValue === true;
+        relevant = true;
+      }
+      if (changes[K.customCss]) {
+        customList = changes[K.customCss].newValue;
         relevant = true;
       }
       // Reset everything removes the theme cache; the mirror goes with it.
