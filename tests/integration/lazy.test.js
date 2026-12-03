@@ -63,7 +63,7 @@ test("a page with nothing to show away from the dashboard never asks", async () 
 });
 
 test("an unknown module is refused", async () => {
-  await setSettings(env.sw, { widgets: { enabled: false } });
+  await setSettings(env.sw, { widgets: { enabled: false }, layout: { backToTop: false } });
   const { page } = await openPage(env, base + "/");
   const r = await inContentWorld(page, 'chrome.runtime.sendMessage({ type: "lazy:load", module: "nope" })');
   assert.equal(r.ok, false);
@@ -92,5 +92,30 @@ test("two quick asks still give one widget layer", async () => {
   assert.equal(await page.locator("[data-co=widget]").count(), 1);
   assert.equal(await page.locator("[data-co=dock]").count(), 1);
   assert.deepEqual(errors, []);
+  await page.close();
+});
+
+// Review part 2 W1: Firefox sends no documentId. The fallback is run here in
+// the real Chrome worker with a sender that lacks it.
+test("without a document id a module still loads into the right page, and never into a quiz", async () => {
+  await setSettings(env.sw, { widgets: { enabled: false }, layout: { backToTop: false } });
+  const { page } = await openPage(env, base + "/");
+  await until(() => page.evaluate(() => document.documentElement.dataset.coState === "on"));
+  const ask = (url) => env.sw.evaluate(async ([u, pattern]) => {
+    const [tab] = await chrome.tabs.query({ url: pattern });
+    const settings = (await chrome.storage.local.get("settings")).settings;
+    try {
+      await CO.lazy.inject(CO.ext, { message: { module: "layout" }, sender: { tab: { id: tab.id }, frameId: 0, url: u }, settings, testHosts: CO.testHosts, injected: new Set() });
+      return "ok";
+    } catch (err) {
+      return String(err.message);
+    }
+  }, [url, base + "/*"]);
+  // A stale address (the tab moved on) is refused by the page itself.
+  assert.match(await ask(base + "/courses/1"), /changed/);
+  assert.equal(await inContentWorld(page, "Boolean(globalThis.CO && CO.backToTop)"), false);
+  assert.equal(await ask(page.url()), "ok");
+  assert.equal(await inContentWorld(page, "Boolean(globalThis.CO && CO.lazyHave && CO.lazyHave.layout)"), true);
+  assert.equal(await ask(page.url()), "ok");
   await page.close();
 });

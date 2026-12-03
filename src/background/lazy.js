@@ -20,6 +20,26 @@
     return domains.includes(hostname);
   }
 
+  // Runs inside the tab when the browser gives no document id (Firefox), to
+  // make sure the top frame is still the Canvas page that asked and that
+  // the page's own integrity gate lets features run there. Without a
+  // document id a reload looks the same as the page before, so the page
+  // itself remembers which modules it already has.
+  function stillThatPage(expectedUrl, name, w = globalThis) {
+    try {
+      const co = w.CO;
+      const ok = w.location.href === expectedUrl && w.document.documentElement.dataset.coState === "on"
+        && Boolean(co && co.integrity) && !co.integrity.current(w.document).suspended;
+      if (!ok) return false;
+      co.lazyHave = co.lazyHave || {};
+      if (co.lazyHave[name]) return "have";
+      co.lazyHave[name] = true;
+      return true;
+    } catch (_) {
+      return false;
+    }
+  }
+
   // Bound to the document that asked, not the tab: a fast navigation to a
   // quiz page must never receive a module meant for the page before it.
   // The quiz route is checked too, in case Canvas reached it in page.
@@ -27,7 +47,7 @@
     const name = message && message.module;
     if (!sender || !sender.tab || typeof sender.tab.id !== "number" || sender.frameId !== 0) throw new Error("Only a top frame tab may ask");
     if (typeof name !== "string" || !Object.prototype.hasOwnProperty.call(MODULES, name)) throw new Error("Unknown module");
-    if (typeof sender.documentId !== "string" || sender.documentId === "") throw new Error("No document id");
+    const docId = typeof sender.documentId === "string" && sender.documentId !== "" ? sender.documentId : null;
     let url;
     try {
       url = new URL(sender.url);
@@ -36,13 +56,19 @@
     }
     if (CO.route.detect(url.pathname, CO.selectors.routes).neverTouch) throw new Error("Never on a quiz page");
     if (!hostOk(url.hostname, settings, testHosts)) throw new Error("Not a Canvas address");
-    const key = name + ":" + sender.documentId;
-    if (injected.has(key)) return;
+    const key = name + ":" + docId;
+    if (docId && injected.has(key)) return;
     if (injected.size > 500) injected.clear();
-    injected.add(key);
+    if (docId) injected.add(key);
     try {
+      const target = docId ? { tabId: sender.tab.id, documentIds: [docId] } : { tabId: sender.tab.id, frameIds: [0] };
+      if (!docId) {
+        const [answer] = (await ext.scripting.executeScript({ target, func: stillThatPage, args: [sender.url, name], world: "ISOLATED" })) || [];
+        if (answer && answer.result === "have") return;
+        if (!answer || answer.result !== true) throw new Error("The page changed before the module could load");
+      }
       await ext.scripting.executeScript({
-        target: { tabId: sender.tab.id, documentIds: [sender.documentId] },
+        target,
         files: MODULES[name],
         world: "ISOLATED",
       });

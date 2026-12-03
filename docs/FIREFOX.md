@@ -44,7 +44,7 @@ The build prints this list every time and ends with `Firefox build not run in a 
 Other things that were not checked and could differ in Firefox:
 
 * `scripting.executeScript` with `world: "ISOLATED"`, used to load the lazy modules.
-* `sender.documentId` in messages (the code falls back to the tab id and address when it is missing).
+* `sender.documentId` in messages. When it is missing, the service worker first asks the top frame of the tab whether it is still the Canvas page that asked, with its integrity gate open, and only then loads the module there (`frameIds: [0]`). Each module also checks the gate again when it starts.
 * The `Alt+Shift+S` command, the options page in a tab, and permission prompts from the settings page.
 * Fonts loaded with `FontFace` from stored bytes, and the background picture drawn on a canvas.
 

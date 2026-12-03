@@ -60,9 +60,9 @@ test("the dark module ends with its boot file", () => {
   assert.equal(list[list.length - 1], "dark/boot.js");
 });
 
-function fakeExt() {
+function fakeExt(pageAnswer = true) {
   const calls = [];
-  return { calls, scripting: { executeScript: async (opts) => { calls.push(opts); return []; } } };
+  return { calls, scripting: { executeScript: async (opts) => { calls.push(opts); return opts.func ? [{ result: pageAnswer }] : []; } } };
 }
 const SENDER = (extra = {}) => ({ tab: { id: 4 }, frameId: 0, documentId: "doc-A", url: "https://school.instructure.com/", ...extra });
 
@@ -78,11 +78,44 @@ test("inject binds the module to the exact document that asked", async () => {
   assert.equal(ext.calls.length, 1);
 });
 
-test("inject refuses a sender without a document id, a quiz page, a frame and an unknown module", async () => {
+// Review part 2 W1: Firefox sends no documentId, so the top frame is used
+// after the page itself confirms it is still the Canvas page that asked.
+test("without a document id the top frame is checked first, then loaded", async () => {
+  const ext = fakeExt(true);
+  const injected = new Set();
+  const sender = SENDER({ documentId: undefined });
+  await CO.lazy.inject(ext, { message: { module: "dark" }, sender, settings: CO.schema.defaults(), injected });
+  assert.equal(ext.calls.length, 2);
+  assert.deepEqual(plain(ext.calls[0].target), { tabId: 4, frameIds: [0] });
+  assert.equal(typeof ext.calls[0].func, "function");
+  assert.deepEqual(plain(ext.calls[0].args), [sender.url, "dark"]);
+  assert.deepEqual(plain(ext.calls[1].target), { tabId: 4, frameIds: [0] });
+  assert.deepEqual(plain(ext.calls[1].files), plain(CO.lazy.MODULES.dark));
+  // The page check refuses a page that moved, is off, or is suspended.
+  const check = ext.calls[0].func;
+  const page = (href, state, suspended, co = true) => ({
+    location: { href },
+    document: { documentElement: { dataset: { coState: state } } },
+    CO: co ? { integrity: { current: () => ({ suspended }) } } : undefined,
+  });
+  const good = page(sender.url, "on", false);
+  assert.equal(check(sender.url, "dark", good), true);
+  // A second ask from the same page loads nothing twice.
+  assert.equal(check(sender.url, "dark", good), "have");
+  assert.equal(check(sender.url, "dark", page(sender.url + "courses/1/quizzes/2/take", "on", false)), false);
+  assert.equal(check(sender.url, "dark", page(sender.url, "off", false)), false);
+  assert.equal(check(sender.url, "dark", page(sender.url, "on", true)), false);
+  assert.equal(check(sender.url, "dark", page(sender.url, "on", false, false)), false);
+
+  const moved = fakeExt(false);
+  await assert.rejects(CO.lazy.inject(moved, { message: { module: "dark" }, sender, settings: CO.schema.defaults(), injected: new Set() }), /changed/);
+  assert.equal(moved.calls.length, 1, "no module files after a failed check");
+});
+
+test("inject refuses a quiz page, a frame and an unknown module", async () => {
   const ext = fakeExt();
   const d = CO.schema.defaults();
   const run = (sender, module = "widgets") => CO.lazy.inject(ext, { message: { module }, sender, settings: d, injected: new Set() });
-  await assert.rejects(run(SENDER({ documentId: undefined })), /document/);
   await assert.rejects(run(SENDER({ url: "https://school.instructure.com/courses/1/quizzes/2/take" })), /quiz/);
   await assert.rejects(run(SENDER({ frameId: 3 })), /top frame/);
   await assert.rejects(run(SENDER(), "toString"), /Unknown/);
