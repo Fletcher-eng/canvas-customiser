@@ -17,7 +17,9 @@ const PACKAGED_FETCH = /\bfetch\s*\(\s*ext\.runtime\.getURL\s*\(/g;
 // The local test host, and the SVG namespace, which is a name, not an address.
 const HTTP_ALLOWED = ["http://127.0.0.1", "http://www.w3.org/2000/svg"];
 const DASHES = new RegExp("[" + String.fromCharCode(0x2013) + String.fromCharCode(0x2014) + "]");
-const TEXT_EXT = /\.(js|mjs|css|html|json|md|txt|svg)$/i;
+const TEXT_EXT = /\.(js|mjs|cjs|css|html|json|md|txt|svg)$/i;
+// Anything else in src would ship in the store zip unchecked.
+const BINARY_EXT = /\.(png)$/i;
 
 function walk(dir, out = []) {
   for (const entry of readdirSync(dir, { withFileTypes: true })) {
@@ -155,7 +157,7 @@ function scanText(rel, text, findings) {
   const dash = DASHES.exec(text);
   if (dash) add("dash", lineOf(text, dash.index), "an en or em dash");
 
-  const isJs = ext === "js" || ext === "mjs";
+  const isJs = ext === "js" || ext === "mjs" || ext === "cjs";
   const code = isJs ? stripJsComments(text) : stripOtherComments(text, ext);
 
   for (const m of code.matchAll(/http:\/\/[^\s"'`)<>]*/g)) {
@@ -167,14 +169,22 @@ function scanText(rel, text, findings) {
   const lines = code.split("\n");
   lines.forEach((line, idx) => {
     const n = idx + 1;
-    if (/\beval\s*\(/.test(line)) add("eval", n, "eval(");
+    // A bare word catches direct, indirect ((0, eval)) and bracket
+    // (window["eval"]) calls alike, since strings are kept in the code.
+    if (/\beval\b/.test(line)) add("eval", n, "eval");
     if (/\bnew\s+Function\b/.test(line)) add("newFunction", n, "new Function");
+    else if (/(^|[^.\w$])Function\s*\(/.test(line)) add("function", n, "Function(");
     if (/\bdocument\s*\.\s*write(ln)?\s*\(/.test(line)) add("documentWrite", n, "document.write");
     if (rel !== "core/ns.js" && /\bchrome\s*\./.test(line)) add("chrome", n, "chrome. outside core/ns.js, use CO.ext");
-    if (!FETCH_FILES.has(rel) && /\bfetch\s*\(/.test(line.replace(PACKAGED_FETCH, ""))) add("fetch", n, "fetch( outside the three network files");
-    const assign = /\.(innerHTML|outerHTML)\s*=(?!=)\s*(.*)$/.exec(line);
-    if (assign && !/^("[^"\\]*"|'[^'\\]*'|`[^`\\$]*`)\s*;?\s*$/.test(assign[2])) add("innerHTML", n, assign[1] + " from a value");
+    if (!FETCH_FILES.has(rel) && /\bfetch\s*(\(|\.\s*(call|apply|bind)\b)/.test(line.replace(PACKAGED_FETCH, ""))) add("fetch", n, "fetch outside the three network files");
+    const assign = /(?:\.(innerHTML|outerHTML)|\[\s*["'`](innerHTML|outerHTML)["'`]\s*\])\s*(\+?=)(?!=)\s*(.*)$/.exec(line);
+    if (assign && (assign[3] === "+=" || !/^("[^"\\]*"|'[^'\\]*'|`[^`\\$]*`)\s*;?\s*$/.test(assign[4]))) add("innerHTML", n, (assign[1] || assign[2]) + " from a value");
     if (/\.insertAdjacentHTML\s*\(/.test(line)) add("innerHTML", n, "insertAdjacentHTML");
+    if (/\.srcdoc\s*=(?!=)|setAttribute\s*\(\s*["'`]srcdoc/.test(line)) add("innerHTML", n, "srcdoc");
+    if (/\b(setHTMLUnsafe|createContextualFragment|DOMParser)\b/.test(line)) add("innerHTML", n, "HTML parsing");
+    if (/\b(XMLHttpRequest|WebSocket|EventSource|sendBeacon)\b|\bnew\s+Image\b/.test(line)) add("network", n, "a request outside fetch");
+    if (/\bset(Timeout|Interval)\s*\(\s*["'`]/.test(line)) add("stringTimer", n, "a timer that runs a string");
+    if (/(^|[^.\w$])import\s*\(/.test(line)) add("import", n, "dynamic import(");
   });
 }
 
@@ -190,6 +200,7 @@ export function audit(src) {
     const size = statSync(full).size;
     files.push({ rel, size, group: groupOf(rel, groups) });
     if (TEXT_EXT.test(rel)) scanText(rel, readFileSync(full, "utf8"), findings);
+    else if (!BINARY_EXT.test(rel)) findings.push({ rule: "fileType", file: rel, line: 0, what: "a file type the audit cannot check" });
   }
   files.sort((a, b) => (a.group === b.group ? a.rel.localeCompare(b.rel) : a.group.localeCompare(b.group)));
   const sum = (pick) => files.filter(pick).reduce((s, f) => s + f.size, 0);
