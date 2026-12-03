@@ -1,0 +1,40 @@
+/*
+ * report.js: the copyable health report. It lists versions, the page kind
+ * and which features found their elements, and never an address, a host
+ * or a course name, so it is safe to paste anywhere.
+ */
+(function () {
+  const CO = (globalThis.CO = globalThis.CO || {});
+  const WORD = /^[A-Za-z][A-Za-z0-9]{0,40}$/;
+
+  function browserOf(ua) {
+    const s = String(ua || "");
+    for (const [name, re] of [["Edge", /Edg\/(\d+)/], ["Firefox", /Firefox\/(\d+)/], ["Chrome", /Chrome\/(\d+)/]]) {
+      const m = re.exec(s);
+      if (m) return name + " " + m[1];
+    }
+    return "unknown";
+  }
+
+  // Only plain words pass, so nothing from a page can ride along.
+  const word = (v) => (typeof v === "string" && WORD.test(v) ? v : "unknown");
+
+  function build({ version, userAgent, health, safe }) {
+    const lines = ["Easel health report", "Easel version: " + (/^\d{1,5}(\.\d{1,5}){0,3}$/.test(String(version)) ? version : "unknown"),
+      "Browser: " + browserOf(userAgent)];
+    if (!health || typeof health !== "object" || !health.features) {
+      lines.push("No page checked yet. Open a Canvas page first.");
+    } else {
+      lines.push("Page: " + word(health.routeId), "Layout: " + word(health.layoutId), "Features:");
+      for (const [id, f] of Object.entries(health.features)) {
+        if (!WORD.test(id) || !f) continue;
+        const missing = Array.isArray(f.missing) ? f.missing.filter((k) => WORD.test(k)) : [];
+        lines.push("  " + id + ": " + word(f.state) + (missing.length ? ", missing " + missing.join(", ") : ""));
+      }
+    }
+    lines.push("Safe mode: " + (safe ? "on" : "off"));
+    return lines.join("\n");
+  }
+
+  CO.healthReport = { build, browserOf };
+})();

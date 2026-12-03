@@ -182,4 +182,23 @@
     return showProfiles();
   });
   showProfiles().catch(() => {});
+  // The report is shown as well as copied, so it can still be copied by
+  // hand where the clipboard is blocked.
+  document.getElementById("copyReport").addEventListener("click", async () => {
+    const got = (await area.get([CO.KEYS.health, CO.KEYS.safeMode])) || {};
+    const text = CO.healthReport.build({
+      version: ext.runtime.getManifest().version, userAgent: navigator.userAgent, health: got[CO.KEYS.health], safe: got[CO.KEYS.safeMode] === true,
+    });
+    const box = document.getElementById("healthReportText");
+    box.value = text;
+    box.hidden = false;
+    document.getElementById("reportLabel").hidden = false;
+    try {
+      await navigator.clipboard.writeText(text);
+      popupStatus.textContent = "Health report copied.";
+    } catch (_) {
+      box.select();
+      popupStatus.textContent = "Select the report below and copy it.";
+    }
+  });
 })();

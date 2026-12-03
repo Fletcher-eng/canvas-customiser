@@ -128,6 +128,15 @@
       return next;
     }
 
+    // Every Easel key goes, then fresh settings, so the extension behaves
+    // like a new install. The service worker sees the settings change and
+    // unregisters domain scripts and user scripts itself.
+    async function masterReset() {
+      await area.remove(Object.values(CO.KEYS));
+      await write({ [KEY]: schema.defaults() });
+      lastStatus = "ok";
+    }
+
     async function exportJson() {
       const { settings } = await load();
       const storedData = await readRaw(CO.KEYS.widgetData);
@@ -204,7 +213,7 @@
       return { ok: true, errors: [], changed };
     }
 
-    return { load, save, saveSoon, reset, resetAll, exportJson, importJson };
+    return { load, save, saveSoon, reset, resetAll, masterReset, exportJson, importJson };
   }
 
   let singleton = null;

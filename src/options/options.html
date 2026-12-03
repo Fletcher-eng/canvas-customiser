@@ -500,6 +500,20 @@
       </div>
     </section>
 
+    <section aria-labelledby="masterHeading" id="masterSection">
+      <h2 id="masterHeading">Master reset</h2>
+      <p class="help">Master reset deletes everything Easel keeps on this device: settings, notes, themes, fonts, the background picture, calendar feeds and their secret links, grade history, profiles and all custom code. It also gives back the permissions you allowed. Easel then works like a new install. This cannot be undone.</p>
+      <div class="row">
+        <button type="button" id="masterBackup">Download a backup now</button>
+      </div>
+      <div class="row">
+        <label for="masterResetWord">Type RESET to confirm</label>
+        <input type="text" id="masterResetWord" autocomplete="off" spellcheck="false">
+        <button type="button" id="masterReset" disabled>Master reset</button>
+      </div>
+      <p id="masterStatus" class="status" role="status" aria-live="polite"></p>
+    </section>
+
     <section aria-labelledby="safeHeading">
       <h2 id="safeHeading">Safe mode</h2>
       <div class="row">
@@ -547,5 +561,6 @@
   <script src="jsPanel.js"></script>
   <script src="profilesPanel.js"></script>
   <script src="courseMapPanel.js"></script>
+  <script src="resetPanel.js"></script>
 </body>
 </html>

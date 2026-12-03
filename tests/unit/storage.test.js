@@ -399,3 +399,15 @@ test("reset and resetAll leave custom code and profiles alone", async () => {
   await st.resetAll();
   for (const k of Object.keys(keep)) assert.deepEqual(plain(area.data[k]), keep[k], k);
 });
+
+test("masterReset removes every Easel key and writes fresh settings", async () => {
+  const keys = ["settings", "backups", "themeCache", "safeMode", "health", "widgetData", "themeLibrary", "backgroundImage", "fonts",
+    "networkLog", "feedSecrets", "feedEvents", "gradeHistory", "customCss", "userScriptsData", "userScriptErrors", "profiles"];
+  const initial = {};
+  for (const k of keys) initial[k] = k === "settings" ? { ...CO.schema.defaults(), enabled: false } : { x: 1 };
+  initial.notOurs = 1;
+  const area = fakeArea(initial);
+  await store(area).masterReset();
+  assert.deepEqual(Object.keys(area.data).sort(), ["notOurs", "settings"]);
+  assert.deepEqual(plain(area.data.settings), plain(CO.schema.defaults()));
+});

@@ -53,6 +53,9 @@
 
     <h2>Page health</h2>
     <ul id="health" aria-live="polite"></ul>
+    <button type="button" id="copyReport">Copy health report</button>
+    <label for="healthReportText" class="help" id="reportLabel" hidden>Health report (no addresses or names)</label>
+    <textarea id="healthReportText" rows="8" readonly hidden></textarea>
   </main>
   <script src="../core/ns.js"></script>
   <script src="../core/colour.js"></script>
@@ -65,6 +68,7 @@
   <script src="../core/profiles.js"></script>
   <script src="../options/profileStore.js"></script>
   <script src="../core/safeMode.js"></script>
+  <script src="report.js"></script>
   <script src="popup.js"></script>
 </body>
 </html>
