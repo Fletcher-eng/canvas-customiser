@@ -107,7 +107,8 @@ test("adding a feed keeps the link only in feedSecrets and loads its events", as
   assert.equal(await waitFor(async () => (await getLocal(env.sw, "settings")).feeds.length, 0, 3000), 0);
   assert.deepEqual(await getLocal(env.sw, "feedSecrets"), {});
   assert.deepEqual(await getLocal(env.sw, "feedEvents"), {});
-  assert.equal(await options.locator("#feedList li.feed").count(), 0);
+  // The list redraws after the storage writes, so it is polled.
+  assert.equal(await waitFor(() => options.locator("#feedList li.feed").count(), 0, 3000), 0);
   await options.close();
 });
 

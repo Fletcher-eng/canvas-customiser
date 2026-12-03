@@ -18,8 +18,8 @@ test("defaults are fresh, complete and valid", () => {
   const a = schema.defaults();
   const b = schema.defaults();
   assert.notEqual(a, b);
-  assert.equal(a.schemaVersion, 6);
-  assert.equal(schema.VERSION, 6);
+  assert.equal(a.schemaVersion, 7);
+  assert.equal(schema.VERSION, 7);
   assert.equal(a.enabled, true);
   assert.equal(a.theme.useBrandSeed, true);
   assert.deepEqual(plain(a.domains), []);
@@ -102,7 +102,7 @@ test("migrate treats non objects as invalid and gives defaults", () => {
 test("the real migration fills a legacy object", () => {
   const m = schema.migrate({ theme: { colours: { bg: "#fff" } } });
   assert.equal(m.changed, true);
-  assert.equal(m.value.schemaVersion, 6);
+  assert.equal(m.value.schemaVersion, 7);
   const v = schema.validate(m.value);
   assert.equal(v.ok, true, v.errors.join());
   assert.equal(v.value.theme.colours.bg, "#ffffff");
@@ -183,7 +183,7 @@ test("a version 1 object migrates to the current version and keeps its colours",
   const m = schema.migrate(v1);
   assert.equal(m.changed, true);
   assert.equal(m.from, 1);
-  assert.equal(m.value.schemaVersion, 6);
+  assert.equal(m.value.schemaVersion, 7);
   const v = schema.validate(m.value);
   assert.equal(v.ok, true, v.errors.join());
   assert.equal(v.value.theme.colours.bg, "#112233");
@@ -317,7 +317,7 @@ test("a version 2 object migrates to the current version, keeps its colours and 
   const m = schema.migrate(v2Object());
   assert.equal(m.changed, true);
   assert.equal(m.from, 2);
-  assert.equal(m.value.schemaVersion, 6);
+  assert.equal(m.value.schemaVersion, 7);
   const v = schema.validate(m.value);
   assert.equal(v.ok, true, v.errors.join());
   assert.equal(v.value.theme.colours.bg, "#112233");
@@ -401,7 +401,7 @@ test("a version 3 object migrates to the current version, keeps colours and appe
   const m = schema.migrate(v3Object());
   assert.equal(m.changed, true);
   assert.equal(m.from, 3);
-  assert.equal(m.value.schemaVersion, 6);
+  assert.equal(m.value.schemaVersion, 7);
   const v = schema.validate(m.value);
   assert.equal(v.ok, true, v.errors.join());
   assert.equal(v.value.theme.colours.bg, "#112233");
@@ -630,7 +630,7 @@ test("a version 5 object migrates to version 6, keeps everything, gains layout, 
   const m = schema.migrate(v5Object());
   assert.equal(m.changed, true);
   assert.equal(m.from, 5);
-  assert.equal(m.value.schemaVersion, 6);
+  assert.equal(m.value.schemaVersion, 7);
   const v = schema.validate(m.value);
   assert.equal(v.ok, true, v.errors.join());
   assert.equal(v.value.theme.colours.bg, "#223344");
@@ -735,4 +735,61 @@ test("stage 5 settings reset one block at a time", () => {
     const out = schema.resetPath(s, key);
     assert.deepEqual(plain(out[key]), plain(schema.defaults()[key]), key);
   }
+});
+
+function v6Object() {
+  const s = schema.defaults();
+  delete s.custom;
+  delete s.profile;
+  s.schemaVersion = 6;
+  s.theme.colours.bg = "#334455";
+  s.layout.focusMode = true;
+  s.bookmarks = [{ id: "bkmk0001", title: "Home", url: "/" }];
+  return s;
+}
+
+test("a version 6 object migrates to version 7, keeps everything, gains custom and profile", () => {
+  const m = schema.migrate(v6Object());
+  assert.equal(m.changed, true);
+  assert.equal(m.from, 6);
+  assert.equal(m.value.schemaVersion, 7);
+  const v = schema.validate(m.value);
+  assert.equal(v.ok, true, v.errors.join());
+  assert.equal(v.value.theme.colours.bg, "#334455");
+  assert.equal(v.value.layout.focusMode, true);
+  assert.equal(v.value.bookmarks.length, 1);
+  assert.deepEqual(plain(v.value.custom), { cssEnabled: true, jsEnabled: false });
+  assert.deepEqual(plain(v.value.profile), { activeId: null, courseMap: {} });
+});
+
+test("custom and profile are validated", () => {
+  const s = schema.defaults();
+  s.custom = { cssEnabled: false, jsEnabled: "yes" };
+  s.profile = { activeId: "abcd1234", courseMap: { 101: "abcd1234", abc: "abcd1234", 202: "BAD!", __proto__: null } };
+  const v = schema.validate(s);
+  assert.equal(v.ok, false);
+  assert.ok(v.errors.includes("custom.jsEnabled"), v.errors.join());
+  assert.ok(v.errors.some((e) => e.startsWith("profile.courseMap.abc")), v.errors.join());
+  assert.ok(v.errors.some((e) => e.startsWith("profile.courseMap.202")), v.errors.join());
+  assert.equal(v.value.custom.cssEnabled, false);
+  assert.equal(v.value.custom.jsEnabled, false);
+  assert.equal(v.value.profile.activeId, "abcd1234");
+  assert.deepEqual(plain(v.value.profile.courseMap), { 101: "abcd1234" });
+  const bad = schema.validate({ ...schema.defaults(), profile: { activeId: "<script>", courseMap: {} } });
+  assert.ok(bad.errors.includes("profile.activeId"));
+  assert.equal(bad.value.profile.activeId, null);
+});
+
+test("a course map is capped at 60 courses", () => {
+  const s = schema.defaults();
+  for (let i = 1; i <= 70; i++) s.profile.courseMap[String(i)] = "abcd1234";
+  const v = schema.validate(s);
+  assert.equal(Object.keys(v.value.profile.courseMap).length, 60);
+  assert.ok(v.errors.includes("profile.courseMap"));
+});
+
+test("settings never keep custom code or profile keys at the top level", () => {
+  const s = { ...schema.defaults(), customCss: [{ css: "x" }], userScriptsData: [{ code: "alert(1)" }], userScriptErrors: [], profiles: {} };
+  const v = schema.validate(s);
+  for (const k of ["customCss", "userScriptsData", "userScriptErrors", "profiles"]) assert.ok(!(k in v.value), k);
 });

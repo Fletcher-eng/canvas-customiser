@@ -19,6 +19,15 @@
     return false;
   }
 
+  // Profiles travel with a settings export; custom code never does. Until
+  // CO.profiles is loaded only a plain, size capped object is accepted.
+  function checkProfiles(raw) {
+    if (CO.profiles && CO.profiles.validateAll) return CO.profiles.validateAll(raw);
+    const ok = raw !== null && typeof raw === "object" && !Array.isArray(raw) && !hasBlockedKey(raw)
+      && JSON.stringify(raw).length <= 200000;
+    return ok ? { ok, errors: [], value: JSON.parse(JSON.stringify(raw)) } : { ok, errors: ["profiles"], value: {} };
+  }
+
   function createSettingsStore(area, opts = {}) {
     const schema = opts.schema || CO.schema;
     const now = opts.now || (() => Date.now());
@@ -126,13 +135,15 @@
       // What if scores are grades the student typed, and grades never leave
       // the device in an export.
       for (const item of settings.widgets.items) if (item.type === "whatIf") delete widgetData[item.id];
+      const storedProfiles = await readRaw(CO.KEYS.profiles);
+      const profiles = storedProfiles === undefined ? {} : checkProfiles(storedProfiles).value;
       return JSON.stringify({
         app: "easel",
         exportVersion: EXPORT_VERSION,
         schemaVersion: settings.schemaVersion,
         exportedAt: new Date(now()).toISOString(),
         settings,
-        data: { widgetData },
+        data: { widgetData, profiles },
       }, null, 2);
     }
 
@@ -158,6 +169,7 @@
       if (parsed.exportVersion > EXPORT_VERSION) return fail("The file comes from a newer version of Easel.");
       if (parsed.exportVersion !== 1 && parsed.exportVersion !== 2) return fail("The file has an export version Easel does not know.");
       let widgetData;
+      let profiles;
       if (Object.prototype.hasOwnProperty.call(parsed, "data")) {
         const data = parsed.data;
         if (data === null || typeof data !== "object" || Array.isArray(data)) return fail("The file has broken widget data.");
@@ -165,6 +177,11 @@
           const w = schema.validateWidgetData(data.widgetData);
           if (!w.ok) return fail(...w.errors.map((e) => "Not valid: " + e));
           widgetData = w.value;
+        }
+        if (Object.prototype.hasOwnProperty.call(data, "profiles")) {
+          const pr = checkProfiles(data.profiles);
+          if (!pr.ok) return fail(...pr.errors.map((e) => "Not valid: " + e));
+          profiles = pr.value;
         }
       }
       const m = schema.migrate(parsed.settings);
@@ -179,6 +196,7 @@
       // One write, so settings and notes can never be restored half way.
       const next = { [KEY]: v.value };
       if (widgetData !== undefined) next[CO.KEYS.widgetData] = widgetData;
+      if (profiles !== undefined) next[CO.KEYS.profiles] = profiles;
       await write(next);
       lastStatus = "ok";
       const keys = new Set([...Object.keys(before), ...Object.keys(v.value)]);

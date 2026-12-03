@@ -24,6 +24,10 @@
     feedSecrets: "feedSecrets",
     feedEvents: "feedEvents",
     gradeHistory: "gradeHistory",
+    customCss: "customCss",
+    userScriptsData: "userScriptsData",
+    userScriptErrors: "userScriptErrors",
+    profiles: "profiles",
   });
 
   // Timers are injectable so tests can drive time without waiting.

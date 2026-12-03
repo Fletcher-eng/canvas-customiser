@@ -6,7 +6,7 @@
 (function () {
   const CO = (globalThis.CO = globalThis.CO || {});
 
-  const VERSION = 6;
+  const VERSION = 7;
   const MAX_DOMAINS = 20;
   const MAX_WIDGETS = 30;
   const MAX_CONFIG = 4000;
@@ -40,7 +40,11 @@
   const BLOCKED = new Set(["__proto__", "constructor", "prototype"]);
   // Storage keys that hold a feed link or grades. They are never part of
   // settings, so a settings file can neither carry them out nor write them.
-  const PRIVATE_KEYS = new Set(["feedSecrets", "feedEvents", "gradeHistory"]);
+  // Custom code and profiles have their own keys for the same reason.
+  const PRIVATE_KEYS = new Set(["feedSecrets", "feedEvents", "gradeHistory", "customCss", "userScriptsData", "userScriptErrors",
+    "profiles", "backgroundImage", "fonts"]);
+  const PROFILE_ID_RE = /^[a-z0-9]{8}$/;
+  const MAX_COURSE_MAP = 60;
   const SCALES = ["standard4", "plusminus433", "five", "custom"];
   const LETTERS = ["A+", "A", "A-", "B+", "B", "B-", "C+", "C", "C-", "D+", "D", "D-", "F"];
   const DEFAULT_CUTOFFS = Object.freeze({
@@ -108,6 +112,8 @@
       privacy: { enabled: false, blurNames: true, blurGrades: true, blurAmount: 6 },
       shortcuts: { ...SHORTCUT_DEFAULTS },
       bookmarks: [],
+      custom: { cssEnabled: true, jsEnabled: false },
+      profile: { activeId: null, courseMap: {} },
     };
   }
 
@@ -504,6 +510,33 @@
     else errors.push("privacy.blurAmount");
   }
 
+  function validateProfile(raw, value, errors) {
+    if (!isPlainObject(raw)) {
+      errors.push("profile");
+      return;
+    }
+    if (own(raw, "activeId") && raw.activeId !== null) {
+      if (typeof raw.activeId === "string" && PROFILE_ID_RE.test(raw.activeId)) value.activeId = raw.activeId;
+      else errors.push("profile.activeId");
+    }
+    if (!own(raw, "courseMap")) return;
+    if (!isPlainObject(raw.courseMap)) {
+      errors.push("profile.courseMap");
+      return;
+    }
+    for (const key of Object.keys(raw.courseMap)) {
+      if (BLOCKED.has(key)) continue;
+      const id = raw.courseMap[key];
+      if (!COURSE_ID_RE.test(key) || typeof id !== "string" || !PROFILE_ID_RE.test(id)) {
+        errors.push("profile.courseMap." + key.slice(0, 24));
+      } else if (Object.keys(value.courseMap).length >= MAX_COURSE_MAP) {
+        if (!errors.includes("profile.courseMap")) errors.push("profile.courseMap");
+      } else {
+        value.courseMap[key] = id;
+      }
+    }
+  }
+
   // An empty combo switches one action off; anything unreadable goes back
   // to the default so a broken file can never leave search unreachable.
   function validateShortcuts(raw, value, errors) {
@@ -676,6 +709,8 @@
     if (own(raw, "privacy")) validatePrivacy(raw.privacy, value.privacy, errors);
     if (own(raw, "shortcuts")) validateShortcuts(raw.shortcuts, value.shortcuts, errors);
     if (own(raw, "bookmarks")) value.bookmarks = validateBookmarks(raw.bookmarks, errors);
+    if (own(raw, "custom")) validateBooleans(raw.custom, value.custom, "custom", ["cssEnabled", "jsEnabled"], errors);
+    if (own(raw, "profile")) validateProfile(raw.profile, value.profile, errors);
     if (own(raw, "activeThemeId") && raw.activeThemeId !== null) {
       if (typeof raw.activeThemeId === "string" && THEME_ID_RE.test(raw.activeThemeId)) value.activeThemeId = raw.activeThemeId;
       else errors.push("activeThemeId");
@@ -715,6 +750,9 @@
       if (!Array.isArray(out.bookmarks)) out.bookmarks = [];
       return out;
     },
+    // Adds custom (code switches) and profile. Custom code and profiles
+    // themselves live in their own storage keys.
+    7: (raw) => ({ ...mergeOver(defaults(), raw), schemaVersion: 7 }),
   });
 
   function migrate(raw, migrations = MIGRATIONS, target = VERSION) {
@@ -753,7 +791,7 @@
   CO.schema = {
     VERSION, MAX_DOMAINS, MAX_WIDGETS, MAX_DATA_VALUE, ID_RE, TYPE_RE, MIGRATIONS,
     PRESETS, FAMILY_RE, THEME_ID_RE, SCALES, LETTERS, DEFAULT_CUTOFFS, COURSE_KINDS, MAX_FEEDS, MAX_OVERRIDES, FEED_ID_RE, PRIVATE_KEYS,
-    LAYOUT_FLAGS, SHORTCUT_DEFAULTS, MAX_BOOKMARKS, BOOKMARK_ID_RE, MAX_BOOKMARK_URL,
+    LAYOUT_FLAGS, SHORTCUT_DEFAULTS, MAX_BOOKMARKS, BOOKMARK_ID_RE, MAX_BOOKMARK_URL, PROFILE_ID_RE, MAX_COURSE_MAP,
     validBookmarkUrl, bookmarkTitle, layoutDefaults,
     defaults, gradeDefaults, validCutoffs, fontDefaults, validate, validateFont, validFamily, validateWidgetData, migrate, resetPath, parseHost, isDefaultHost,
   };

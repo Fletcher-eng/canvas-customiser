@@ -143,7 +143,7 @@ test("export has the expected shape and nothing private", async () => {
   assert.equal(out.app, "easel");
   assert.equal(out.exportVersion, 2);
   assert.equal(out.schemaVersion, CO.schema.VERSION);
-  assert.deepEqual(plain(out.data), { widgetData: {} });
+  assert.deepEqual(plain(out.data), { widgetData: {}, profiles: {} });
   assert.equal(out.exportedAt, new Date(1700000000000).toISOString());
   assert.equal(out.settings.theme.colours.bg, "#112233");
   const text = JSON.stringify(out);
@@ -204,7 +204,7 @@ test("a throwing area becomes a rejected promise", async () => {
 test("export carries widget data", async () => {
   const area = fakeArea({ settings: CO.schema.defaults(), widgetData: { abcd1234: { text: "hello" } } });
   const out = JSON.parse(await store(area).exportJson());
-  assert.deepEqual(out.data, { widgetData: { abcd1234: { text: "hello" } } });
+  assert.deepEqual(out.data, { widgetData: { abcd1234: { text: "hello" } }, profiles: {} });
 });
 
 test("a version 1 export imports and leaves widget data alone", async () => {
@@ -343,4 +343,59 @@ test("an export leaves out what if scores but keeps other widget data", async ()
   const out = JSON.parse(text);
   assert.deepEqual(plain(out.data.widgetData), { note0001: { text: "hi" } });
   assert.ok(!text.includes("97.25"));
+});
+
+test("an export never holds custom code, and carries profiles", async () => {
+  const area = fakeArea({
+    settings: CO.schema.defaults(),
+    customCss: [{ id: "abcd1234", name: "Mine", enabled: true, pages: ["*"], css: "body{outline:1px solid SECRETCSS}" }],
+    userScriptsData: [{ id: "abcd1234", name: "Mine", enabled: true, pages: ["*"], code: "SECRETJS()" }],
+    userScriptErrors: [{ id: "abcd1234", t: 1, message: "SECRETERR" }],
+    backgroundImage: { dataUrl: "data:image/webp;base64,SECRETIMG" },
+    fonts: { x: "SECRETFONT" },
+    profiles: { prof0001: { name: "Dark", settings: { appearance: { mode: "on" } } } },
+  });
+  const text = await store(area).exportJson();
+  for (const bad of ["SECRETCSS", "SECRETJS", "SECRETERR", "SECRETIMG", "SECRETFONT", "customCss", "userScriptsData", "userScriptErrors"]) {
+    assert.ok(!text.includes(bad), bad);
+  }
+  const out = JSON.parse(text);
+  assert.deepEqual(plain(out.data.profiles), { prof0001: { name: "Dark", settings: { appearance: { mode: "on" } } } });
+});
+
+test("importing a file with custom code keys never writes them, and restores profiles", async () => {
+  const area = fakeArea({ settings: CO.schema.defaults() });
+  const file = JSON.stringify({
+    app: "easel", exportVersion: 2, schemaVersion: 7, settings: CO.schema.defaults(),
+    data: { widgetData: {}, userScriptsData: [{ code: "evil()" }], customCss: [{ css: "x" }], profiles: { prof0001: { name: "Mine", settings: {} } } },
+  });
+  const r = await store(area).importJson(file);
+  assert.equal(r.ok, true, r.errors.join());
+  for (const set of area.sets) {
+    for (const k of ["userScriptsData", "customCss", "userScriptErrors", "feedSecrets", "backgroundImage", "fonts"]) assert.ok(!(k in set), k);
+  }
+  assert.deepEqual(plain(area.data.profiles), { prof0001: { name: "Mine", settings: {} } });
+});
+
+test("a version 6 export imports and gains custom and profile", async () => {
+  const area = fakeArea({ settings: CO.schema.defaults() });
+  const s = CO.schema.defaults();
+  delete s.custom;
+  delete s.profile;
+  s.schemaVersion = 6;
+  s.theme.colours.bg = "#445566";
+  const r = await store(area).importJson(JSON.stringify({ app: "easel", exportVersion: 2, schemaVersion: 6, settings: s }));
+  assert.equal(r.ok, true, r.errors.join());
+  assert.equal(area.data.settings.schemaVersion, 7);
+  assert.equal(area.data.settings.theme.colours.bg, "#445566");
+  assert.equal(area.data.settings.custom.jsEnabled, false);
+});
+
+test("reset and resetAll leave custom code and profiles alone", async () => {
+  const keep = { customCss: [{ id: "abcd1234" }], userScriptsData: [{ id: "abcd1234" }], profiles: { prof0001: { name: "A", settings: {} } } };
+  const area = fakeArea({ settings: CO.schema.defaults(), ...keep });
+  const st = store(area);
+  await st.reset("theme");
+  await st.resetAll();
+  for (const k of Object.keys(keep)) assert.deepEqual(plain(area.data[k]), keep[k], k);
 });
