@@ -149,3 +149,5 @@ Good news first: the popup and the settings page had no problems in light or dar
 * Canvas's own pages, tool frames and New Quizzes were not audited, only Easel's own interface.
 * The code boxes in the custom CSS and JavaScript editors type two spaces on Tab. Their hint (read through `aria-describedby`) says to press Escape first, so the walk presses Escape in a box with such a hint before the next Tab, as a person would. A box without that hint is still reported as a trap.
 * The Overdue badges come from the mock planner, whose dates are relative to now. Very close to midnight a row can move between groups, which could change which badges show.
+* Glass widgets blur the page behind them, so the checker measures their text against the 88 percent solid surface, not against what shows through. Over a busy background picture the real contrast can be lower; switch Style to Raised if it is hard to read.
+* The To do preview card is `aria-hidden`, because the row it belongs to already carries every fact it shows. The audit checks its contrast while it is open.

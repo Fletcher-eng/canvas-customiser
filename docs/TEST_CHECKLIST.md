@@ -38,6 +38,15 @@ Tips:
 | Widget motion set to Off, and your computer's reduce motion setting | Nothing slides, counts or pulses | [ ] |
 | Widgets do not cover Canvas pop ups (open the account menu, a date picker, a dialog) | Canvas pop ups show above widgets (unverified: widgets sit at z index 1000) | [ ] |
 | Collapse and expand Canvas's main menu, and open the dashboard's card or list view | The widgets stay lined up with the dashboard content | [ ] |
+| Customise widgets, Starter layouts, Right rail | Next due and To do sit in a column at the right; the dashboard cards make room and nothing is covered (unverified: the right padding of `#content` on your Canvas) | [ ] |
+| With the rail, show and hide Canvas's right side panel (Layout, "Hide the right side panel") | The rail sits beside the content in both cases and never covers the panel | [ ] |
+| With the rail, scroll a long dashboard | The rail stays in view and stops at the end of the content, without jumping | [ ] |
+| With the rail, make the window narrower than 1000 px | The rail widgets move into the band at the top, two across; widen it again and they go back | [ ] |
+| Customise: drag To do from the band to the rail, then press its "Move to main area" button | It moves each time and stays there after a reload | [ ] |
+| Settings, Widget shapes: try every Corners and Style choice | The sample and the dashboard widgets follow; Glass looks solid when the system asks for less transparency | [ ] |
+| A widget's gear, Look: give one widget other corners and style | Only that widget changes; "Match the rest" brings it back | [ ] |
+| To do: try Show as list, cards and chips, and each Check box shape | The list follows each choice; groups say Overdue, Today, Tomorrow, This week and Later with a count | [ ] |
+| To do: point at a row, then tab to it | A preview with the course, due time, kind and points shows, and Escape closes it | [ ] |
 | Clock: try 12 hour, seconds and date | The clock follows each setting | [ ] |
 | Notes: type `# Title`, `* item`, `* [ ] box`, `**bold**`, Done | It shows as formatted text | [ ] |
 | Countdown: pick a date | It counts down; it says Done at the time | [ ] |

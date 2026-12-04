@@ -23,6 +23,9 @@ Dashboard widgets
 
 * Clock, Notes (simple Markdown), Countdown, Courses, To do, Agenda, GPA, What if, Grade trend
 * Edit mode to add, move and resize widgets with the mouse or keyboard
+* A right rail beside the dashboard that stays in view while you scroll
+* Widget shapes: sharp, soft, round or pill corners, and flat, outlined, raised, glass or gradient styles, for all widgets or one at a time
+* To do grouped into Overdue, Today, Tomorrow, This week and Later, as a list, cards or chips, with a preview on hover
 * An optional cat that walks along the bottom of the page
 
 Grades and calendars
