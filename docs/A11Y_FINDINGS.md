@@ -1,6 +1,6 @@
 # Accessibility findings
 
-**Status after Stage 7B:** problems 1 to 7 and 9 are fixed, so `KNOWN_PROBLEMS` is now empty and the audit passes with no problems found. Problems 8 and 10 to 15 were found by reading the code, are not covered by the audit, and are still open. The audit was not extended to the Stage 6 screens one by one: the custom CSS and JavaScript editors, profiles, per course looks and master reset all live on the settings page, which the audit already walks section by section, so they are covered by that walk but no special check was added for them.
+**Status after Stage 8:** every problem is fixed. `KNOWN_PROBLEMS` is empty and the audit passes. Problems 8 and 10 to 14 were found by reading the code; Stage 8 added a check for each to `tests/helpers/a11y.js` (live regions that hold a whole list, `aria-label` on a plain element, a toolbar with no arrow keys, two regions with one name) or a browser test (the Move tool keys, the search result count), saw it fail, then fixed the code. Problem 15 needs no fix (the cat is decoration); the pet is now audited and has no problems. The audit now also walks the Stage 6 screens with real content in them: the custom CSS and JavaScript editors with saved items and an error, profiles with a Modified badge, a per course look, master reset with RESET typed, the backup row, and the popup's profile list, in light and dark.
 
 This is the audit of every Easel screen that exists today (Stage 5 code). Nothing in `src/` was changed. The final stage fixes these, and removes each fixed id from `KNOWN_PROBLEMS` in `tests/integration/a11y.test.js`.
 
@@ -73,12 +73,13 @@ Good news first: the popup and the settings page had no problems in light or dar
 * **Fix:** `src/layout/backToTop.js`, the click handler. After `scrollTo`, move the focus to the top of the page: find `#content h1` (or the first `h1`, or `[role=main]`), give it `tabindex="-1"` only if it has none, call `focus({ preventScroll: true })`, and remove that `tabindex` again on `blur`.
 * **Id:** `focus return | focusReturn | back to top`.
 
-### 8. Whole widgets are live regions (not tested)
+### 8. Whole widgets are live regions (fixed in Stage 8, now tested by the `live` rule)
 
 * **Screen:** Course cards, GPA, To do and Agenda widgets.
 * **Element:** the widget's outer element has `aria-live="polite"` (`src/widgets/types/courseCards.js` around line 89, `gpa.js` line 44, `todo.js` line 68, `agenda.js` line 70).
 * **Why it matters:** every time the data loads or refreshes, a screen reader reads the whole widget aloud: every course card, every task, every event, often while the student is doing something else on the page.
 * **Fix:** remove `aria-live` from those outer elements. If a change must be announced, add one small `role="status"` element per widget with a short message such as "6 courses loaded" or "Could not load grades".
+* **What was done:** `aria-live` was removed from the four outer elements. No extra status element was added, because the loading and error messages are plain text the student can read when they visit the widget.
 
 ## Polish
 
@@ -90,39 +91,40 @@ Good news first: the popup and the settings page had no problems in light or dar
 * **Fix:** `src/widgets/types/notes.js`. Keep the tab stop (it lets a keyboard user scroll a long note) but add `view.setAttribute("role", "region")` and `view.setAttribute("aria-label", "Note")`. Change the hint to "Choose Edit, or double click, to write a note".
 * **Ids:** `widget notes | role | widget notes div "Plan Read the notes and revise ."` and the same with `widget notes editing`.
 
-### 10. The countdown's spoken text is ignored (not tested)
+### 10. The countdown's spoken text is ignored (fixed in Stage 8, now tested by the `ariaLabel` rule)
 
 * **Screen:** Next due widget.
 * **Element:** `span.dueLeft` in `src/widgets/types/nextDue.js` (around line 100).
 * **Why it matters:** `aria-label` on a plain `span` is not read by most screen readers, so "2d 4h" is read as "2 d 4 h".
 * **Fix:** put the short text in a `span` with `aria-hidden="true"` and add a visually hidden `span` with the long words ("Due in 2 days 4 hours", or "Overdue"). The widget shadow root needs a `.visuallyHidden` rule in `src/widgets/styles.js` for this.
 
-### 11. The dock says toolbar but arrow keys do nothing (not tested)
+### 11. The dock says toolbar but arrow keys do nothing (fixed in Stage 8, now tested by the `toolbar` rule)
 
 * **Screen:** the widget dock.
 * **Element:** `role="toolbar"` set in `buildDock` in `src/widgets/editMode.js`.
 * **Why it matters:** a screen reader tells the user it is a toolbar, which means "use the arrow keys", but only Tab works.
 * **Fix:** change the role to `group` (keep the `aria-label`). Arrow keys with a roving `tabindex` would also work but is more code.
 
-### 12. Moving and resizing by keyboard is a secret (not tested)
+### 12. Moving and resizing by keyboard is a secret (fixed in Stage 8, tested in `editMode.test.js`)
 
 * **Screen:** edit mode, the Move tool on each widget.
 * **Why it matters:** arrow keys move a widget and Shift with arrow keys resizes it, which is great, but nothing on screen or in the accessible name says so.
 * **Fix:** `src/widgets/editMode.js`, `decorate(rec)`. Make the Move tool's `title` "Move Clock. Arrow keys move it, Shift and arrow keys change its size", and set `aria-keyshortcuts="ArrowUp ArrowDown ArrowLeft ArrowRight Shift+ArrowUp Shift+ArrowDown Shift+ArrowLeft Shift+ArrowRight"` on it.
 
-### 13. Two widgets of the same type have the same name (not tested)
+### 13. Two widgets of the same type have the same name (fixed in Stage 8, now tested by the `regionName` rule)
 
 * **Screen:** the dashboard with two Notes (or two Countdown) widgets.
 * **Element:** the `section` with `role="region"` and `aria-label` set to the type label in `buildBox` in `src/widgets/overlay.js`.
 * **Fix:** add a number when the label is already used ("Notes 2"), or the widget's own title when it has one (the countdown label).
+* **What was done:** exactly that in `buildBox`. The note view inside a Notes widget follows the number too ("Note 2"), since it is a region of its own.
 
-### 14. Search does not say how many results there are (not tested)
+### 14. Search does not say how many results there are (fixed in Stage 8, tested in `search.test.js`)
 
 * **Screen:** the search dialog.
 * **Element:** the `role="status"` paragraph in `src/search/ui.js`. It only ever says "Nothing found" or "Searching this course".
 * **Fix:** in `render()`, when there are results, set the status to "N results" (and leave it alone while a course search is running), so a screen reader user knows the list changed.
 
-### 15. The pet can only be petted with a mouse (not tested)
+### 15. The pet can only be petted with a mouse (no fix needed; the pet is now audited)
 
 * **Screen:** any page with the cat on.
 * **Element:** the `div` with `role="img"` in `src/widgets/pets.js`.
@@ -130,9 +132,10 @@ Good news first: the popup and the settings page had no problems in light or dar
 
 ## Counts
 
-* Blocks use: 1 (problem 1).
-* Hard to use: 7 (problems 2 to 8; problem 8 is not tested).
-* Polish: 7 (problems 9 to 15; only 9 is tested).
+* Blocks use: 1 (problem 1). Fixed.
+* Hard to use: 7 (problems 2 to 8). All fixed.
+* Polish: 7 (problems 9 to 15). 9 to 14 fixed; 15 needs no fix.
+* Open: none.
 
 ## What the checker cannot check
 
@@ -144,6 +147,5 @@ Good news first: the popup and the settings page had no problems in light or dar
 * The walk uses Tab only. Shift+Tab, arrow keys inside lists and Escape are only checked in the few steps of the focus test.
 * Date and time fields have one Tab stop per part, so the walk allows up to 10 presses on one of them before it calls it a trap.
 * Canvas's own pages, tool frames and New Quizzes were not audited, only Easel's own interface.
-* The pet was not audited.
-* Stage 6 screens (custom code, profiles, the quiz safety gate) are not on this branch yet, so they were not audited. Run the same audit on them once they land.
+* The code boxes in the custom CSS and JavaScript editors type two spaces on Tab. Their hint (read through `aria-describedby`) says to press Escape first, so the walk presses Escape in a box with such a hint before the next Tab, as a person would. A box without that hint is still reported as a trap.
 * The Overdue badges come from the mock planner, whose dates are relative to now. Very close to midnight a row can move between groups, which could change which badges show.

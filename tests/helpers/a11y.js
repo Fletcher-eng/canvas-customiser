@@ -19,7 +19,8 @@ const fs = require("node:fs");
 const path = require("node:path");
 
 const COLOUR_SRC = fs.readFileSync(path.join(__dirname, "..", "..", "src", "core", "colour.js"), "utf8");
-const ALL_RULES = ["name", "label", "img", "role", "tabindex", "keyboard", "focusVisible", "trap", "target", "heading", "lang", "contrast"];
+const ALL_RULES = ["name", "label", "img", "role", "tabindex", "keyboard", "focusVisible", "trap", "target", "heading", "lang", "contrast",
+  "live", "ariaLabel", "toolbar", "regionName"];
 
 // Runs inside the page. It must not use anything from this file's scope,
 // because it is sent to the page as text.
@@ -247,6 +248,36 @@ function inPage(cfg, colour) {
     }
   }
 
+  // Live regions: a whole widget read aloud on every refresh is noise. A
+  // live region should be a short message, not a list.
+  for (const el of all("[aria-live]:not([aria-live=off]), [role=status], [role=alert], [role=log]")) {
+    if (ariaHidden(el)) continue;
+    const big = el.querySelectorAll("li, a[href], button, input, select, textarea, section, article").length;
+    if (big > 2 || clean(el.textContent).length > 160) {
+      report("live", el, "A live region holds " + big + " items or controls, so a screen reader reads all of it aloud on every change. Announce a short message instead.");
+    }
+  }
+  // aria-label on a plain span, div or p with no role is ignored by most
+  // screen readers.
+  for (const el of all("span[aria-label], div[aria-label], p[aria-label], b[aria-label], i[aria-label]")) {
+    if (el.hasAttribute("role") || ariaHidden(el) || !shown(el)) continue;
+    if (el.matches(FOCUSABLE)) continue;
+    report("ariaLabel", el, "aria-label on an element with no role is not read by most screen readers. Use visually hidden text.");
+  }
+  // A toolbar promises arrow keys; Easel's panels only use Tab.
+  for (const el of all("[role=toolbar]")) {
+    if (el.dataset.arrowKeys === "1") continue;
+    report("toolbar", el, "role toolbar tells a screen reader to use the arrow keys, but only Tab moves here. Use role group.");
+  }
+  // Two regions or landmarks with the same name cannot be told apart.
+  const named = new Map();
+  for (const el of all("section[aria-label], [role=region], [role=group][aria-label], nav[aria-label], aside[aria-label]")) {
+    if (!shown(el) || ariaHidden(el)) continue;
+    const n = (el.getAttribute("role") || el.tagName.toLowerCase()) + ":" + clean(el.getAttribute("aria-label") || byIds(el, "aria-labelledby"));
+    if (named.has(n)) report("regionName", el, "Another region has the same name, so a screen reader user cannot tell them apart.");
+    else named.set(n, el);
+  }
+
   // The things a keyboard walk must reach.
   function tabbable(el) {
     if (el.disabled || el.getAttribute("tabindex") === "-1") return false;
@@ -419,7 +450,11 @@ function inPage(cfg, colour) {
       // Date and time fields have a stop for each part (hours, minutes and
       // so on), so Tab staying on one for a few presses is normal there.
       const parts = a.tagName === "INPUT" && /^(date|time|datetime-local|month|week)$/.test(a.type) ? 8 : 0;
-      return { key, keys, parts, visible: focusShown(a) };
+      // A code box where Tab types spaces, and that says (through
+      // aria-describedby) that Escape lets the next Tab leave, is not a
+      // trap: the walk presses Escape there, as the hint tells a person to.
+      const said = a.tagName === "TEXTAREA" ? byIds(a, "aria-describedby") : "";
+      return { key, keys, parts, visible: focusShown(a), escapeLeaves: /Escape/.test(said) };
     },
     count: () => state.targets.length,
     describe: (k) => where(state.targets[k]),
@@ -466,9 +501,12 @@ async function audit(page, opts = {}) {
     let last = null;
     let same = 0;
     let extra = 0;
+    let escapeNext = false;
     for (let i = 0; i < maxTabs; i++) {
+      if (escapeNext) await page.keyboard.press("Escape");
       await page.keyboard.press("Tab");
       const s = await page.evaluate(() => globalThis.__easelA11y.step());
+      escapeNext = Boolean(s.escapeLeaves);
       if (s.key >= 0) {
         for (const k of s.keys) reached.add(k);
         if (s.visible) for (const k of s.keys) visible.add(k);

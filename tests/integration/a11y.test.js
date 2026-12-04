@@ -15,8 +15,8 @@ const { item, openPage, sleep, until } = require("../helpers/widgets.js");
 const { audit } = require("../helpers/a11y.js");
 const { loadCO, plain, SRC } = require("../helpers/load.js");
 
-// Empty since Stage 7B: every problem the audit finds was fixed. The
-// untested findings (8, 10 to 15) are still open in docs/A11Y_FINDINGS.md.
+// Empty: every problem the audit finds is fixed, including findings 8 and
+// 10 to 14, which Stage 8 turned into checks. See docs/A11Y_FINDINGS.md.
 const KNOWN_PROBLEMS = [];
 
 const CO = loadCO(["core/ns.js", "core/colour.js", "config/selectors.js", "core/tokens.js", "core/darkPresets.js",
@@ -62,6 +62,10 @@ const BAD = `<!doctype html><html lang="en"><body><main>
   <p id="faint" style="color:#aaaaaa;background:#ffffff">Faint words</p>
   <label for="trap">Trap</label><input type="text" id="trap">
   <button>After the trap</button>
+  <div id="loud" aria-live="polite"><ul><li><a href="#a">One</a></li><li><a href="#b">Two</a></li><li><a href="#c">Three</a></li></ul></div>
+  <span id="ignored" aria-label="Due in two days">2d</span>
+  <div id="bar" role="toolbar" aria-label="Tools"><button>Tool</button></div>
+  <section id="twinA" aria-label="Notes"><p>a</p></section><section id="twinB" aria-label="Notes"><p>b</p></section>
 </main></body></html>`;
 
 const GOOD = `<!doctype html><html lang="en"><head><style>
@@ -87,6 +91,10 @@ test("the checker finds a nameless button, an unlabeled input, faint text and a 
   assert.ok(has("label", /input#noLabel/), "unlabeled input");
   assert.ok(has("contrast", /p#faint/), "faint text");
   assert.ok(has("trap", /input#trap/), "focus trap");
+  assert.ok(has("live", /div#loud/), "a whole list as a live region");
+  assert.ok(has("ariaLabel", /span#ignored/), "aria-label on a plain span");
+  assert.ok(has("toolbar", /div#bar/), "a toolbar without arrow keys");
+  assert.ok(has("regionName", /section#twinB/), "two regions with one name");
   for (const p of problems) assert.doesNotMatch(p.id, /\d/);
   await page.close();
 });
@@ -206,6 +214,84 @@ for (const [type, opts] of Object.entries(TYPES)) {
     await page.close();
   });
 }
+
+// Finding 13: two widgets of one type need names that tell them apart.
+test("audit: two widgets of the same type on one dashboard", async () => {
+  const items = [
+    item({ type: "notes", x: 0.02, y: 0.02 }), item({ type: "notes", x: 0.4, y: 0.02 }),
+    item({ type: "countdown", x: 0.02, y: 0.5, config: { label: "Exam", target: "2030-01-01T09:00" } }),
+    item({ type: "countdown", x: 0.4, y: 0.5, config: { label: "Trip", target: "2030-02-01T09:00" } }),
+  ];
+  await setSettings(env.sw, { widgets: { items } });
+  const { page } = await openPage(env, base + "/");
+  await until(async () => (await page.locator("[data-co=widget]").count()) === 4);
+  await sleep(500);
+  keep(await audit(page, { scope: "two of a type", roots: WIDGET_ROOT, rules: ["regionName", "name", "role"] }));
+  await page.close();
+});
+
+// The pet is decoration, but it must not add noise or a trap.
+test("audit: the pet", async () => {
+  await setSettings(env.sw, { pet: { enabled: true } });
+  const { page } = await openPage(env, base + "/");
+  await until(() => page.locator("#coWidgetsHost [role=img]").count(), 6000);
+  keep(await audit(page, { scope: "pet", roots: WIDGET_ROOT }));
+  await page.close();
+});
+
+// The Stage 6 screens with real content in them: custom CSS and JavaScript
+// editors with a saved item each, profiles with a Modified badge, a per
+// course look, master reset ready to run, and the popup's profile list.
+async function stage6Content() {
+  await setSettings(env.sw, {
+    custom: { cssEnabled: true },
+    profile: { activeId: "night001" },
+    courseMap: { 101: "night001" },
+    theme: { colours: { bg: "#223344" } },
+  });
+  await setLocal(env.sw, {
+    customCss: [{ id: "redsnip1", name: "Bigger headings", enabled: true, pages: ["*"], css: "h1{font-size:2rem}" },
+      { id: "redsnip2", name: "Off one", enabled: false, pages: ["dashboard", "grades"], css: "a{color:red}" }],
+    userScriptsData: [{ id: "abcd1234", name: "Title helper", enabled: false, pages: ["*"], code: "document.title = 'x';" }],
+    userScriptErrors: [{ id: "abcd1234", t: Date.now(), message: "boom" }],
+    profiles: { night001: { name: "Night", settings: { theme: { colours: { bg: "#000000" } } } }, day00001: { name: "Day", settings: {} } },
+  });
+}
+
+test("audit: the Stage 6 settings screens with content, light and dark", async () => {
+  await stage6Content();
+  const page = await env.ctx.newPage();
+  await page.setViewportSize({ width: 1100, height: 900 });
+  await page.goto("chrome-extension://" + env.extId + "/options/options.html");
+  await until(() => page.locator("#cssList textarea").count());
+  await until(() => page.locator("#jsList textarea").count());
+  await until(() => page.locator("#profileList li.profile").count());
+  await page.locator("#masterResetWord").fill("RESET");
+  await sleep(500);
+  for (const id of ["profilesSection", "courseMapSection", "customCssSection", "customJsSection", "customCodeSection", "masterSection", "backupHeading"]) {
+    const sel = id === "backupHeading" ? "section[aria-labelledby=backupHeading]" : "#" + id;
+    await page.locator(sel).scrollIntoViewIfNeeded();
+    keep(await audit(page, { scope: "stage six " + id, roots: [sel], start: { before: sel } }));
+  }
+  await page.emulateMedia({ colorScheme: "dark" });
+  for (const id of ["profilesSection", "courseMapSection", "customCssSection", "customJsSection", "masterSection"]) {
+    keep(await audit(page, { scope: "stage six dark " + id, roots: ["#" + id], rules: ["contrast"] }));
+  }
+  await page.close();
+});
+
+test("audit: the popup's Stage 6 controls with profiles saved, light and dark", async () => {
+  await stage6Content();
+  const page = await env.ctx.newPage();
+  await page.setViewportSize({ width: 360, height: 720 });
+  await page.goto("chrome-extension://" + env.extId + "/popup/popup.html");
+  await page.locator("#profileSelect option[value=night001]").waitFor({ state: "attached" });
+  await until(() => page.locator("#health li").count());
+  keep(await audit(page, { scope: "popup stage six", extensionPage: true }));
+  await page.emulateMedia({ colorScheme: "dark" });
+  keep(await audit(page, { scope: "popup stage six dark", rules: ["contrast"] }));
+  await page.close();
+});
 
 const COURSE = "/courses/101?fixture=canvasLayout";
 
