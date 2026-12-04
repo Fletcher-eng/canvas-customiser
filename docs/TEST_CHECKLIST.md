@@ -26,10 +26,18 @@ Tips:
 
 | Check | Expected | Done |
 | --- | --- | --- |
-| Click "Add a starter set" in the dock (bottom right) | Clock, Courses, To do and Notes appear | [ ] |
-| Edit widgets, drag a widget by its move button, drag a corner | It moves and resizes; it stays there after a reload | [ ] |
-| With the move button focused, use arrow keys and Shift plus arrows | It moves and resizes; Escape leaves edit mode | [ ] |
+| Click "Add a starter set" in the dock (bottom right) | Clock, Next due, To do and Courses appear in a row at the top of the dashboard | [ ] |
+| Look at the Dashboard heading and your course cards | They start below the widgets, about 20 px under the last row, and nothing is hidden underneath (unverified: the real `#content` markup) | [ ] |
+| Settings, Widgets and pet, switch off "Push Canvas content below widgets" | The dashboard moves back up and the widgets sit over it; switch it on again | [ ] |
+| Customise widgets, drag a widget by its header | A blue target cell shows where it will land, the other widgets slide out of the way, and it snaps into the grid; it stays there after a reload | [ ] |
+| Drag the corner grip | It grows in whole cells and a "4 by 3" label shows; it cannot shrink below its smallest size | [ ] |
+| With the move button focused, use arrow keys and Shift plus arrows | It moves one cell or grows one cell; Escape leaves Customise mode | [ ] |
+| Press Escape in the middle of a drag | The widget goes back where it was | [ ] |
+| Make the window narrower than about 1000 px, then about 640 px | Six columns, then one column with the widgets stacked; in one column the up and down buttons move a widget | [ ] |
+| Widget density in settings (Cosy, Comfortable, Roomy) | Rows and gaps get smaller or bigger | [ ] |
+| Widget motion set to Off, and your computer's reduce motion setting | Nothing slides, counts or pulses | [ ] |
 | Widgets do not cover Canvas pop ups (open the account menu, a date picker, a dialog) | Canvas pop ups show above widgets (unverified: widgets sit at z index 1000) | [ ] |
+| Collapse and expand Canvas's main menu, and open the dashboard's card or list view | The widgets stay lined up with the dashboard content | [ ] |
 | Clock: try 12 hour, seconds and date | The clock follows each setting | [ ] |
 | Notes: type `# Title`, `* item`, `* [ ] box`, `**bold**`, Done | It shows as formatted text | [ ] |
 | Countdown: pick a date | It counts down; it says Done at the time | [ ] |

@@ -13,7 +13,7 @@ Three honest warnings first:
 * **Themes:** your own colours, stock themes, a theme library you can save, share and import.
 * **Dark mode:** on, off or on a schedule (times or sunset), four dark presets, a pass that darkens hard coded white boxes, and darker tool frames.
 * **Look:** gradients (also moving), a background picture, Google fonts (after you agree), text size.
-* **Widgets:** clock, notes (simple markdown), countdown, course cards, to do, agenda, GPA, What if grades, grade trend, Next due, Quick links, and a cat that walks along the page. Drag, resize and set each one in edit mode.
+* **Widgets:** clock, notes (simple markdown), countdown, course cards, to do, agenda, GPA, What if grades, grade trend, Next due, Quick links, and a cat that walks along the page. They sit on a 12 column grid at the top of the dashboard and push Canvas's own content down. Customise widgets lets you drag them by the header, resize them in whole cells, use the keyboard, add more, or start from a ready made layout.
 * **Grades:** GPA with your scale, credits and Honors or AP; What if scores and a target finder; an optional daily grade history.
 * **Calendar feeds:** any iCal link (for example Google Classroom) in the Agenda and To do widgets.
 * **Layout:** slim main menu, hide the logo, Help, right side panel or breadcrumbs; focus mode with an exit button and Escape; compact mode; back to top.
@@ -35,6 +35,8 @@ Three honest warnings first:
 5. For custom scripts: Chrome 135 or newer. In Chrome 138 and newer also turn on "Allow User Scripts" on Easel's Details page.
 
 ## Real numbers
+
+After Stage 9B: `npm test` 569 passed, 0 failed; `npm run test:int` 268 passed, 0 failed; `node tools/audit.mjs` 0 findings; core scripts 149.0 KB of 150 KB, lazy modules 294.6 KB of 300 KB, package 681.9 KB of 1 MB. `KNOWN_PROBLEMS` is still empty.
 
 From the final commit of Stage 8 (see the end of this file):
 
@@ -58,6 +60,7 @@ Do them in this order. For each one, if it goes wrong, send back a screenshot (w
 7. **Course cards, GPA and What if** with your real courses. *Failure:* empty cards, wrong scores, or the What if widget warning that its number differs from Canvas. Send the course's group weights and drop rules (no names). Then log out and log in as someone else on the same browser (a parent's account is fine): their own courses must show, never yours.
 8. **Next due, To do and Agenda.** Compare with your Canvas planner. *Failure:* missing or doubled items, wrong times.
 9. **A calendar feed** (your Canvas calendar link or a Google one). *Failure:* "another address" for a link that works in a calendar app.
+10. **Widgets above your dashboard (Stage 9B).** Add the starter layout and look at the top of your dashboard. The Dashboard heading and your cards must start just below the widgets, with nothing hidden under them. Collapse the main menu, switch the dashboard between card and list view, and make the window narrow. *Failure:* widgets on top of the heading or cards, widgets off to one side of the content, or a gap that does not close when you remove widgets. Send a screenshot and the health report; the report says "Widgets above the dashboard" is missing if `#content` was not found, and then the widgets float without pushing anything.
 10. **Search** (Ctrl+K) for an assignment in a course. *Failure:* nothing found that Canvas's own search finds.
 11. **Custom scripts** (if you want them): save `document.title = "Easel test";`, turn it on, reload. *Failure:* the title does not change, or the panel never says ready. Send the panel text and your Chrome version.
 12. **Firefox** (only if you want a Firefox version later).
@@ -139,6 +142,24 @@ Everything else is in `docs/TEST_CHECKLIST.md`, section by section.
 * The extension reload test checks the open tab only: in this test browser an unpacked extension does not come back after `runtime.reload`, so the new worker could not be tested.
 * "Features off leave the page unchanged" and the tour's load time compare with the same page on `localhost`, where no Easel script runs, instead of a second browser with Easel switched off.
 * The mock server's rate limit switch skips the "who is signed in" request, so the rate limit test still slows down the request it means.
+
+### Stage 9B: widget grid, Customise mode and motion
+
+What changed:
+
+* Widgets live on a 12 column grid inside the page, at the top of Canvas's `#content`. A spacer (a `::before` on `#content`, or extra top padding when `#content` is not a block) pushes the dashboard down by the band's height plus 20 px, so the page grows as widgets are added. The spacer is removed on safe mode, when widgets are off, on teardown and never exists on quiz or tool pages. Without `#content` the band sits beside or below the main menu, pushes nothing, and the health report shows "Widgets above the dashboard" as missing.
+* Settings version 9: each widget has `col`, `row`, `cols` and `rows` cells. Old pixel layouts are moved into cells (a 1280 by 800 screen, 80 px rows). `widgets.grid` is gone; 4, 8 and 16 became the densities Cosy, Comfortable and Roomy. New: `widgets.density`, `widgets.motion` (Full, Calm, Off) and `widgets.pushPage`. The options page has Widget density, Widget motion and Push Canvas content below widgets.
+* Customise mode: drag by the header with a ghost target cell and neighbours that slide away; resize from the corner grip in cells with a "4 by 3" label and each widget's smallest size; arrow keys move one cell, Shift and arrows resize; Escape during a drag puts the widget back. An Add widget tile, an empty dashboard card, and a Starter layout (clock, Next due, To do, Courses). Below 1000 px the grid has 6 columns and below 640 px one column; narrow positions are only a view and are never saved. One column has no dragging and shows up and down buttons.
+* Look and motion: line icons for every widget, accent stripes and soft gradients from the theme colours, rings for Next due and the countdown, a GPA gauge that counts up once, a trend line that draws itself, skeleton bars while loading, an "All clear" state, a day bar on the clock, a now marker in the agenda, link chips, and an optional paper tint for notes. Everything moves only with Full or Calm motion and when the system does not ask for reduced motion; loops are capped at 8 and pause while the tab is hidden.
+* Screenshots of the mock dashboard (not the real Canvas) are in `docs/screens`.
+
+Decisions and deviations:
+
+* The plan's "unread" dot on course cards was not added: the course data Easel reads has no unread count.
+* The dock and palette now sit above the band as their own layers, and tinted controls with words use opaque tints and the text colour, because the accessibility check (now able to read `color-mix` colours) found low contrast there.
+* The lazy limit was not raised: lazy modules are 294.6 KB of 300 KB. The next stage will likely need the 340 KB the plan allows.
+* Changed tests, because the behaviour changed on purpose: every widget test now places widgets by cell; the edit mode drag, key and grid tests measure cells instead of 8 pixel steps; the hostile layout test checks no overlaps inside the grid instead of "inside the window", since the page now grows; tests that tick a to do row wait for its short strike through; the GPA test reads the number once it has counted up; the trend test waits for its data and looks for the chart by its role, since the header icons are SVGs too; the options test uses the three new controls.
+* The product tour's load event with everything on is now about 30 to 35 ms against 15 to 20 ms without Easel in the test machine.
 
 ## Commit
 
