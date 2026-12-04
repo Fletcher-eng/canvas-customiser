@@ -1,7 +1,8 @@
 /*
  * serviceWorker.js: background events. Chrome runs this as a service worker
- * and loads DEPS with importScripts; Firefox lists the same files in
- * background.scripts, so the build checks that both lists agree.
+ * and loads DEPS with importScripts. Firefox starts a background page
+ * instead, so the Firefox build writes DEPS into background.scripts. The
+ * Chrome manifest leaves that key out because Chrome warns about it.
  */
 const DEPS = ["core/ns.js", "core/colour.js", "core/tokens.js", "core/gradient.js", "core/keys.js", "config/schema.js", "config/selectors.js", "core/route.js", "core/storage.js", "core/safeMode.js", "core/netlog.js", "core/ics.js", "background/domains.js", "background/lazy.js", "background/feeds.js", "background/userScripts.js"];
 // importScripts resolves paths against this file, which lives in background/,

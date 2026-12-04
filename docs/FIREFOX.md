@@ -11,10 +11,10 @@
 
 * Removes `minimum_chrome_version` (a Chrome only key).
 * Adds `browser_specific_settings.gecko` with the id `easel@users.noreply.github.com`, `strict_min_version` `128.0` and `data_collection_permissions` `{ "required": ["none"] }`. Newer Firefox versions read the data collection key; older ones may show a warning for it.
-* Keeps both `background.service_worker` and `background.scripts`. Firefox 121 and later starts the background page from `scripts` even when `service_worker` is present; Chrome uses the service worker.
+* Adds `background.scripts`, written from the `DEPS` list in `background/serviceWorker.js` plus the worker itself, in the same order. The source manifest only has `background.service_worker`, because Chrome 121 and later warns about `scripts` in a version 3 manifest. The Firefox build keeps `service_worker` too; Firefox 121 and later starts the background page from `scripts` when both are present.
 * Keeps `host_permissions`, the content scripts and `optional_host_permissions` as they are. Firefox may ask the student to allow the Canvas site, or the student allows it from Easel's entry in `about:addons`.
 * Keeps `userScripts` optional only, never required. It is listed under `optional_permissions`; the build fails if it ever appears under `permissions`.
-* Drops nothing else. A unit test compares the Firefox manifest with the source manifest plus exactly these two edits.
+* Drops nothing else. A unit test compares the Firefox manifest with the source manifest plus exactly these three edits.
 
 ## What the build checks statically
 
@@ -24,6 +24,7 @@ The build prints this list every time and ends with `Firefox build not run in a 
 * no Chrome only keys are left (`minimum_chrome_version`, `key`, `update_url`, `side_panel`, `offline_enabled`)
 * the gecko id, `strict_min_version` and `data_collection_permissions` are set
 * `background.scripts` is a list and matches `DEPS` in `serviceWorker.js`
+* every file in `DEPS` ships (the Chrome build checks this too, and fails if its manifest has `background.scripts`)
 * `userScripts` is not a required permission
 * every file the manifest and the lazy modules name exists
 * the same size budget and safety scans as the Chrome build

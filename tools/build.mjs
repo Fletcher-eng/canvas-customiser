@@ -66,8 +66,17 @@ function namedFiles(manifest) {
   return named;
 }
 
-function firefoxManifest(manifest) {
-  const m = { ...manifest };
+// Chrome 121 and later warns about background.scripts in a version 3
+// manifest, so the source manifest only names the service worker and the
+// Firefox build adds the page list from DEPS, the list the worker imports.
+function backgroundScripts(src) {
+  const sw = readFileSync(join(src, "background/serviceWorker.js"), "utf8");
+  const m = /const DEPS = (\[[^\]]*\]);/.exec(sw);
+  return m ? [...JSON.parse(m[1]), "background/serviceWorker.js"] : null;
+}
+
+function firefoxManifest(manifest, scripts) {
+  const m = { ...manifest, background: { ...manifest.background, scripts: [...scripts] } };
   for (const k of CHROME_ONLY_KEYS) delete m[k];
   m.browser_specific_settings = { gecko: { ...GECKO, data_collection_permissions: { required: [...GECKO.data_collection_permissions.required] } } };
   return m;
@@ -85,6 +94,7 @@ function firefoxChecks(manifest, out) {
   check("gecko strict_min_version is " + GECKO.strict_min_version, Boolean(g) && g.strict_min_version === GECKO.strict_min_version);
   check("gecko data_collection_permissions says none", Boolean(g) && JSON.stringify(g.data_collection_permissions) === '{"required":["none"]}');
   check("background.scripts is a list (Firefox starts the page from it)", Array.isArray(manifest.background.scripts) && manifest.background.scripts.length > 0);
+  check("background.scripts matches DEPS in serviceWorker.js", JSON.stringify(manifest.background.scripts) === JSON.stringify(backgroundScripts(SRC)));
   check("background.service_worker kept for Chrome", typeof manifest.background.service_worker === "string");
   check("userScripts is not a required permission", !(manifest.permissions || []).includes("userScripts"));
   check("userScripts, if listed, is only optional", !(manifest.optional_permissions || []).length
@@ -119,9 +129,14 @@ function buildOne(target, OUT) {
     // release build closes.
     appendFileSync(join(OUT, "core/ns.js"), '\nglobalThis.CO.testHosts = ["127.0.0.1"];\nglobalThis.CO.openRoots = true;\n');
   }
-  if (target === "firefox") {
-    manifest = firefoxManifest(manifest);
+  // One source of truth for the background file list.
+  const deps = backgroundScripts(SRC);
+  if (!deps) problems.push("serviceWorker.js has no DEPS array");
+  if (target === "firefox" && deps) {
+    manifest = firefoxManifest(manifest, deps);
     writeFileSync(manifestPath, JSON.stringify(manifest, null, 2) + "\n");
+  } else if (target !== "firefox" && manifest.background.scripts) {
+    problems.push("The Chrome manifest must not list background.scripts (Chrome warns about it); the Firefox build adds it from DEPS");
   }
 
   // Every file the manifest names must exist.
@@ -134,18 +149,9 @@ function buildOne(target, OUT) {
     }
   }
   for (const f of named) if (!existsSync(join(OUT, f))) problems.push("Missing file named in the manifest: " + f);
-
-  // One source of truth for the background file list.
-  const sw = readFileSync(join(SRC, "background/serviceWorker.js"), "utf8");
-  const depsMatch = /const DEPS = (\[[^\]]*\]);/.exec(sw);
-  if (!depsMatch) {
-    problems.push("serviceWorker.js has no DEPS array");
-  } else {
-    const expected = [...JSON.parse(depsMatch[1]), "background/serviceWorker.js"];
-    if (JSON.stringify(expected) !== JSON.stringify(manifest.background.scripts)) {
-      problems.push("background.scripts does not match DEPS in serviceWorker.js");
-    }
-  }
+  // The worker imports DEPS at run time, so every build must ship them even
+  // where the manifest does not name them.
+  for (const f of deps || []) if (!existsSync(join(OUT, f))) problems.push("Missing file named in DEPS: " + f);
 
   // Lazy modules: parsed the same way as DEPS, and every file must exist.
   const lazySizeFiles = new Set();

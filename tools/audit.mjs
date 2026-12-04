@@ -113,6 +113,15 @@ function parseModules(src) {
   }
 }
 
+function parseDeps(src) {
+  try {
+    const m = /const DEPS = (\[[^\]]*\]);/.exec(readFileSync(join(src, "background/serviceWorker.js"), "utf8"));
+    return m ? JSON.parse(m[1]) : [];
+  } catch (_) {
+    return [];
+  }
+}
+
 // Each file gets exactly one group, first match wins, so the totals add up.
 function groupsFor(src) {
   const manifest = parseManifest(src);
@@ -123,7 +132,9 @@ function groupsFor(src) {
   for (const [name, files] of Object.entries(parseModules(src))) {
     for (const f of Array.isArray(files) ? files : []) if (!groups.has(f)) groups.set(f, "lazy " + name);
   }
-  for (const f of (manifest.background && manifest.background.scripts) || []) if (!groups.has(f)) groups.set(f, "background");
+  // The background list lives in DEPS, not the manifest (Chrome warns about
+  // background.scripts), so it is read from the worker the same way.
+  for (const f of [...parseDeps(src), manifest.background && manifest.background.service_worker]) if (f && !groups.has(f)) groups.set(f, "background");
   // Shared helpers that only the popup or the settings page load count as
   // pages, read from the script and style tags of those pages.
   for (const page of [manifest.action && manifest.action.default_popup, manifest.options_ui && manifest.options_ui.page]) {

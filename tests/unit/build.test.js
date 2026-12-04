@@ -26,6 +26,11 @@ function manifestFiles(m) {
   return files;
 }
 
+function depsList() {
+  const sw = fs.readFileSync(path.join(ROOT, "src/background/serviceWorker.js"), "utf8");
+  return [...JSON.parse(/const DEPS = (\[[^\]]*\]);/.exec(sw)[1]), "background/serviceWorker.js"];
+}
+
 function walk(dir, out = []) {
   for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
     if (entry.name === "node_modules" || entry.name === ".git") continue;
@@ -43,6 +48,9 @@ test("normal build succeeds with a valid manifest", () => {
   const m = JSON.parse(fs.readFileSync(path.join(b.out, "manifest.json"), "utf8"));
   assert.equal(m.manifest_version, 3);
   assert.equal(m.minimum_chrome_version, "121");
+  // Stage 9A: Chrome 121 and later warns about background.scripts.
+  assert.deepEqual(m.background, { service_worker: "background/serviceWorker.js" });
+  for (const f of depsList()) assert.ok(fs.existsSync(path.join(b.out, f)), f);
   for (const f of manifestFiles(m)) assert.ok(fs.existsSync(path.join(b.out, f)), f);
   for (const cs of m.content_scripts) assert.ok(!cs.matches.includes("http://127.0.0.1/*"));
   // Stage 6: userScripts is optional only, asked for inside a click.
@@ -85,6 +93,7 @@ test("test build adds the local test hosts", () => {
   for (const cs of m.content_scripts) assert.ok(cs.matches.includes("http://127.0.0.1/*"));
   assert.deepEqual(m.host_permissions, ["https://*.instructure.com/*", "https://canvas.myschool.test/*", "https://feeds.myschool.test/*", "http://127.0.0.1/*"]);
   assert.match(m.name, /\(TEST BUILD\)$/);
+  assert.ok(!("scripts" in m.background), "the test build loads like the Chrome build");
   assert.match(fs.readFileSync(path.join(b.out, "core/ns.js"), "utf8"), /CO\.openRoots = true;/);
   for (const f of manifestFiles(m)) assert.ok(fs.existsSync(path.join(b.out, f)), f);
 });
@@ -151,15 +160,16 @@ test("firefox build adjusts the manifest and keeps every file", () => {
     data_collection_permissions: { required: ["none"] } } });
   // Firefox 121 and later starts the page from scripts, Chrome uses the worker.
   assert.equal(m.background.service_worker, "background/serviceWorker.js");
-  assert.ok(Array.isArray(m.background.scripts) && m.background.scripts.length > 1);
+  assert.deepEqual(m.background.scripts, depsList(), "built from DEPS, in the same order");
   assert.ok(!(m.permissions || []).includes("userScripts"), "userScripts must never be a required permission");
   assert.deepEqual(m.host_permissions, ["https://*.instructure.com/*"]);
   assert.deepEqual(m.optional_host_permissions, ["https://*/*"]);
   for (const f of manifestFiles(m)) assert.ok(fs.existsSync(path.join(b.out, f)), f);
-  // Nothing else changes: the source manifest plus the two edits.
+  // Nothing else changes: the source manifest plus the three edits.
   const src = JSON.parse(fs.readFileSync(path.join(ROOT, "src/manifest.json"), "utf8"));
   delete src.minimum_chrome_version;
   src.browser_specific_settings = m.browser_specific_settings;
+  src.background.scripts = depsList();
   assert.deepEqual(m, src);
   assert.match(b.stdout, /Checked statically/);
   assert.match(b.stdout.trim(), /Firefox build not run in a browser here$/);
@@ -176,6 +186,29 @@ test("firefox build refuses userScripts as a required permission", () => {
   const b = build(["--firefox", "--src", src]);
   assert.equal(b.code, 1);
   assert.match(b.stderr, /userScripts/);
+});
+
+test("the Chrome build refuses background.scripts in the source manifest", () => {
+  const src = path.join(fs.mkdtempSync(path.join(os.tmpdir(), "easelSrc")), "src");
+  fs.cpSync(path.join(ROOT, "src"), src, { recursive: true });
+  const file = path.join(src, "manifest.json");
+  const m = JSON.parse(fs.readFileSync(file, "utf8"));
+  m.background.scripts = depsList();
+  fs.writeFileSync(file, JSON.stringify(m, null, 2));
+  const b = build(["--src", src]);
+  assert.equal(b.code, 1);
+  assert.match(b.stderr, /background\.scripts/);
+});
+
+test("every build fails when a DEPS file is missing", () => {
+  const src = path.join(fs.mkdtempSync(path.join(os.tmpdir(), "easelSrc")), "src");
+  fs.cpSync(path.join(ROOT, "src"), src, { recursive: true });
+  fs.rmSync(path.join(src, "background/feeds.js"));
+  for (const args of [[], ["--firefox"]]) {
+    const b = build(["--src", src, ...args]);
+    assert.equal(b.code, 1, args.join(" "));
+    assert.match(b.stderr, /DEPS: background\/feeds\.js/, args.join(" "));
+  }
 });
 
 test("firefox and test builds cannot be mixed", () => {

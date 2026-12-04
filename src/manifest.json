@@ -10,28 +10,7 @@
   "action": { "default_popup": "popup/popup.html", "default_title": "Easel" },
   "options_ui": { "page": "options/options.html", "open_in_tab": true },
 
-  "background": {
-    "service_worker": "background/serviceWorker.js",
-    "scripts": [
-      "core/ns.js",
-      "core/colour.js",
-      "core/tokens.js",
-      "core/gradient.js",
-      "core/keys.js",
-      "config/schema.js",
-      "config/selectors.js",
-      "core/route.js",
-      "core/storage.js",
-      "core/safeMode.js",
-      "core/netlog.js",
-      "core/ics.js",
-      "background/domains.js",
-      "background/lazy.js",
-      "background/feeds.js",
-      "background/userScripts.js",
-      "background/serviceWorker.js"
-    ]
-  },
+  "background": { "service_worker": "background/serviceWorker.js" },
 
   "permissions": ["storage", "scripting"],
   "host_permissions": ["https://*.instructure.com/*"],
