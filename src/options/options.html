@@ -335,14 +335,27 @@
         <input type="checkbox" role="switch" id="widgetsEnabled">
       </div>
       <div class="row">
-        <label for="widgetsGrid">Snap grid</label>
-        <select id="widgetsGrid">
-          <option value="4">4 pixels</option>
-          <option value="8">8 pixels</option>
-          <option value="16">16 pixels</option>
+        <label for="widgetsDensity">Widget density</label>
+        <select id="widgetsDensity">
+          <option value="cosy">Cosy</option>
+          <option value="comfortable">Comfortable</option>
+          <option value="roomy">Roomy</option>
         </select>
       </div>
-      <p class="help">Add and move widgets on your Canvas dashboard with Edit widgets.</p>
+      <div class="row">
+        <label for="widgetsMotion">Widget motion</label>
+        <select id="widgetsMotion" aria-describedby="widgetsMotionHelp">
+          <option value="full">Full</option>
+          <option value="calm">Calm</option>
+          <option value="off">Off</option>
+        </select>
+      </div>
+      <p class="help" id="widgetsMotionHelp">If your computer asks for reduced motion, widgets stay still whatever this says.</p>
+      <div class="row">
+        <label for="widgetsPushPage">Push Canvas content below widgets</label>
+        <input type="checkbox" role="switch" id="widgetsPushPage">
+      </div>
+      <p class="help">Add and move widgets on your Canvas dashboard with Customise widgets.</p>
       <ul id="widgetList"></ul>
       <div class="row">
         <button type="button" id="resetWidgets">Reset widgets</button>

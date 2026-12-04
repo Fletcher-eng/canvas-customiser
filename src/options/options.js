@@ -419,7 +419,9 @@
   };
   const el = (id) => document.getElementById(id);
   const widgetsEnabled = el("widgetsEnabled");
-  const widgetsGrid = el("widgetsGrid");
+  const widgetsDensity = el("widgetsDensity");
+  const widgetsMotion = el("widgetsMotion");
+  const widgetsPushPage = el("widgetsPushPage");
   const widgetList = el("widgetList");
   const pet = {
     enabled: el("petEnabled"), name: el("petName"), size: el("petSize"),
@@ -432,7 +434,9 @@
 
   function renderWidgets() {
     widgetsEnabled.checked = settings.widgets.enabled;
-    widgetsGrid.value = String(settings.widgets.grid);
+    widgetsDensity.value = settings.widgets.density;
+    widgetsMotion.value = settings.widgets.motion;
+    widgetsPushPage.checked = settings.widgets.pushPage;
     widgetList.replaceChildren();
     if (!settings.widgets.items.length) {
       const li = document.createElement("li");
@@ -486,9 +490,20 @@
     saveSoon();
     say(widgetsEnabled.checked ? "Widgets are on." : "Widgets are off.");
   });
-  widgetsGrid.addEventListener("change", () => {
-    settings.widgets.grid = Number(widgetsGrid.value);
+  widgetsDensity.addEventListener("change", () => {
+    settings.widgets.density = widgetsDensity.value;
     saveSoon();
+  });
+  widgetsMotion.addEventListener("change", () => {
+    settings.widgets.motion = widgetsMotion.value;
+    saveSoon();
+  });
+  // Off leaves the band floating over the top of the dashboard, the way
+  // widgets worked before the grid, for anyone who liked that better.
+  widgetsPushPage.addEventListener("change", () => {
+    settings.widgets.pushPage = widgetsPushPage.checked;
+    saveSoon();
+    say(widgetsPushPage.checked ? "Canvas content moves below your widgets." : "Widgets float over Canvas content.");
   });
   pet.enabled.addEventListener("change", () => {
     settings.pet.enabled = pet.enabled.checked;

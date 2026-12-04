@@ -81,13 +81,15 @@ test("the options page controls widgets and the pet", async () => {
 
   await options.getByRole("switch", { name: "Show widgets" }).uncheck();
   assert.equal(await waitFor(async () => (await getLocal(env.sw, "settings")).widgets.enabled, false), false);
-  await options.locator("#widgetsGrid").selectOption("16");
+  await options.getByLabel("Widget density").selectOption("roomy");
+  await options.getByLabel("Widget motion").selectOption("calm");
+  await options.getByRole("switch", { name: "Push Canvas content below widgets" }).uncheck();
   await options.getByRole("switch", { name: "Show the cat" }).check();
   await options.getByLabel("Name").fill("Mochi");
   await options.getByRole("switch", { name: "Follow my mouse" }).check();
   const pet = await waitFor(async () => {
     const s = await getLocal(env.sw, "settings");
-    return s.pet.name === "Mochi" && s.pet.followCursor && s.widgets.grid === 16 ? "ok" : JSON.stringify(s.pet);
+    return s.pet.name === "Mochi" && s.pet.followCursor && s.widgets.density === "roomy" && s.widgets.motion === "calm" && s.widgets.pushPage === false ? "ok" : JSON.stringify(s.pet);
   }, "ok");
   assert.equal(pet, "ok");
   await options.getByRole("button", { name: "Reset pet" }).click();
