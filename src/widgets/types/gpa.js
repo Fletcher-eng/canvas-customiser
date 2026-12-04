@@ -44,6 +44,7 @@
       let config = ctx.config;
       let grades = null;
       let last = { loading: true };
+      let counted = false;
 
       function cell(tag, cls, text) {
         const c = doc.createElement(tag);
@@ -54,7 +55,7 @@
 
       function draw() {
         if (!grades || (last.loading && !last.value)) {
-          el.replaceChildren(cell("p", "muted", "Loading grades"));
+          el.replaceChildren(W.skeleton(doc, 4, "grades"));
           return;
         }
         if (last.error) {
@@ -70,10 +71,28 @@
         const result = G.gpa(G.courseInputs(rows, g), g);
         const head = doc.createElement("div");
         head.className = "gpaHead";
-        head.append(
-          CO.wutil.markPrivate(cell("span", "gpaValue", result.gpa === null ? "No GPA yet" : result.gpa.toFixed(2))),
-          cell("span", "muted gpaCredits", result.credits + (result.credits === 1 ? " credit, " : " credits, ") + SCALE_LABELS[g.scale]),
-        );
+        // A gauge filled to the share of the scale's top, the number counting
+        // up once inside it. The ring shows a grade too, so it blurs as well.
+        const gauge = CO.wutil.markPrivate(cell("div", "gauge", ""));
+        const ring = W.ring(doc, 72, 7);
+        const top = g.scale === "five" ? 5 : g.scale === "plusminus433" ? 4.33
+          : g.scale === "custom" ? Math.max(1, ...Object.values(g.customPoints || {}).filter(Number.isFinite)) : 4;
+        ring.set(result.gpa === null ? 0 : result.gpa / top);
+        const value = CO.wutil.markPrivate(cell("span", "gpaValue", ""));
+        if (result.gpa === null) value.textContent = "No GPA yet";
+        else if (counted) value.textContent = result.gpa.toFixed(2);
+        else {
+          counted = true;
+          W.countUp(value, result.gpa, (v) => v.toFixed(2));
+        }
+        if (result.gpa === null) head.appendChild(value);
+        else {
+          gauge.append(ring.el, value);
+          head.appendChild(gauge);
+        }
+        const meta = cell("div", "gpaMeta", "");
+        meta.append(cell("strong", "", "Grade point average"), cell("span", "muted gpaCredits", result.credits + (result.credits === 1 ? " credit, " : " credits, ") + SCALE_LABELS[g.scale]));
+        head.appendChild(meta);
         const table = doc.createElement("table");
         table.className = "gradeTable";
         const tbody = doc.createElement("tbody");

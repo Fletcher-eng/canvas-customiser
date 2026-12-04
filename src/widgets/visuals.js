@@ -132,5 +132,20 @@
     el.classList.add("roll");
   }
 
-  Object.assign(W, { icon, ICONS, motion, setMotion, ring, skeleton, countUp, roll, svgEl: svg });
+  // The friendly empty state for lists: a soft circle with a tick.
+  function allClear(doc, words) {
+    const box = doc.createElement("div");
+    box.className = "allClear";
+    const art = svg(doc, "svg", { viewBox: "0 0 56 56", "aria-hidden": "true", focusable: "false" });
+    art.append(svg(doc, "circle", { cx: 28, cy: 28, r: 26, class: "acBack" }), svg(doc, "path", { d: "M18 29l7 7 13-15", class: "acTick" }));
+    const title = doc.createElement("strong");
+    title.textContent = "All clear";
+    const p = doc.createElement("span");
+    p.className = "muted";
+    p.textContent = words;
+    box.append(art, title, p);
+    return box;
+  }
+
+  Object.assign(W, { allClear, icon, ICONS, motion, setMotion, ring, skeleton, countUp, roll, svgEl: svg });
 })();

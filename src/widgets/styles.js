@@ -36,6 +36,11 @@
     ":host{all:initial}",
     "*{box-sizing:border-box}",
     ".frame{font:14px/1.45 " + FONT + ";color:" + TEXT + "}",
+    // Native checkboxes and scroll bars follow dark mode where the browser can tell.
+    ":host-context(html[data-co-dark]) .frame{color-scheme:dark}",
+    ".editing .bar{gap:2px}",
+    ".editing .bar .chip{display:none}",
+    ".editing .typeIcon{margin-right:6px}",
     ".band{position:absolute;left:0;top:0;width:0;pointer-events:none}",
     ".grid{position:relative;display:grid;width:100%}",
 
@@ -51,14 +56,16 @@
     ".typeIcon{flex:none;display:inline-grid;place-items:center;width:24px;height:24px;border-radius:8px;color:" + ACCENT + ";background:" + tint(ACCENT, 13) + "}",
     ".icon{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round;flex:none}",
     ".title{flex:1;min-width:0;font-weight:650;font-size:13.5px;letter-spacing:.01em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}",
-    ".body{flex:1;overflow:auto;padding:2px 14px 14px;min-height:0;scrollbar-width:thin}",
+    ".body{flex:1;overflow:auto;padding:2px 14px 14px;min-height:0;scrollbar-width:thin;container-type:inline-size}",
+    // A narrow widget drops its picture first and keeps the words.
+    "@container (max-width: 210px){.countRing{display:none}.clockTime{font-size:26px}}",
     ".tool,.resize,.narrowOnly{display:none}",
     ".editing .tool{display:inline-flex}",
     ".editing:not([data-columns='1']) .tool.narrowOnly{display:none}",
     ".editing[data-columns='1'] .tool[data-co=handle]{cursor:default}",
     ".editing:not([data-columns='1']) .resize{display:block}",
     "button{font:inherit;color:inherit;cursor:pointer}",
-    ".tool{align-items:center;justify-content:center;width:28px;height:28px;padding:0;border:1px solid transparent;border-radius:8px;background:transparent;color:" + MUTED + "}",
+    ".tool{align-items:center;justify-content:center;flex:none;width:26px;height:26px;padding:0;border:1px solid transparent;border-radius:8px;background:transparent;color:" + MUTED + "}",
     ".tool:hover{background:" + tint(TEXT, 8) + ";color:" + TEXT + "}",
     ".tool[data-co=delete]:hover{color:" + DANGER + ";background:" + tint(DANGER, 10) + "}",
     ".tool[data-co=handle]{cursor:grab;touch-action:none}",
@@ -72,7 +79,7 @@
 
     // Customise mode: soft dashed cells, a ghost where the widget will land
     // and an Add widget tile in the row below the last widget.
-    ".cell{z-index:0;border:1.5px dashed " + tint(BORDER, 90) + ";border-radius:12px;background:" + tint(ACCENT, 3) + "}",
+    ".cell{z-index:0;border:1.5px dashed " + tint(BORDER, 70) + ";border-radius:12px;background:" + tint(ACCENT, 3) + "}",
     ".editing .box{box-shadow:inset 0 1px 0 color-mix(in srgb," + SURFACE + " 82%,#ffffff)," + SHADOW_UP + "}",
     ".box.lifted,.box.sizing{z-index:8;box-shadow:" + SHADOW_LIFT + ";cursor:grabbing}",
     ".box.lifted .bar{cursor:grabbing}",
@@ -133,13 +140,13 @@
     ".roll{display:inline-block}",
 
     // Clock.
-    ".clock{display:flex;align-items:center;gap:14px;height:100%}",
-    ".clockFace{position:relative;flex:none;display:grid;place-items:center}",
-    ".clockFace .ring{width:64px;height:64px}",
-    ".clockDot{position:absolute;width:6px;height:6px;border-radius:50%;background:" + ACCENT + "}",
-    ".clockText{min-width:0}",
-    ".clockGreet{font-size:12px;font-weight:650;letter-spacing:.04em;text-transform:uppercase;color:" + MUTED + "}",
-    ".clockTime{font-size:30px;font-weight:700;line-height:1.1;letter-spacing:-.01em;font-variant-numeric:tabular-nums;white-space:nowrap}",
+    ".clock{display:flex;flex-direction:column;height:100%;min-height:0}",
+    ".clockTop{display:flex;align-items:center;gap:6px;min-width:0}",
+    ".clockDot{flex:none;width:6px;height:6px;border-radius:50%;background:" + ACCENT + "}",
+    ".dayBar{margin-top:auto;flex:none;height:4px;border-radius:4px;background:" + tint(TEXT, 10) + ";overflow:hidden}",
+    ".dayFill{display:block;height:100%;background:var(--co-gradient," + ACCENT + ");transform-origin:left}",
+    ".clockGreet{font-size:12px;font-weight:650;letter-spacing:.04em;text-transform:uppercase;color:" + MUTED + ";white-space:nowrap;overflow:hidden;text-overflow:ellipsis}",
+    ".clockTime{margin:auto 0 2px;font-size:clamp(30px,17cqi,60px);font-weight:700;line-height:1.1;letter-spacing:-.02em;font-variant-numeric:tabular-nums;white-space:nowrap}",
     ".clockSec{font-size:15px;font-weight:600;color:" + MUTED + ";margin-left:2px}",
     ".clockDate{color:" + MUTED + ";font-size:13px}",
 
@@ -152,7 +159,8 @@
     ".countLabel{font-size:12px;font-weight:650;letter-spacing:.04em;text-transform:uppercase;color:" + MUTED + "}",
     ".dueList,.linkList{list-style:none;margin:0;padding:0}",
     ".dueRow{align-items:center}",
-    ".dueRing{flex:none;width:30px;height:30px}",
+    ".dueRing{position:relative;flex:none;width:30px;height:30px;display:grid;place-items:center}",
+    ".dueRing .pulseDot{position:absolute}",
     ".dueRing .ring{width:30px;height:30px}",
     ".urgency-overdue .ringArc{stroke:" + DANGER + "}",
     ".urgency-today .ringArc{stroke:#b45f06}",
@@ -221,7 +229,8 @@
     ".gradeTable{width:100%;border-collapse:collapse;font-size:13px}",
     ".gradeTable td{padding:4px;border-bottom:1px solid " + tint(BORDER, 55) + ";font-variant-numeric:tabular-nums}",
     ".gradeTable tr:last-child td{border-bottom:0}",
-    ".gradeTable .gName{width:100%}",
+    ".gradeTable .gName{width:100%;overflow-wrap:anywhere}",
+    ".gradeTable .gPct,.gradeTable .gPoints,.gradeTable .gNone{white-space:nowrap;text-align:right}",
     ".gradeTable .gLetter{font-weight:650}",
     ".whatIf select,.whatIf .wiTargetInput{max-width:100%}",
     ".wiList{list-style:none;margin:0;padding:0}",
@@ -303,8 +312,10 @@
       + FULL + ".pulseDot.loop[data-live]{animation:coPulse 2s ease-out infinite}"
       + FULL + ".trendChart .halo.loop[data-live]{animation:coHalo 2.2s ease-out infinite;transform-box:fill-box;transform-origin:center}"
       + FULL + ".skLine.loop[data-live]{background-image:linear-gradient(90deg,transparent," + tint(SURFACE, 70) + ",transparent);background-size:200% 100%;background-repeat:no-repeat;animation:coShimmer 1.4s linear infinite}"
+      + FULL + ".pet[data-state=sit] .eyeOpen{animation:coBlink 5s infinite;transform-box:fill-box;transform-origin:center}"
       + FULL + ".clockDot.loop[data-live]{animation:coTick 1s " + EASE + " infinite}"
       + "}",
+    "@keyframes coBlink{0%,94%,100%{transform:none}97%{transform:scaleY(.1)}}",
     "@keyframes coRise{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}",
     "@keyframes coRoll{from{opacity:0;transform:translateY(45%)}to{opacity:1;transform:none}}",
     "@keyframes coPop{0%{transform:scale(1)}45%{transform:scale(1.25)}100%{transform:scale(1)}}",

@@ -91,14 +91,25 @@
         box.type = "checkbox";
         box.checked = checked;
         box.setAttribute("aria-label", label);
-        box.addEventListener("change", () => onChange(box.checked));
+        // The tick pops and the title is struck through before the list
+        // changes, so the student sees it happen. Motion off saves at once.
+        box.addEventListener("change", () => {
+          const li = box.closest("li");
+          if (li) li.classList.toggle("done", box.checked);
+          const wait = W.motion() === "off" ? 0 : 320;
+          if (!wait) onChange(box.checked);
+          else setTimeout(CO.guard(() => onChange(box.checked), "todo tick"), wait);
+        });
         return box;
       }
 
       function drawMine() {
         const d = data();
         mine.replaceChildren();
-        if (!d.tasks.length) return;
+        if (!d.tasks.length) {
+          countOpen();
+          return;
+        }
         const h = doc.createElement("h3");
         h.textContent = "My tasks";
         const ul = doc.createElement("ul");
@@ -129,6 +140,13 @@
           ul.appendChild(li);
         }
         mine.append(h, ul);
+        countOpen();
+      }
+
+      // The header chip counts what is still open, own tasks included.
+      function countOpen() {
+        const n = el.querySelectorAll(".todoRow:not(.done)").length;
+        if (typeof ctx.setBadge === "function") ctx.setBadge(n ? n + " open" : "");
       }
 
       function make(text, cls) {
@@ -212,10 +230,7 @@
           return;
         }
         if (config.showCanvas && state.loading && !state.value && !extra.length) {
-          const p = doc.createElement("p");
-          p.className = "muted";
-          p.textContent = "Loading tasks";
-          canvas.replaceChildren(p);
+          canvas.replaceChildren(W.skeleton(doc, 4, "tasks"));
           return;
         }
         if (config.showCanvas && state.error && !extra.length) {
@@ -251,13 +266,9 @@
           for (const { item, done } of list) ul.appendChild(row(item, done, now));
           frag.append(h, ul);
         }
-        if (!any) {
-          const p = doc.createElement("p");
-          p.className = "muted";
-          p.textContent = "Nothing due. Nice work";
-          frag.appendChild(p);
-        }
+        if (!any) frag.appendChild(W.allClear(doc, "Nothing due. Nice work"));
         canvas.replaceChildren(frag);
+        countOpen();
       }
 
       let loader = null;

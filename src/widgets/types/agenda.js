@@ -107,9 +107,10 @@
         return out;
       }
 
-      function row(it) {
-        const li = make("li", "agendaRow");
+      function row(it, now) {
+        const li = make("li", "agendaRow" + (!it.allDay && it.start < now ? " past" : ""));
         li.dataset.source = it.source;
+        if (it.colour) li.style.setProperty("--dot", it.colour);
         const when = make("span", "agendaTime", it.allDay ? "All day" : timeText(it.start));
         const main = make("div", "agendaMain");
         const title = make(it.path ? "a" : "span", "agendaTitle", it.title);
@@ -126,13 +127,22 @@
         return li;
       }
 
+      function nowMark() {
+        const li = make("li", "nowMark", "Now " + timeText(Date.now()));
+        li.dataset.co = "now";
+        return li;
+      }
+
       function draw() {
         const now = Date.now();
         const groups = placeItems(items(), now, config.days);
+        if (!groups.length && config.showCanvas && canvas.loading) {
+          el.replaceChildren(W.skeleton(doc, 4));
+          return;
+        }
         if (!groups.length) {
           let text = "Nothing coming up";
-          if (config.showCanvas && canvas.loading) text = "Loading";
-          else if (!config.showFeeds && !config.showCanvas) text = "Turn on Canvas items or calendar feeds in this widget's settings.";
+          if (!config.showFeeds && !config.showCanvas) text = "Turn on Canvas items or calendar feeds in this widget's settings.";
           el.replaceChildren(make("p", "muted", text));
           if (config.showCanvas && canvas.error) el.appendChild(make("p", "muted", W.apiMessage(canvas.error, "Canvas items")));
           return;
@@ -142,7 +152,17 @@
           const h = make("h3", "", heading(g.key, now));
           h.dataset.day = g.key;
           const ul = make("ul", "agendaList");
-          for (const it of g.rows) ul.appendChild(row(it));
+          // Today gets a now marker between what has started and what is next.
+          const today = g.key === isoDay(now);
+          let marked = !today;
+          for (const it of g.rows) {
+            if (!marked && !it.allDay && it.start >= now) {
+              ul.appendChild(nowMark());
+              marked = true;
+            }
+            ul.appendChild(row(it, now));
+          }
+          if (!marked) ul.appendChild(nowMark());
           frag.append(h, ul);
         }
         if (config.showCanvas && canvas.error) frag.appendChild(make("p", "muted", W.apiMessage(canvas.error, "Canvas items")));

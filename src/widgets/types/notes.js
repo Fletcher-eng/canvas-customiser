@@ -14,12 +14,12 @@
   W.register("notes", {
     label: "Notes",
     size: { cols: 4, rows: 4 }, min: { cols: 2, rows: 2 },
-    defaults: {},
-    fields: [],
+    defaults: { paper: false },
+    fields: [{ key: "paper", label: "Paper tint", kind: "checkbox" }],
     create(ctx) {
       const doc = ctx.doc;
       const el = doc.createElement("div");
-      el.className = "notes";
+      el.className = "notes" + (ctx.config.paper ? " paper" : "");
       const row = doc.createElement("div");
       row.className = "row";
       const button = doc.createElement("button");
@@ -29,6 +29,7 @@
       count.className = "muted";
       row.append(count, button);
       const view = doc.createElement("div");
+      view.className = "noteView";
       view.tabIndex = 0;
       view.setAttribute("role", "region");
       view.setAttribute("aria-label", String(ctx.label || "Notes").replace(/^Notes/, "Note"));
@@ -102,7 +103,9 @@
       showView();
       return {
         el,
-        update() {},
+        update(next) {
+          el.classList.toggle("paper", Boolean(next && next.paper));
+        },
         destroy() {
           save();
           unsubscribe();

@@ -56,6 +56,8 @@
       let config = ctx.config;
       let state = { loading: true };
       let feed = { events: [] };
+      // Last badge text per item, so a changed countdown rolls in.
+      let shown = new Map();
 
       function make(tag, cls, text) {
         const e = doc.createElement(tag);
@@ -81,7 +83,7 @@
         const now = Date.now();
         const extra = feedItems(now);
         if (state.loading && !state.value && !extra.length) {
-          el.replaceChildren(make("p", "muted", "Loading tasks"));
+          el.replaceChildren(W.skeleton(doc, 3, "tasks"));
           return;
         }
         if (state.error && !extra.length) {
@@ -92,13 +94,27 @@
         // Overdue work first, then the soonest, so the most urgent is on top.
         const list = [...canvas, ...extra].sort((a, b) => a.due - b.due || a.title.localeCompare(b.title)).slice(0, config.items);
         if (!list.length) {
-          el.replaceChildren(make("p", "muted", "Nothing due. Nice work"));
+          el.replaceChildren(W.allClear(doc, "Nothing due. Nice work"));
           return;
         }
         const ul = make("ul", "dueList");
+        const before = shown;
+        shown = new Map();
         for (const it of list) {
           const u = CO.wutil.urgency(new Date(it.due).toISOString(), now);
           const li = make("li", "dueRow todoRow urgency-" + u);
+          // A ring that drains over the last week before the due time, and a
+          // gentle pulse for today and overdue. The badge still says it in words.
+          const ring = W.ring(doc, 30, 4);
+          ring.set(u === "overdue" ? 1 : (it.due - now) / (7 * 86400000));
+          const holder = make("span", "dueRing");
+          holder.appendChild(ring.el);
+          li.appendChild(holder);
+          if (u === "today" || u === "overdue") {
+            const dot = make("span", "pulseDot loop");
+            dot.setAttribute("aria-hidden", "true");
+            holder.appendChild(dot);
+          }
           const main = make("div", "todoMain");
           const title = make(it.path ? "a" : "span", "dueTitle todoTitle", it.title);
           if (it.path) title.href = it.path;
@@ -109,7 +125,9 @@
           // The text says the urgency too, so it never rests on colour alone.
           // aria-label on a span is not read, so the badge is hidden from
           // screen readers and the full words sit next to it, out of sight.
-          const left = make("span", "badge dueLeft", countdownText(it.due, now));
+          const left = make("span", "badge dueLeft", before.get(it.key) || "");
+          W.roll(left, countdownText(it.due, now));
+          shown.set(it.key, left.textContent);
           left.setAttribute("aria-hidden", "true");
           li.append(left, make("span", "visuallyHidden", spokenText(it.due, now)));
           ul.appendChild(li);

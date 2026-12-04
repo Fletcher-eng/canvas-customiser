@@ -35,11 +35,22 @@
     create(ctx) {
       const doc = ctx.doc;
       const el = doc.createElement("div");
+      el.className = "countdown";
+      // The ring drains over the last 30 days, so it empties as the day nears.
+      const face = doc.createElement("div");
+      face.className = "countRing";
+      const ring = W.ring(doc, 60, 6);
+      const days = doc.createElement("span");
+      days.className = "countDays";
+      days.setAttribute("aria-hidden", "true");
+      face.append(ring.el, days);
+      const text = doc.createElement("div");
       const label = doc.createElement("div");
-      label.className = "muted";
+      label.className = "countLabel";
       const num = doc.createElement("div");
       num.className = "countNum";
-      el.append(label, num);
+      text.append(label, num);
+      el.append(face, text);
       let config = ctx.config;
       let stop = null;
 
@@ -47,13 +58,18 @@
         label.textContent = config.label;
         const target = parseLocal(config.target);
         if (target === null) {
+          face.hidden = true;
           num.textContent = "Set a date in edit mode";
           num.className = "hint";
           return;
         }
+        face.hidden = false;
         num.className = "countNum";
-        const p = CO.wutil.countdownParts(target, Date.now());
-        num.textContent = p.past ? "Done, " + spell(p, false) + " ago" : spell(p, config.showSeconds);
+        const now = Date.now();
+        const p = CO.wutil.countdownParts(target, now);
+        W.roll(num, p.past ? "Done, " + spell(p, false) + " ago" : spell(p, config.showSeconds));
+        days.textContent = p.past ? "0" : String(p.days);
+        ring.set(p.past ? 0 : (target - now) / (30 * 86400000));
       }
 
       function restart() {

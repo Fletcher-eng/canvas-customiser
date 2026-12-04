@@ -97,7 +97,9 @@
         if (link) a.href = "/courses/" + id;
         const swatch = doc.createElement("div");
         swatch.className = "swatch";
+        // The course colour under a soft light and shade, like a card header.
         swatch.style.backgroundColor = CO.wutil.courseColour(c, colours);
+        swatch.setAttribute("aria-hidden", "true");
         const text = doc.createElement("div");
         text.className = "cardText";
         const name = doc.createElement("span");
@@ -123,10 +125,7 @@
 
       function draw() {
         if (last.loading && !last.value) {
-          const p = doc.createElement("p");
-          p.className = "muted";
-          p.textContent = "Loading courses";
-          el.replaceChildren(p);
+          el.replaceChildren(W.skeleton(doc, 4, "courses"));
           return;
         }
         if (last.error) {

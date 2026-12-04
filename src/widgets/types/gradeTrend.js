@@ -43,6 +43,7 @@
       let on = null;
       let hist = {};
       let names = {};
+      let drawnFor = null;
 
       function chosen() {
         const d = ctx.data.get();
@@ -69,7 +70,7 @@
       function drawChart() {
         picker.hidden = on !== true;
         if (on === null) {
-          chart.replaceChildren(make("p", "muted", "Loading"));
+          chart.replaceChildren(W.skeleton(doc, 3));
           return;
         }
         if (!on) {
@@ -98,6 +99,16 @@
         const title = svgEl("title");
         title.textContent = label;
         svg.appendChild(title);
+        // A soft fill under the line, faded to nothing at the bottom.
+        const fillId = "coTrend" + ctx.id;
+        const defs = svgEl("defs");
+        const grad = svgEl("linearGradient", { id: fillId, x1: 0, y1: 0, x2: 0, y2: 1 });
+        grad.append(svgEl("stop", { offset: "0%", "stop-color": "var(--co-accent, #0374b5)", "stop-opacity": 0.28 }),
+          svgEl("stop", { offset: "100%", "stop-color": "var(--co-accent, #0374b5)", "stop-opacity": 0 }));
+        defs.appendChild(grad);
+        svg.appendChild(defs);
+        const midY = (PAD.top + HEIGHT - PAD.bottom) / 2;
+        svg.appendChild(svgEl("line", { class: "gridLine", x1: PAD.left, y1: midY, x2: WIDTH - PAD.right, y2: midY }));
         svg.appendChild(svgEl("line", { class: "axis", x1: PAD.left, y1: PAD.top, x2: PAD.left, y2: HEIGHT - PAD.bottom }));
         svg.appendChild(svgEl("line", { class: "axis", x1: PAD.left, y1: HEIGHT - PAD.bottom, x2: WIDTH - PAD.right, y2: HEIGHT - PAD.bottom }));
         for (const [value, yy] of [[max, PAD.top + 4], [min, HEIGHT - PAD.bottom]]) {
@@ -111,7 +122,17 @@
           svg.appendChild(t);
         }
         const pts = points.map((p, i) => x(i).toFixed(1) + "," + y(p.s).toFixed(1)).join(" ");
-        svg.appendChild(svgEl("polyline", { class: "line", points: pts }));
+        // The line draws itself the first time it is shown for a course.
+        const draw = drawnFor !== id ? " draw" : "";
+        drawnFor = id;
+        const xy = points.map((p, i) => [x(i), y(p.s)]);
+        const base = (HEIGHT - PAD.bottom).toFixed(1);
+        const area = "M" + xy[0][0].toFixed(1) + "," + base + " L" + pts.replace(/ /g, " L") + " L" + xy[xy.length - 1][0].toFixed(1) + "," + base + " Z";
+        svg.appendChild(svgEl("path", { class: "area" + draw, d: area, fill: "url(#" + fillId + ")" }));
+        svg.appendChild(svgEl("polyline", { class: "line" + draw, points: pts, pathLength: 1 }));
+        const [lx, ly] = xy[xy.length - 1];
+        svg.appendChild(svgEl("circle", { class: "halo loop", cx: lx.toFixed(1), cy: ly.toFixed(1), r: 4 }));
+        svg.appendChild(svgEl("circle", { class: "last", cx: lx.toFixed(1), cy: ly.toFixed(1), r: 4 }));
         chart.replaceChildren(CO.wutil.markPrivate(svg));
       }
 

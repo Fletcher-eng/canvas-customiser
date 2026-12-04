@@ -17,12 +17,26 @@
     ],
     create(ctx) {
       const doc = ctx.doc;
-      const el = doc.createElement("div");
-      const time = doc.createElement("div");
-      time.className = "clockTime";
-      const date = doc.createElement("div");
-      date.className = "muted";
-      el.append(time, date);
+      const make = (tag, cls) => {
+        const e = doc.createElement(tag);
+        e.className = cls;
+        return e;
+      };
+      const el = make("div", "clock");
+      // A dot that ticks on the second and a thin bar for how much of the
+      // day has gone. Both are pictures only; the text says the same.
+      const top = make("div", "clockTop");
+      const greet = make("span", "clockGreet");
+      const dot = make("span", "clockDot loop");
+      dot.setAttribute("aria-hidden", "true");
+      top.append(dot, greet);
+      const time = make("div", "clockTime");
+      const date = make("div", "clockDate muted");
+      const bar = make("div", "dayBar");
+      bar.setAttribute("aria-hidden", "true");
+      const fill = make("span", "dayFill");
+      bar.appendChild(fill);
+      el.append(top, time, date, bar);
       let config = ctx.config;
       let timeFmt;
       let dateFmt;
@@ -34,11 +48,33 @@
         dateFmt = new Intl.DateTimeFormat(undefined, { weekday: "long", day: "numeric", month: "long" });
       }
 
+      function greeting(h) {
+        if (h < 5) return "Good night";
+        if (h < 12) return "Good morning";
+        if (h < 18) return "Good afternoon";
+        return h < 22 ? "Good evening" : "Good night";
+      }
+
+      // The day period (AM, PM) and seconds are drawn smaller, so the hour
+      // and minute carry the widget.
       function draw() {
         const now = new Date();
-        time.textContent = timeFmt.format(now);
+        const parts = timeFmt.formatToParts(now);
+        const big = parts.filter((p) => p.type !== "dayPeriod").map((p) => p.value);
+        const small = parts.filter((p) => p.type === "dayPeriod").map((p) => p.value);
+        const main = big.join("").trim();
+        const tail = small.join("").trim();
+        time.replaceChildren(doc.createTextNode(main));
+        if (tail) {
+          const s = make("span", "clockSec");
+          s.textContent = " " + tail;
+          time.appendChild(s);
+        }
+        greet.textContent = greeting(now.getHours());
         date.textContent = config.date ? dateFmt.format(now) : "";
         date.hidden = !config.date;
+        const start = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime();
+        fill.style.transform = "scaleX(" + ((now.getTime() - start) / 86400000).toFixed(4) + ")";
       }
 
       formats();

@@ -141,6 +141,19 @@
         api: CO.api,
         label: rec.label,
         requestRender: () => render(),
+        // A small count in the header bar, such as how many tasks are open.
+        setBadge(text) {
+          if (!text) {
+            if (rec.chip) rec.chip.remove();
+            rec.chip = null;
+            return;
+          }
+          if (!rec.chip) {
+            rec.chip = make(doc, "span", "chip");
+            rec.title.after(rec.chip);
+          }
+          W.roll(rec.chip, String(text));
+        },
       };
       try {
         const inst = def.create(ctx);

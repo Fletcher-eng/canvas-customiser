@@ -57,7 +57,7 @@
           const a = doc.createElement("a");
           a.className = "quickLink";
           a.href = b.url;
-          a.textContent = b.title;
+          a.append(W.icon(doc, "bookmarks"), doc.createTextNode(b.title));
           li.appendChild(a);
           return li;
         }));
