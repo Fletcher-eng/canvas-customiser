@@ -142,5 +142,10 @@
     return { list, save, update, rename, duplicate, remove, switchTo, read };
   }
 
-  Object.assign(P, { diff, validateAll, createStore, MAX });
+  // Shared by the settings page and the popup, so both ask the same way.
+  const NAMES = { enabled: "Easel on or off", theme: "Colours", appearance: "Dark mode", widgets: "Widgets", pet: "Pet",
+    activeThemeId: "Theme", look: "Look", grades: "Grades", layout: "Layout", privacy: "Privacy", shortcuts: "Shortcuts", bookmarks: "Bookmarks" };
+  const plainNames = (keys) => keys.map((k) => NAMES[k] || k).join(", ");
+
+  Object.assign(P, { diff, validateAll, createStore, MAX, plainNames });
 })();

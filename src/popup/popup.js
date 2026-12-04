@@ -191,7 +191,7 @@
     if (!id) return showProfiles();
     try {
       let r = await profiles.switchTo(id);
-      if (!r.ok && window.confirm("You changed " + r.dirty.join(", ") + " since you last saved this profile. Switch anyway and lose those changes?")) {
+      if (!r.ok && window.confirm("You changed " + CO.profiles.plainNames(r.dirty) + " since you last saved this profile. Switch anyway and lose those changes?")) {
         r = await profiles.switchTo(id, { force: true });
       }
       popupStatus.textContent = r.ok ? "Switched to " + profileSelect.selectedOptions[0].textContent + "." : "Nothing was changed.";

@@ -11,9 +11,7 @@
   const statusEl = $("profileStatus");
   const listEl = $("profileList");
 
-  const NAMES = { enabled: "Easel on or off", theme: "Colours", appearance: "Dark mode", widgets: "Widgets", pet: "Pet",
-    activeThemeId: "Theme", look: "Look", grades: "Grades", layout: "Layout", privacy: "Privacy", shortcuts: "Shortcuts", bookmarks: "Bookmarks" };
-  const plainNames = (keys) => keys.map((k) => NAMES[k] || k).join(", ");
+  const plainNames = CO.profiles.plainNames;
 
   const ps = CO.profiles.createStore(ext.storage.local, async () => (await store.load()).settings, (s) => store.save(s));
 

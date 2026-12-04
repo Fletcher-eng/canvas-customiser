@@ -152,3 +152,16 @@ test("a course profile never changes privacy mode, focus mode or the main switch
   assert.equal(eff.layout.compact, true, "other layout flags still follow the profile");
   assert.equal(eff.enabled, true);
 });
+
+// Review Part 3 M6: the popup and the settings page name changed sections
+// the same plain way.
+test("plainNames turns section keys into words people know", () => {
+  assert.equal(P.plainNames(["appearance", "theme"]), "Dark mode, Colours");
+  assert.equal(P.plainNames(["somethingNew"]), "somethingNew");
+});
+
+test("the popup asks with plain section names", () => {
+  const text = require("node:fs").readFileSync(require("node:path").join(__dirname, "../../src/popup/popup.js"), "utf8");
+  assert.ok(!text.includes('r.dirty.join(", ")'));
+  assert.ok(text.includes("CO.profiles.plainNames(r.dirty)"));
+});
