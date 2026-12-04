@@ -206,8 +206,8 @@
     return next;
   }
 
-  // One course's points, or for "" the average of every course that has a
-  // point on each date.
+  // One course's points, or for "" the average, each day, of the courses
+  // that have a point that day, so a missing day can make it jump.
   function series(hist, courseId) {
     if (courseId) return Array.isArray(hist[courseId]) ? hist[courseId].slice() : [];
     const byDate = new Map();
