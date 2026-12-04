@@ -165,6 +165,32 @@ test("audit: edit mode and the palette", async () => {
   await page.close();
 });
 
+// Stage 9C: the rail, each style and each to do view, in light and dark,
+// then Customise mode with the rail and the To do preview card.
+for (const [look, appearance] of [["light", {}], ["dark", { mode: "on", preset: "dark" }]]) {
+  test("audit: the right rail, widget styles and to do views in " + look, async () => {
+    const views = ["list", "cards", "chips"];
+    const styles = ["flat", "outlined", "raised", "glass", "gradient"];
+    const items = [
+      ...views.map((view, i) => item({ type: "todo", rail: i === 0, col: i * 4, row: 0, cols: 4, rows: 6, config: { showFeeds: false, view, check: ["circle", "rounded", "square"][i], look: { style: styles[i] } } })),
+      ...styles.slice(3).map((style, i) => item({ type: "nextDue", col: i * 6, row: 6, cols: 6, rows: 3, config: { showFeeds: false, look: { style, radius: "pill" } } })),
+    ];
+    await setSettings(env.sw, { appearance, widgets: { items } });
+    await servers.setState({ plannerFixture: "plannerNext" });
+    const { page } = await openPage(env, base + "/?fixture=dashboard");
+    await until(async () => (await page.locator(".todoRow").count()) >= 6, 8000);
+    await sleep(600);
+    keep(await audit(page, { scope: "rail " + look, roots: WIDGET_ROOT }));
+    await page.locator(".todoRow").first().hover();
+    await until(() => page.locator(".peek:not([hidden])").isVisible());
+    keep(await audit(page, { scope: "to do preview " + look, roots: WIDGET_ROOT }));
+    await page.locator("[data-co=edit]").click();
+    await sleep(400);
+    keep(await audit(page, { scope: "rail editing " + look, roots: WIDGET_ROOT }));
+    await page.close();
+  });
+}
+
 // Each widget type with the mock data it needs, then in edit mode with its
 // gear form open.
 const TYPES = {

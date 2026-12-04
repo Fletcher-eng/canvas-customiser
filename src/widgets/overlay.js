@@ -284,16 +284,18 @@
       if (tidyItems(settings.widgets.items)) save();
     }
 
-    // Under 1000 pixels the rail folds into the band: its widgets stack
-    // below the others, full width, in rail order. Derived, never saved.
+    // Under 1000 pixels the rail folds into the band: its widgets go below
+    // the others in rail order, two side by side on six columns and one
+    // under another on a phone. Derived, never saved.
     function foldIn(bandCells, railItems) {
-      const out = bandCells.slice();
-      let row = G.bottom(out);
+      const below = G.bottom(bandCells);
+      const span = columns >= 6 ? columns / 2 : columns;
+      const placed = [];
       for (const c of G.compact(railItems.map(railCell), 1).sort((a, b) => a.row - b.row)) {
-        out.push({ id: c.id, col: 0, row, cols: columns, rows: c.rows });
-        row += c.rows;
+        const at = G.firstFreeSlot(placed, span, c.rows, columns);
+        placed.push({ id: c.id, col: at.col, row: at.row, cols: span, rows: c.rows });
       }
-      return out;
+      return bandCells.concat(placed.map((c) => ({ ...c, row: c.row + below })));
     }
 
     function place(el, c) {

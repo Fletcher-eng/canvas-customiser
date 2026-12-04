@@ -355,6 +355,45 @@
         <label for="widgetsPushPage">Push Canvas content below widgets</label>
         <input type="checkbox" role="switch" id="widgetsPushPage">
       </div>
+      <h3 id="widgetShapesHeading">Widget shapes</h3>
+      <div class="row">
+        <label for="widgetsRadius">Corners</label>
+        <select id="widgetsRadius">
+          <option value="sharp">Sharp</option>
+          <option value="soft">Soft</option>
+          <option value="round">Round</option>
+          <option value="pill">Pill</option>
+        </select>
+      </div>
+      <div class="row">
+        <label for="widgetsStyle">Style</label>
+        <select id="widgetsStyle" aria-describedby="widgetsStyleHelp">
+          <option value="flat">Flat</option>
+          <option value="outlined">Outlined</option>
+          <option value="raised">Raised</option>
+          <option value="glass">Glass</option>
+          <option value="gradient">Gradient</option>
+        </select>
+      </div>
+      <p class="help" id="widgetsStyleHelp">Glass shows best over a background picture. Each widget can have its own look in its settings.</p>
+      <div class="shapePreview" id="shapePreview" aria-hidden="true">
+        <div class="sampleBox">
+          <div class="sampleBar"><span class="sampleIcon"></span><span>Next due</span><span class="sampleChip">2 open</span></div>
+          <div class="sampleRow"><span class="sampleCheck"></span><span class="sampleLine"></span><span class="sampleBadge">Today</span></div>
+          <div class="sampleRow"><span class="sampleCheck"></span><span class="sampleLine short"></span><span class="sampleBadge">Soon</span></div>
+        </div>
+      </div>
+      <h3>Right rail</h3>
+      <div class="row">
+        <label for="widgetsRailWidth">Rail width</label>
+        <input type="range" id="widgetsRailWidth" min="240" max="420" step="10" aria-describedby="widgetsRailWidthValue">
+        <output id="widgetsRailWidthValue" for="widgetsRailWidth"></output>
+      </div>
+      <div class="row">
+        <label for="widgetsRailSticky">Rail follows the page as you scroll</label>
+        <input type="checkbox" role="switch" id="widgetsRailSticky">
+      </div>
+      <p class="help">Put a widget in the rail with Move to rail in Customise widgets, or drag it there. On a narrow window the rail folds in below the other widgets.</p>
       <p class="help">Add and move widgets on your Canvas dashboard with Customise widgets.</p>
       <ul id="widgetList"></ul>
       <div class="row">

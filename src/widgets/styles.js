@@ -73,7 +73,9 @@
     // gradient washes the header in the theme gradient or the accent.
     ".box[data-style=flat]{background:" + SURFACE + ";border-color:transparent;box-shadow:none}",
     ".box[data-style=outlined]{background:" + SURFACE + ";border-color:" + BORDER + ";box-shadow:none}",
-    ".box[data-style=glass]{background:color-mix(in srgb," + SURFACE + " 64%,transparent);border-color:color-mix(in srgb," + SURFACE + " 60%," + tint(BORDER, 60) + ");"
+    // 88 per cent surface: enough to show the blur, still enough for muted
+    // text to pass contrast whatever sits behind.
+    ".box[data-style=glass]{background:color-mix(in srgb," + SURFACE + " 88%,transparent);border-color:color-mix(in srgb," + SURFACE + " 60%," + tint(BORDER, 60) + ");"
       + "-webkit-backdrop-filter:blur(18px) saturate(1.6);backdrop-filter:blur(18px) saturate(1.6);box-shadow:inset 0 1px 0 " + tint("#ffffff", 35) + "," + SHADOW + "}",
     // Without a blur, or when the system asks for less see through, glass is solid.
     ".frame[data-solid='1'] .box[data-style=glass]{background:" + SURFACE + ";-webkit-backdrop-filter:none;backdrop-filter:none}",
@@ -255,8 +257,10 @@
     ".todo .todoTitle{font-weight:600;text-decoration:none;overflow-wrap:anywhere}",
     ".todo a.todoTitle:hover{text-decoration:underline}",
     ".todoCourse{font-size:12px;color:" + MUTED + "}",
-    ".todoMeta{display:flex;align-items:center;gap:5px;flex-wrap:wrap;margin-top:1px;font-size:12px;color:" + MUTED + ";font-variant-numeric:tabular-nums}",
-    ".todoMeta .todoCourse{min-width:0;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}",
+    // One line: the course gives way first, the time always shows.
+    ".todoMeta{display:flex;align-items:center;gap:5px;margin-top:1px;font-size:12px;color:" + MUTED + ";font-variant-numeric:tabular-nums;white-space:nowrap;min-width:0}",
+    ".todoMeta .todoCourse{flex:0 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis}",
+    ".todoWhen{flex:none}",
     ".todoDot{flex:none;width:8px;height:8px;border-radius:50%;background:var(--dot," + ACCENT + ")}",
     ".todoKind{flex:none;display:inline-grid;place-items:center;width:22px;height:22px;margin-top:-1px;border-radius:var(--ri,8px);color:var(--dot," + ACCENT + ");background:color-mix(in srgb,var(--dot," + ACCENT + ") 13%,transparent)}",
     ".todoKind .icon{width:14px;height:14px}",
@@ -277,7 +281,7 @@
     "[data-check=square] .cb input{border-radius:2px}",
     "[data-radius=pill] .cb input{border-radius:50%}",
     // Cards and chips, the other two ways to show the rows.
-    ".todo[data-view=cards] .todoRow{margin:6px 0;padding:9px 10px;border:1px solid " + tint(BORDER, 65) + ";border-left:3px solid var(--dot," + ACCENT + ");border-radius:var(--ri,12px);background:" + solid(RAISED, 70) + "}",
+    ".todo[data-view=cards] .todoRow{margin:6px 0;padding:9px 10px;border:1px solid " + tint(BORDER, 65) + ";border-left:3px solid var(--dot," + ACCENT + ");border-radius:var(--ri,12px);background:" + SURFACE + "}",
     ".todo[data-view=cards] .todoRow:last-child{border-bottom:1px solid " + tint(BORDER, 65) + "}",
     ".todo[data-view=chips] ul{display:flex;flex-wrap:wrap;gap:6px}",
     ".todo[data-view=chips] .todoRow{align-items:center;max-width:100%;padding:3px 10px 3px 4px;border:1px solid " + tint(BORDER, 70) + ";border-radius:var(--rc,999px);background:" + RAISED + "}",

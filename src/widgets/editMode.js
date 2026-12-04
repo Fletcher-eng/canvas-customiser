@@ -28,7 +28,7 @@
     ],
     rail: [
       { type: "clock", col: 0, row: 0, cols: 12, rows: 2 },
-      { type: "courseCards", col: 0, row: 2, cols: 12, rows: 4, config: { columns: 3 } },
+      { type: "courseCards", col: 0, row: 2, cols: 12, rows: 3, config: { columns: 3 } },
       { type: "nextDue", col: 0, row: 0, cols: 4, rows: 3, rail: true },
       { type: "todo", col: 0, row: 3, cols: 4, rows: 7, rail: true },
     ],
@@ -190,6 +190,9 @@
         const z = to === "rail" ? { grid: api.railGrid, columns: 1 } : { grid: api.grid, columns: api.columns };
         const q = to === from.name ? p : pitch(z.grid, z.columns);
         const cols = to === "rail" ? 1 : bandCols;
+        // Over the other grid the widget takes the width it will have
+        // there, so the drop shows what it will look like.
+        rec.el.style.width = to === from.name ? "" : (to === "rail" ? q.g.width : cols * q.x - q.gap) + "px";
         next = {
           col: to === "rail" ? 0 : clamp(Math.round((start.left + dx - q.g.left) / q.x), 0, api.columns - cols),
           row: Math.max(0, Math.round((start.top + dy - q.g.top) / q.y)), cols, rows: me.rows,
@@ -557,7 +560,7 @@
     const downB = tool(rec, "down", "Move " + rec.label + " down", "down");
     upB.classList.add("narrowOnly");
     downB.classList.add("narrowOnly");
-    rec.railBtn = tool(rec, "rail", "", "toRail");
+    rec.railBtn = tool(rec, "railMove", "", "toRail");
     railLabel(rec);
     rec.gear = tool(rec, "gear", rec.label + " settings", "gear");
     rec.gear.setAttribute("aria-expanded", "false");

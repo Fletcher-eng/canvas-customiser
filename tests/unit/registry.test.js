@@ -166,3 +166,11 @@ test("the data store coalesces writes and merges with storage", async () => {
   got.text = "changed";
   assert.equal(d.get("other111").text, "theirs");
 });
+
+test("normaliseConfig keeps a widget's own look only when its values are known", () => {
+  const def = { defaults: { a: 1 }, fields: [{ key: "a", kind: "number" }] };
+  assert.deepEqual(plain(W.normaliseConfig(def, { a: 2, look: { radius: "pill", style: "glass" } })), { a: 2, look: { radius: "pill", style: "glass" } });
+  assert.deepEqual(plain(W.normaliseConfig(def, { look: { radius: "blob", style: "outlined", extra: 1 } })), { a: 1, look: { style: "outlined" } });
+  assert.deepEqual(plain(W.normaliseConfig(def, { look: { radius: "", style: "" } })), { a: 1 });
+  assert.deepEqual(plain(W.normaliseConfig(def, { look: "round" })), { a: 1 });
+});

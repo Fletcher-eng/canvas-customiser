@@ -327,3 +327,51 @@ h3 {
 .profileList li {
   margin: 6px 0;
 }
+
+/* The live preview of the widget shape: one small sample widget drawn with
+   the same corner sizes and styles as the real ones. */
+.shapePreview {
+  --s: var(--co-surface, var(--bg));
+  --a: var(--co-accent, var(--focus));
+  --r: 16px;
+  --rc: 999px;
+  margin: 8px 0 12px;
+  padding: 18px;
+  border-radius: 12px;
+  background: linear-gradient(135deg, color-mix(in srgb, var(--a) 22%, transparent), color-mix(in srgb, var(--fg) 6%, transparent));
+}
+.shapePreview[data-radius="sharp"] { --r: 0px; --rc: 3px; }
+.shapePreview[data-radius="soft"] { --r: 8px; --rc: 6px; }
+.shapePreview[data-radius="pill"] { --r: 28px; --rc: 999px; }
+.sampleBox {
+  max-width: 300px;
+  padding: 10px 14px 14px;
+  border: 1px solid color-mix(in srgb, var(--line) 75%, transparent);
+  border-radius: var(--r);
+  background: var(--s);
+  box-shadow: 0 1px 2px rgba(16, 24, 40, .06), 0 6px 16px -6px rgba(16, 24, 40, .16);
+  border-top: 3px solid var(--a);
+}
+.shapePreview[data-radius="pill"] .sampleBox { padding-left: 20px; padding-right: 20px; }
+.shapePreview[data-style="flat"] .sampleBox { border-color: transparent; box-shadow: none; }
+.shapePreview[data-style="outlined"] .sampleBox { border-color: var(--line); box-shadow: none; }
+.shapePreview[data-style="glass"] .sampleBox {
+  background: color-mix(in srgb, var(--s) 60%, transparent);
+  backdrop-filter: blur(14px);
+  border-color: color-mix(in srgb, var(--s) 60%, transparent);
+}
+.shapePreview[data-style="gradient"] .sampleBox {
+  border-top-color: transparent;
+  background: linear-gradient(180deg, color-mix(in srgb, var(--s) 52%, transparent), var(--s) 64px), linear-gradient(120deg, var(--a), color-mix(in srgb, var(--a) 30%, var(--s))) 0 0 / 100% 64px no-repeat, var(--s);
+}
+.shapePreview:not([data-style="raised"]) .sampleBox { border-top-width: 1px; }
+.shapePreview[data-style="outlined"] .sampleBox { border-top-color: var(--line); }
+.shapePreview[data-style="flat"] .sampleBox, .shapePreview[data-style="glass"] .sampleBox { border-top-color: transparent; }
+.sampleBar { display: flex; align-items: center; gap: 8px; font-weight: 650; font-size: 14px; margin-bottom: 8px; }
+.sampleIcon { width: 22px; height: 22px; border-radius: calc(var(--r) / 2); background: color-mix(in srgb, var(--a) 18%, transparent); }
+.sampleChip { margin-left: auto; padding: 0 8px; font-size: 12px; border-radius: var(--rc); background: color-mix(in srgb, var(--a) 16%, var(--s)); }
+.sampleRow { display: flex; align-items: center; gap: 8px; padding: 6px 0; }
+.sampleCheck { width: 16px; height: 16px; border: 2px solid var(--muted); border-radius: 50%; }
+.sampleLine { flex: 1; height: 8px; border-radius: 4px; background: color-mix(in srgb, var(--fg) 18%, transparent); }
+.sampleLine.short { flex: .6; margin-right: auto; }
+.sampleBadge { padding: 0 8px; font-size: 12px; border-radius: var(--rc); border: 1px solid var(--line); color: var(--fg); }

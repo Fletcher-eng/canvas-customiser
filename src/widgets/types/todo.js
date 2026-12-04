@@ -199,6 +199,9 @@
       let hideTimer = null;
       function showPeek(li, item, group) {
         clearTimeout(hideTimer);
+        // One preview on the page at a time, whichever To do it came from.
+        if (W.openPeek && W.openPeek !== hidePeek) W.openPeek(true);
+        W.openPeek = hidePeek;
         const box = el.closest(".box");
         if (!box) return;
         if (!peek) {
@@ -246,6 +249,7 @@
       function hidePeek(now) {
         clearTimeout(hideTimer);
         const go = () => {
+          if (W.openPeek === hidePeek) W.openPeek = null;
           if (!peek) return;
           peek.hidden = true;
           const box = peek.parentNode;

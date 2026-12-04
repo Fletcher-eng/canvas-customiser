@@ -422,6 +422,12 @@
   const widgetsDensity = el("widgetsDensity");
   const widgetsMotion = el("widgetsMotion");
   const widgetsPushPage = el("widgetsPushPage");
+  const widgetsRadius = el("widgetsRadius");
+  const widgetsStyle = el("widgetsStyle");
+  const widgetsRailWidth = el("widgetsRailWidth");
+  const widgetsRailWidthValue = el("widgetsRailWidthValue");
+  const widgetsRailSticky = el("widgetsRailSticky");
+  const shapePreview = el("shapePreview");
   const widgetList = el("widgetList");
   const pet = {
     enabled: el("petEnabled"), name: el("petName"), size: el("petSize"),
@@ -437,6 +443,12 @@
     widgetsDensity.value = settings.widgets.density;
     widgetsMotion.value = settings.widgets.motion;
     widgetsPushPage.checked = settings.widgets.pushPage;
+    widgetsRadius.value = settings.widgets.radius;
+    widgetsStyle.value = settings.widgets.style;
+    setIfIdle(widgetsRailWidth, settings.widgets.railWidth);
+    widgetsRailWidthValue.textContent = settings.widgets.railWidth + " px";
+    widgetsRailSticky.checked = settings.widgets.railSticky;
+    previewShape();
     widgetList.replaceChildren();
     if (!settings.widgets.items.length) {
       const li = document.createElement("li");
@@ -504,6 +516,27 @@
     settings.widgets.pushPage = widgetsPushPage.checked;
     saveSoon();
     say(widgetsPushPage.checked ? "Canvas content moves below your widgets." : "Widgets float over Canvas content.");
+  });
+  // The sample widget takes the same attributes the real widgets do.
+  function previewShape() {
+    shapePreview.dataset.radius = widgetsRadius.value;
+    shapePreview.dataset.style = widgetsStyle.value;
+  }
+  for (const [input, key] of [[widgetsRadius, "radius"], [widgetsStyle, "style"]]) {
+    input.addEventListener("change", () => {
+      settings.widgets[key] = input.value;
+      previewShape();
+      saveSoon();
+    });
+  }
+  widgetsRailWidth.addEventListener("input", () => {
+    settings.widgets.railWidth = Number(widgetsRailWidth.value);
+    widgetsRailWidthValue.textContent = widgetsRailWidth.value + " px";
+    saveSoon();
+  });
+  widgetsRailSticky.addEventListener("change", () => {
+    settings.widgets.railSticky = widgetsRailSticky.checked;
+    saveSoon();
   });
   pet.enabled.addEventListener("change", () => {
     settings.pet.enabled = pet.enabled.checked;

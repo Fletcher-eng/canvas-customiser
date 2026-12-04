@@ -26,6 +26,17 @@ const RICH = [
   { id: "shot0007", type: "bookmarks", col: 8, row: 6, cols: 4, rows: 2 },
   { id: "shot0008", type: "countdown", col: 8, row: 8, cols: 4, rows: 2, config: { label: "Biology exam", target: "" } },
 ];
+// The Right rail starter: a wide clock over the courses, Next due and To do in the rail.
+const RAIL = [
+  { id: "shot0011", type: "clock", col: 0, row: 0, cols: 12, rows: 2 },
+  { id: "shot0012", type: "courseCards", col: 0, row: 2, cols: 12, rows: 3, config: { columns: 3 } },
+  { id: "shot0013", type: "nextDue", col: 0, row: 0, cols: 4, rows: 3, rail: true, config: { showFeeds: false } },
+  { id: "shot0014", type: "todo", col: 0, row: 3, cols: 4, rows: 7, rail: true, config: { showFeeds: false } },
+];
+const RADII = ["sharp", "soft", "round", "pill"];
+const STYLES = ["flat", "outlined", "raised", "glass", "gradient"];
+const lookItems = (key, list) => list.map((v, i) => ({ id: "look" + String(i).padStart(4, "0"), type: "nextDue", col: (i % 3) * 4, row: Math.floor(i / 3) * 3, cols: 4, rows: 3, config: { showFeeds: false, label: v, look: { [key]: v } } }));
+const VIEWS = ["list", "cards", "chips"].map((view, i) => ({ id: "view" + String(i).padStart(4, "0"), type: "todo", col: i * 4, row: 0, cols: 4, rows: 8, config: { showFeeds: false, view, check: ["circle", "rounded", "square"][i] } }));
 const items = (list) => list.map((i) => ({ showOn: "dashboard", opacity: 1, config: {}, ...i }));
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
@@ -95,6 +106,36 @@ async function main() {
       await sleep(300);
     },
   });
+  await shot("rail", { widgets: { items: items(RAIL) } }, { full: true });
+  await shot("railDark", { widgets: { items: items(RAIL) }, appearance: { mode: "on", preset: "dark" } }, { full: true });
+  await shot("railScrolled", { widgets: { items: items(RAIL) } }, { height: 700, before: async (pg) => { await pg.mouse.wheel(0, 400); await sleep(400); } });
+  await shot("radius", { widgets: { items: items(lookItems("radius", RADII)) } }, { height: 560 });
+  await shot("style", { widgets: { items: items(lookItems("style", STYLES)) } }, { height: 560 });
+  await shot("styleDark", { widgets: { items: items(lookItems("style", STYLES)) }, appearance: { mode: "on", preset: "dark" } }, { height: 560 });
+  await shot("todoViews", { widgets: { items: items(VIEWS) } }, { height: 760 });
+  await shot("todoPeek", { widgets: { items: items(RAIL) } }, {
+    height: 800,
+    before: async (pg) => {
+      await pg.locator('[data-id="shot0014"] .todoRow').nth(2).hover();
+      await sleep(400);
+    },
+  });
+  await shot("railEdit", { widgets: { items: items(RAIL) } }, {
+    edit: true, height: 900,
+    before: async (pg) => {
+      const bar = pg.locator('[data-id="shot0011"] .bar');
+      const b = await bar.boundingBox();
+      const rail = await pg.locator('[data-id="shot0014"]').boundingBox();
+      await pg.mouse.move(b.x + 60, b.y + 15);
+      await pg.mouse.down();
+      const tx = rail.x + 40 - (b.x + 60);
+      const ty = rail.y + 60 - (b.y + 15);
+      for (let i = 1; i <= 12; i++) await pg.mouse.move(b.x + 60 + (tx * i) / 12, b.y + 15 + (ty * i) / 12);
+      await sleep(400);
+    },
+  });
+  await shot("rail900", { widgets: { items: items(RAIL) } }, { width: 900, height: 1000, full: true });
+  await shot("railEmpty", { widgets: { items: [] } }, { edit: true, height: 700 });
   await env.close();
   servers.close();
 }

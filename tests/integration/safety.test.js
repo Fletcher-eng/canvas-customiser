@@ -43,7 +43,8 @@ function everythingOn() {
   return {
     theme: { colours: { bg: "#112233" } },
     appearance: { mode: "on" },
-    widgets: { items: [item({ showOn: "everywhere" })] },
+    // A rail widget too, so the rail and its room on the right are covered.
+    widgets: { items: [item({ showOn: "everywhere" }), item({ type: "todo", rail: true, rows: 5, showOn: "everywhere" })], style: "glass" },
     pet: { enabled: true },
     privacy: { enabled: true },
     layout: { focusMode: true, compact: true, backToTop: true },
