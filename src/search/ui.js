@@ -230,7 +230,9 @@
           if (extra.length >= REMOTE_LIMIT || seen.has(item.path)) continue;
           seen.add(item.path);
           const s = S.score(q, item.title);
-          extra.push({ item, positions: s ? s.positions : [] });
+          // Answers for a shorter word stay only while they still match.
+          if (!s) continue;
+          extra.push({ item, positions: s.positions });
         }
       }
       shown = [...local, ...extra];

@@ -243,3 +243,19 @@ test("the dialog works on a page with a strict CSP", async () => {
   assert.deepEqual(errors, []);
   await page.close();
 });
+
+// Review Part 2 M1: answers for "essay" must not stay listed for a longer
+// query they do not match while the new request is on its way.
+test("course results for a shorter word vanish when they stop matching", async () => {
+  const { page, errors } = await open();
+  await openDialog(page);
+  await input(page).fill("essay");
+  assert.ok(await until(async () => (await titles(page)).some((t) => t === "Essay on cells"), 6000));
+  await servers.setState({ delayMs: 1500 });
+  await input(page).fill("essay zzq");
+  await sleep(400);
+  assert.ok(!(await titles(page)).some((t) => /^Essay/.test(t)), (await titles(page)).join());
+  await servers.setState({});
+  assert.deepEqual(errors, []);
+  await page.close();
+});
