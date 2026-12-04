@@ -259,6 +259,9 @@
 
   function decorate(rec) {
     const handle = tool(rec, "handle", "Move " + rec.label, "✥");
+    // The keys are said, not a secret: the title becomes the description.
+    handle.title = "Move " + rec.label + ". Arrow keys move it, Shift and arrow keys change its size";
+    handle.setAttribute("aria-keyshortcuts", "ArrowUp ArrowDown ArrowLeft ArrowRight Shift+ArrowUp Shift+ArrowDown Shift+ArrowLeft Shift+ArrowRight");
     rec.gear = tool(rec, "gear", rec.label + " settings", "⚙");
     rec.gear.setAttribute("aria-expanded", "false");
     const del = tool(rec, "delete", "Delete " + rec.label, "✕");
@@ -355,7 +358,8 @@
   function buildDock() {
     dock = { el: api.make("div", "dock") };
     dock.el.dataset.co = "dock";
-    dock.el.setAttribute("role", "toolbar");
+    // group, not toolbar: a toolbar promises arrow keys, and only Tab moves here.
+    dock.el.setAttribute("role", "group");
     dock.el.setAttribute("aria-label", "Easel widgets");
     dock.starter = dockButton("starter", "Add a starter set");
     dock.add = dockButton("add", "Add widget");

@@ -176,3 +176,17 @@ test("the popup Edit widgets button toggles edit mode", async () => {
   await popup.close();
   await page.close();
 });
+
+// Accessibility finding 12: the keys that move and resize a widget are said.
+test("the Move tool says which keys move and resize the widget", async () => {
+  const clock = item();
+  await setSettings(env.sw, { widgets: { items: [clock] } });
+  const { page } = await openPage(env, base + "/");
+  await until(() => page.locator("[data-co=dock]").isVisible());
+  await page.locator("[data-co=edit]").click();
+  const handle = page.locator('[data-id="' + clock.id + '"] [data-co=handle]');
+  assert.equal(await handle.getAttribute("aria-keyshortcuts"), "ArrowUp ArrowDown ArrowLeft ArrowRight Shift+ArrowUp Shift+ArrowDown Shift+ArrowLeft Shift+ArrowRight");
+  assert.match(await handle.getAttribute("title"), /Arrow keys move it, Shift and arrow keys change its size/);
+  assert.equal(await handle.getAttribute("aria-label"), "Move Clock");
+  await page.close();
+});
