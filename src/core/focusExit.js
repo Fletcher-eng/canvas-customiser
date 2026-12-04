@@ -51,9 +51,11 @@
       // Canvas or a page script can drop nodes it does not know.
       if (!host.isConnected && doc.documentElement) doc.documentElement.appendChild(host);
       if (!onKey) {
-        // A Canvas dialog that handled Escape itself keeps focus mode on.
+        // A Canvas dialog that handled Escape itself, or a text box being
+        // typed in, keeps focus mode on.
         onKey = CO.guard((e) => {
-          if (e.key === "Escape" && !e.defaultPrevented && !e.isComposing) onExit();
+          const typing = CO.shortcuts && CO.shortcuts.isEditable(CO.deepActive(doc));
+          if (e.key === "Escape" && !e.defaultPrevented && !e.isComposing && !typing) onExit();
         }, "focusExit key");
         doc.addEventListener("keydown", onKey);
       }

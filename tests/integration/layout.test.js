@@ -104,6 +104,28 @@ test("compact reduces content padding, cell padding and line height", async () =
   await page.close();
 });
 
+// Review Part 2 M4: Escape while typing belongs to the text box.
+test("Escape in a text box Canvas does not handle keeps focus mode on", async () => {
+  const { page, errors } = await open({ focusMode: true });
+  assert.equal(await waitFor(() => style(page, "#header", "display"), "none"), "none");
+  await page.evaluate(() => {
+    const i = document.createElement("input");
+    i.id = "filterBox";
+    document.getElementById("content").prepend(i);
+    i.focus();
+  });
+  await page.keyboard.type("bio");
+  await page.keyboard.press("Escape");
+  await page.waitForTimeout(500);
+  assert.equal((await getLocal(env.sw, "settings")).layout.focusMode, true);
+  assert.equal(await style(page, "#header", "display"), "none");
+  await page.evaluate(() => document.activeElement.blur());
+  await page.keyboard.press("Escape");
+  assert.equal(await waitFor(async () => (await getLocal(env.sw, "settings")).layout.focusMode, false), false);
+  assert.deepEqual(errors, []);
+  await page.close();
+});
+
 test("focus mode hides the menus, centres the content and Escape brings everything back", async () => {
   const { page, errors } = await open({ focusMode: true });
   for (const sel of ["#header", "#left-side", "#right-side-wrapper", "#breadcrumbs"]) {
