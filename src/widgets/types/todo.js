@@ -65,7 +65,6 @@
       el.className = "todo";
       const mine = doc.createElement("div");
       const canvas = doc.createElement("div");
-      canvas.setAttribute("aria-live", "polite");
       const addRow = doc.createElement("form");
       addRow.className = "addRow";
       const input = doc.createElement("input");

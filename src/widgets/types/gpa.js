@@ -41,7 +41,6 @@
       const doc = ctx.doc;
       const el = doc.createElement("div");
       el.className = "gpa";
-      el.setAttribute("aria-live", "polite");
       let config = ctx.config;
       let grades = null;
       let last = { loading: true };

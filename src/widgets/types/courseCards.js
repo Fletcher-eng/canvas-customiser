@@ -86,7 +86,6 @@
     create(ctx) {
       const doc = ctx.doc;
       const el = doc.createElement("div");
-      el.setAttribute("aria-live", "polite");
       let config = ctx.config;
       let last = { loading: true };
 

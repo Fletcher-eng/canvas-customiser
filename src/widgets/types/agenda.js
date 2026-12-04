@@ -67,7 +67,6 @@
       const doc = ctx.doc;
       const el = doc.createElement("div");
       el.className = "agenda";
-      el.setAttribute("aria-live", "polite");
       let config = ctx.config;
       let feed = { feeds: [], events: [] };
       let canvas = { idle: true };
