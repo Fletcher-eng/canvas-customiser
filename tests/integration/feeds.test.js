@@ -247,7 +247,8 @@ test("Delete all calendar links removes every link, even one no row shows", asyn
   assert.equal(asked.length, 1);
   assert.deepEqual((await getLocal(env.sw, "feedEvents")) || {}, {});
   assert.deepEqual((await getLocal(env.sw, "settings")).feeds, []);
-  assert.match(await options.locator("#feedStatus").textContent(), /deleted/);
+  // The message comes after the list redraws, so it is polled.
+  assert.equal(await waitFor(async () => /deleted/.test(await options.locator("#feedStatus").textContent()), true, 3000), true);
   assertNoSecret("status", await options.locator("#feedStatus").textContent());
   await options.close();
 });
