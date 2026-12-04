@@ -56,4 +56,19 @@ async function until(fn, ms = 4000) {
   return last;
 }
 
-module.exports = { item, openPage, hasHost, widgetsAttr, boxRect, sleep, until };
+// Runs code in the content script world of the page (Easel's own world),
+// so tests can reach CO and closed shadow roots.
+async function inContentWorld(page, expression) {
+  const cdp = await page.context().newCDPSession(page);
+  const contexts = [];
+  cdp.on("Runtime.executionContextCreated", (e) => contexts.push(e.context));
+  await cdp.send("Runtime.enable");
+  const ctx = await until(() => contexts.find((c) => c.auxData && c.auxData.type === "isolated" && /Easel/.test(c.name)));
+  if (!ctx) throw new Error("no content script world");
+  const r = await cdp.send("Runtime.evaluate", { expression, contextId: ctx.id, awaitPromise: true, returnByValue: true });
+  await cdp.detach();
+  if (r.exceptionDetails) throw new Error("content world: " + JSON.stringify(r.exceptionDetails.exception && r.exceptionDetails.exception.description));
+  return r.result.value;
+}
+
+module.exports = { item, openPage, hasHost, widgetsAttr, boxRect, sleep, until, inContentWorld };

@@ -96,7 +96,7 @@
       host = doc.createElement("div");
       host.id = HOST_ID;
       host.style.cssText = "position:fixed;inset:0;z-index:-1;pointer-events:none;";
-      const root = host.attachShadow({ mode: "open" });
+      const root = CO.attachRoot(host);
       const style = doc.createElement("style");
       style.textContent = ":host{all:initial}canvas,div{position:fixed;inset:0;width:100vw;height:100vh;display:block}";
       canvas = doc.createElement("canvas");

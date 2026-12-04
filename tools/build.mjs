@@ -115,7 +115,9 @@ function buildOne(target, OUT) {
     }
     writeFileSync(manifestPath, JSON.stringify(manifest, null, 2) + "\n");
     // Lets the injector paint the local test server, which no real settings can allow.
-    appendFileSync(join(OUT, "core/ns.js"), '\nglobalThis.CO.testHosts = ["127.0.0.1"];\n');
+    // openRoots lets the tests look inside Easel's shadow roots, which the
+    // release build closes.
+    appendFileSync(join(OUT, "core/ns.js"), '\nglobalThis.CO.testHosts = ["127.0.0.1"];\nglobalThis.CO.openRoots = true;\n');
   }
   if (target === "firefox") {
     manifest = firefoxManifest(manifest);

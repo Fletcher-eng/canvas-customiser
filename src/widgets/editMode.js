@@ -424,10 +424,11 @@
   function enter() {
     if (!api || editing) return;
     editing = true;
-    // Escape inside an open gear form closes just that form.
+    // Escape inside an open gear form closes just that form. The root is
+    // closed, so the focused element is asked, not the event path.
     const onKey = CO.guard((e) => {
       if (e.key !== "Escape") return;
-      const open = [...api.boxes.values()].find((r) => r.form && e.composedPath().includes(r.form));
+      const open = [...api.boxes.values()].find((r) => r.form && r.form.contains(CO.deepActive(api.doc)));
       if (open) {
         e.stopPropagation();
         closeForm(open, true);

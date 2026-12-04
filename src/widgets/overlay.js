@@ -37,7 +37,7 @@
     host.id = "coWidgetsHost";
     host.style.cssText = "position:fixed!important;inset:0!important;pointer-events:none!important;z-index:1000!important;"
       + "display:block!important;margin:0!important;padding:0!important;border:0!important;background:none!important;";
-    const root = host.attachShadow({ mode: "open" });
+    const root = CO.attachRoot(host);
     applyStyles(root, doc);
     const frame = make(doc, "div", "frame");
     const grid = make(doc, "div", "grid");

@@ -73,3 +73,57 @@ test("guard swallows sync throws and rejected promises, logging once per label",
   const ok = CO.guard((a, b) => a + b, "ok");
   assert.equal(ok(2, 3), 5);
 });
+
+// Review Part 1 W8: Canvas page scripts (and session recorders) must not
+// read notes, grades or feed events out of Easel's shadow roots.
+function fakeHost() {
+  const host = { modes: [], shadowRoot: null };
+  host.attachShadow = (init) => {
+    host.modes.push(init.mode);
+    const root = { activeElement: null, mode: init.mode };
+    if (init.mode === "open") host.shadowRoot = root;
+    return root;
+  };
+  return host;
+}
+
+test("shadow roots are closed in the release build and open only in the test build", () => {
+  const release = loadCO(["core/ns.js"]);
+  const h = fakeHost();
+  const root = release.attachRoot(h);
+  assert.deepEqual(h.modes, ["closed"]);
+  assert.equal(h.shadowRoot, null);
+  assert.equal(release.rootOf(h), root);
+  const testBuild = loadCO(["core/ns.js"]);
+  testBuild.openRoots = true;
+  const t = fakeHost();
+  testBuild.attachRoot(t);
+  assert.deepEqual(t.modes, ["open"]);
+});
+
+test("the deep focused element is found through closed roots", () => {
+  const CO2 = loadCO(["core/ns.js"]);
+  const outer = fakeHost();
+  const root = CO2.attachRoot(outer);
+  const input = { tagName: "TEXTAREA", nodeType: 1 };
+  root.activeElement = input;
+  assert.equal(CO2.deepActive({ activeElement: outer }), input);
+  const plainEl = { tagName: "BUTTON", shadowRoot: null };
+  assert.equal(CO2.deepActive({ activeElement: plainEl }), plainEl);
+  assert.equal(CO2.deepActive({ activeElement: null }), null);
+});
+
+test("every shadow root in src is made through CO.attachRoot", () => {
+  const fs = require("node:fs");
+  const path = require("node:path");
+  const { SRC } = require("../helpers/load.js");
+  const found = [];
+  (function walk(dir) {
+    for (const e of fs.readdirSync(dir, { withFileTypes: true })) {
+      const full = path.join(dir, e.name);
+      if (e.isDirectory()) walk(full);
+      else if (/\.js$/.test(e.name) && /attachShadow\(/.test(fs.readFileSync(full, "utf8"))) found.push(path.relative(SRC, full));
+    }
+  })(SRC);
+  assert.deepEqual(found, ["core/ns.js"]);
+});

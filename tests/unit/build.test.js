@@ -50,6 +50,8 @@ test("normal build succeeds with a valid manifest", () => {
   assert.ok(!m.permissions.includes("userScripts"));
   assert.ok(!fs.readFileSync(path.join(b.out, "core/ns.js"), "utf8").includes("testHosts"));
   assert.deepEqual(m.host_permissions, ["https://*.instructure.com/*"]);
+  // Shadow roots stay closed: only the test build opens them.
+  assert.ok(!/openRoots\s*=\s*true/.test(fs.readFileSync(path.join(b.out, "core/ns.js"), "utf8")));
   assert.match(b.stdout, /Lazy modules: [0-9.]+ KB of 300\.0 KB/);
 });
 
@@ -71,6 +73,7 @@ test("test build adds the local test hosts", () => {
   for (const cs of m.content_scripts) assert.ok(cs.matches.includes("http://127.0.0.1/*"));
   assert.deepEqual(m.host_permissions, ["https://*.instructure.com/*", "https://canvas.myschool.test/*", "https://feeds.myschool.test/*", "http://127.0.0.1/*"]);
   assert.match(m.name, /\(TEST BUILD\)$/);
+  assert.match(fs.readFileSync(path.join(b.out, "core/ns.js"), "utf8"), /CO\.openRoots = true;/);
   for (const f of manifestFiles(m)) assert.ok(fs.existsSync(path.join(b.out, f)), f);
 });
 

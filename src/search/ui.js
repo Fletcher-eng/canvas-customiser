@@ -57,11 +57,7 @@
     return el;
   }
 
-  function deepActive(doc) {
-    let a = doc.activeElement;
-    while (a && a.shadowRoot && a.shadowRoot.activeElement) a = a.shadowRoot.activeElement;
-    return a;
-  }
+  const deepActive = CO.deepActive;
 
   function readSettings(raw) {
     const m = CO.schema.migrate(raw);
@@ -148,7 +144,7 @@
     host.id = HOST_ID;
     host.style.cssText = "position:fixed!important;inset:0!important;z-index:2147483001!important;display:block!important;"
       + "margin:0!important;padding:0!important;border:0!important;background:none!important;";
-    const root = host.attachShadow({ mode: "open" });
+    const root = CO.attachRoot(host);
     try {
       const sheet = new CSSStyleSheet();
       sheet.replaceSync(STYLE);

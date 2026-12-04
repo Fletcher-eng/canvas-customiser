@@ -30,6 +30,22 @@
     profiles: "profiles",
   });
 
+  // Closed roots keep Canvas page scripts and session recorders out of
+  // notes, grades and feed events. Only the test build opens them, so tests
+  // can look inside. Our own code finds a root through rootOf.
+  const roots = new WeakMap();
+  CO.attachRoot = (host) => {
+    const r = host.attachShadow({ mode: CO.openRoots === true ? "open" : "closed" });
+    roots.set(host, r);
+    return r;
+  };
+  CO.rootOf = (el) => el.shadowRoot || roots.get(el) || null;
+  CO.deepActive = (doc) => {
+    let a = doc.activeElement;
+    for (let r; a && (r = CO.rootOf(a)) && r.activeElement;) a = r.activeElement;
+    return a;
+  };
+
   // Timers are injectable so tests can drive time without waiting.
   CO.debounce = function debounce(fn, ms, timers) {
     const t = timers || globalThis;

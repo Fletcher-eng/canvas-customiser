@@ -30,14 +30,12 @@
     return el.isContentEditable === true;
   }
 
-  // composedPath reaches into open shadow roots, so a box inside a widget
-  // or the search dialog counts too. A focused frame owns its own keys.
+  // Easel's roots are closed, so composedPath stops at their host; the
+  // deep focused element still finds a box inside a widget or the search
+  // dialog. A focused frame owns its own keys.
   function typingTarget(e) {
     const path = typeof e.composedPath === "function" ? e.composedPath() : [e.target];
-    if (path.some(isEditable)) return true;
-    let active = document.activeElement;
-    while (active && active.shadowRoot && active.shadowRoot.activeElement) active = active.shadowRoot.activeElement;
-    return isEditable(active);
+    return path.some(isEditable) || isEditable(CO.deepActive(document));
   }
 
   function pageAllowed() {

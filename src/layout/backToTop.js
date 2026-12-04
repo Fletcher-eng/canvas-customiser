@@ -58,7 +58,7 @@
       host.id = HOST_ID;
       host.style.cssText = "position:fixed!important;left:0!important;bottom:0!important;width:0!important;height:0!important;"
         + "z-index:999!important;display:block!important;margin:0!important;padding:0!important;border:0!important;";
-      const root = host.attachShadow({ mode: "open" });
+      const root = CO.attachRoot(host);
       try {
         const sheet = new CSSStyleSheet();
         sheet.replaceSync(STYLE);
