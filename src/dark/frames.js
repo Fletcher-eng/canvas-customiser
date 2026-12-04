@@ -203,11 +203,15 @@
             CO.guard(handle, "frame")(frame);
           }
         }
+        // Canvas closes editors and dialogs by removing a wrapper, so frames
+        // inside it are let go too, or their documents stay in memory.
         for (const n of rec.removedNodes) {
-          if (n.nodeType === 1 && n.localName === "iframe") {
-            unstyle(n);
-            watched.delete(n);
-            n.removeEventListener("load", onLoad);
+          if (n.nodeType !== 1) continue;
+          for (const f of n.localName === "iframe" ? [n] : n.querySelectorAll ? n.querySelectorAll("iframe") : []) {
+            if (f.isConnected) continue;
+            unstyle(f);
+            watched.delete(f);
+            f.removeEventListener("load", onLoad);
           }
         }
         // A changed src is a new frame for our purposes.

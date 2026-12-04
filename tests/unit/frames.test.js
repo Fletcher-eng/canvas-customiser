@@ -70,3 +70,34 @@ test("hostile palette values never reach the frame css", () => {
   assert.ok(!css.includes("display:none"));
   assert.ok(!css.includes("--co-bg:"));
 });
+
+// Review Part 1 W4: Canvas removes editors and dialogs by removing a
+// wrapper. The frame inside must let go of its document then too.
+test("removing a wrapper that holds a frame unstyles and forgets the frame", () => {
+  let onMut = null;
+  const win = {
+    location: { hostname: "school.instructure.com" },
+    MutationObserver: class { constructor(cb) { onMut = cb; } observe() {} disconnect() {} },
+    getComputedStyle: () => ({ getPropertyValue: () => "" }),
+  };
+  class Sheet { replaceSync(css) { this.css = css; } }
+  const fdoc = { documentElement: {}, location: { pathname: "/editor" }, adoptedStyleSheets: [], defaultView: { CSSStyleSheet: Sheet } };
+  const listeners = new Set();
+  const frame = {
+    nodeType: 1, localName: "iframe", isConnected: true, contentDocument: fdoc,
+    getAttribute: () => null, matches: () => false, setAttribute() {}, removeAttribute() {},
+    addEventListener: (t, fn) => listeners.add(fn), removeEventListener: (t, fn) => listeners.delete(fn),
+  };
+  const doc = { documentElement: {}, querySelectorAll: () => [] };
+  const settings = { appearance: { darkenTools: true } };
+  const frames = CO.dark.createFrames({ doc, win, settings });
+  frames.start();
+  const wrapper = { nodeType: 1, localName: "div", querySelectorAll: (s) => (s === "iframe" ? [frame] : []) };
+  onMut([{ type: "childList", addedNodes: [wrapper], removedNodes: [] }]);
+  assert.equal(fdoc.adoptedStyleSheets.length, 1, "the frame was styled");
+  assert.equal(listeners.size, 1);
+  frame.isConnected = false;
+  onMut([{ type: "childList", addedNodes: [], removedNodes: [wrapper] }]);
+  assert.equal(fdoc.adoptedStyleSheets.length, 0, "the style left the frame");
+  assert.equal(listeners.size, 0, "the frame is no longer watched");
+});
