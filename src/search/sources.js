@@ -73,7 +73,9 @@
       { kind: "action", title: flip(dark, "dark mode"), hint: "", path: "action:dark" },
       { kind: "action", title: "Edit widgets", hint: hint("edit"), path: "action:edit" },
       { kind: "action", title: "Open Easel settings", hint: "", path: "action:settings" },
-    ];
+    // A one word toggle would throw away a schedule, so it is only offered
+    // when dark mode is simply on or off.
+    ].filter((a) => a.path !== "action:dark" || !s.appearance || s.appearance.mode !== "schedule");
   }
 
   function courseIdFromPath(pathname) {

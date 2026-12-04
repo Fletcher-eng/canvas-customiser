@@ -75,3 +75,12 @@ test("courseIdFromPath takes digits only", () => {
   assert.equal(src.courseIdFromPath("/"), null);
   assert.equal(src.courseIdFromPath(null), null);
 });
+
+// Review Part 2 M2: the dark mode action must not wipe out a schedule.
+test("the dark mode action is not offered while dark mode follows a schedule", () => {
+  const s = CO.schema.defaults();
+  s.appearance.mode = "schedule";
+  assert.ok(!src.fromActions(s, false).some((a) => a.path === "action:dark"));
+  s.appearance.mode = "off";
+  assert.match(src.fromActions(s, false).find((a) => a.path === "action:dark").title, /on$/);
+});
