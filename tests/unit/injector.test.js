@@ -76,7 +76,7 @@ function memoryStorage(initial = {}) {
 }
 
 function goodMirror(over = {}) {
-  return { v: CO.themes.BUILD_VERSION, css: ":root{--co-bg:#112233;}", safe: false, domains: [], ...over };
+  return { v: CO.themes.BUILD_VERSION, css: ":root{--co-bg:#112233;}", safe: false, ok: true, ...over };
 }
 
 test("readMirror refuses missing, malformed, wrong version and oversized mirrors", () => {
@@ -89,7 +89,11 @@ test("readMirror refuses missing, malformed, wrong version and oversized mirrors
   assert.equal(read(JSON.stringify(goodMirror({ v: CO.themes.BUILD_VERSION + 1 }))), null);
   assert.equal(read(JSON.stringify(goodMirror({ css: 5 }))), null);
   assert.equal(read(JSON.stringify(goodMirror({ safe: "no" }))), null);
-  assert.equal(read(JSON.stringify(goodMirror({ domains: "a.b" }))), null);
+  assert.equal(read(JSON.stringify(goodMirror({ ok: "yes" }))), null);
+  // An older copy that still lists school addresses is not trusted.
+  const old = goodMirror({ domains: ["a.b"] });
+  delete old.ok;
+  assert.equal(read(JSON.stringify(old)), null);
   assert.equal(read(JSON.stringify(goodMirror({ css: "x".repeat(300001) }))), null);
   assert.deepEqual(read(JSON.stringify(goodMirror())), goodMirror());
 });
@@ -106,8 +110,10 @@ test("mirrorDecision applies only for an allowed host, a normal route and no saf
   assert.equal(d(goodMirror()), true);
   assert.equal(d(goodMirror({ safe: true })), false);
   assert.equal(d(goodMirror(), "school.instructure.com", "/courses/1/quizzes/2/take"), false);
-  assert.equal(d(goodMirror(), "canvas.myschool.edu"), false);
-  assert.equal(d(goodMirror({ domains: ["canvas.myschool.edu"] }), "canvas.myschool.edu"), true);
+  // The copy lives on one site only, so a yes or no for that site is enough.
+  assert.equal(d(goodMirror({ ok: false }), "canvas.myschool.edu"), false);
+  assert.equal(d(goodMirror({ ok: true }), "canvas.myschool.edu"), true);
+  assert.equal(d(goodMirror({ ok: false })), true, "instructure.com is always allowed");
   assert.equal(d(null), false);
 });
 
@@ -133,12 +139,13 @@ test("start paints the mirror before the async storage read finishes", async () 
   await started;
 });
 
-test("readMirror accepts a large css with the most addresses", () => {
+test("readMirror accepts a large css and never keeps an address list", () => {
   const domains = Array.from({ length: 20 }, (_, i) => "a".repeat(60) + i + ".example.edu");
   const m = goodMirror({ css: "x".repeat(299900), domains });
   const got = CO.injector.readMirror(memoryStorage({ easelBoot: JSON.stringify(m) }));
   assert.ok(got, "mirror read back");
-  assert.equal(got.domains.length, 20);
+  assert.equal(got.domains, undefined);
+  assert.equal(got.ok, true);
 });
 
 // Firefox content scripts may refuse to adopt a sheet made in their own

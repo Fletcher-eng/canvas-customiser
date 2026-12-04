@@ -70,6 +70,19 @@ test("the last theme is in place by the first frame, 20 loads in a row", async (
   }
 });
 
+test("the page copy never holds the list of school addresses", async () => {
+  await setSettings(env.sw, { theme: { colours: { bg: "#112233" } }, domains: ["canvas.myschool.test"] });
+  const { page } = await openPage(base + "/");
+  assert.equal(await waitFor(() => getBg(page), "rgb(17, 34, 51)"), "rgb(17, 34, 51)");
+  await page.waitForFunction(() => localStorage.getItem("easelBoot") !== null);
+  const text = await page.evaluate(() => localStorage.getItem("easelBoot"));
+  assert.ok(text, "a copy was written");
+  assert.doesNotMatch(text, /myschool/);
+  assert.equal(JSON.parse(text).ok, true);
+  assert.equal(JSON.parse(text).domains, undefined);
+  await page.close();
+});
+
 test("safe mode leaves the page alone and can be switched by address", async () => {
   await setSettings(env.sw, { theme: { colours: { bg: "#112233" } } });
   await setLocal(env.sw, { safeMode: true });

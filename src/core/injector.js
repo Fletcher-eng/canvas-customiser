@@ -76,7 +76,8 @@
   // The page storage mirror. chrome.storage is async and often answers after
   // the first frame, while page localStorage answers at once, so a copy of
   // the last css there lets the theme go on before Canvas can paint white.
-  // It holds colours and addresses only, because the page can read it.
+  // It holds colours and a yes or no for this one site only, never the list
+  // of school addresses, because every script on the site can read it.
   const MIRROR_KEY = "easelBoot";
   const MIRROR_MAX = 300000;
   // Room for the base css plus up to 20 course looks.
@@ -105,8 +106,8 @@
     }
     if (!m || typeof m !== "object" || Array.isArray(m)) return null;
     if (m.v !== CO.themes.BUILD_VERSION || typeof m.css !== "string" || m.css.length > MIRROR_MAX) return null;
-    if (typeof m.safe !== "boolean" || !Array.isArray(m.domains) || !m.domains.every((d) => typeof d === "string")) return null;
-    const out = { v: m.v, css: m.css, safe: m.safe, domains: m.domains.slice() };
+    if (typeof m.safe !== "boolean" || typeof m.ok !== "boolean") return null;
+    const out = { v: m.v, css: m.css, safe: m.safe, ok: m.ok };
     // Custom CSS is mirrored for the route it was built for only.
     if (typeof m.custom === "string" && m.custom.length <= 130000 && typeof m.customRoute === "string") {
       out.custom = m.custom;
@@ -127,7 +128,7 @@
     if (!mirror) return { apply: false, reason: "none" };
     if (CO.route.detect(pathname, CO.selectors.routes).neverTouch) return { apply: false, reason: "neverTouch" };
     if (mirror.safe) return { apply: false, reason: "safe" };
-    if (!hostAllowed(hostname, mirror.domains)) return { apply: false, reason: "host" };
+    if (!mirror.ok && !hostAllowed(hostname)) return { apply: false, reason: "host" };
     return { apply: true };
   }
 
@@ -375,7 +376,7 @@
         return;
       }
       const base = loadSettings(rawSettings);
-      const mirror = { v: CO.themes.BUILD_VERSION, css: "", safe, domains: base.domains.slice() };
+      const mirror = { v: CO.themes.BUILD_VERSION, css: "", safe, ok: hostAllowed(loc.hostname, base.domains) };
       if (safe) {
         clear();
         setState("safe");
