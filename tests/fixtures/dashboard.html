@@ -32,6 +32,10 @@
     .todo-list li { margin-bottom: 12px; font-size: 14px; }
     #right-side ul { list-style: none; padding: 0; margin: 0; }
     .muted { color: #6b7780; }
+    /* Canvas moves the right side panel under the content on narrower
+       windows and slims the main menu on phones; this copies that roughly. */
+    @media (max-width: 1000px) { #main.ic-Layout-columns { display: block; } #right-side-wrapper { width: auto; padding: 0 36px 24px; } }
+    @media (max-width: 640px) { #header.ic-app-header { width: 54px; } #wrapper.ic-Layout-wrapper { margin-left: 54px; } #content { padding: 16px 16px 32px; } #right-side-wrapper { padding: 0 16px 16px; } .ic-DashboardCard { width: 100%; } }
   </style>
 </head>
 <body>

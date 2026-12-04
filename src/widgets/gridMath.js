@@ -146,11 +146,30 @@
       return base.map((it) => out.get(it.id));
     }
     const k = COLUMNS / columnsNow;
-    const scaled = base.map((it) => {
+    // Halved spans no longer line up the way the 12 column layout did, so
+    // each widget, in reading order, takes the first free spot from the top,
+    // trying its own column first. Plain scaling left holes beside widgets.
+    const placed = [];
+    const out = new Map();
+    for (const it of ordered(base)) {
       const cols = Math.min(columnsNow, Math.max(2, Math.round(it.cols / k)));
-      return { ...it, cols, col: Math.min(Math.floor(it.col / k), columnsNow - cols) };
-    });
-    return compact(scaled, columnsNow);
+      const want = Math.min(Math.floor(it.col / k), columnsNow - cols);
+      const tries = [want];
+      for (let c = 0; c <= columnsNow - cols; c++) if (c !== want) tries.push(c);
+      let spot = null;
+      for (let row = 0; !spot; row++) {
+        for (const col of tries) {
+          const cand = { ...it, col, row, cols };
+          if (!placed.some((p) => overlaps(p, cand))) {
+            spot = cand;
+            break;
+          }
+        }
+      }
+      placed.push(spot);
+      out.set(it.id, spot);
+    }
+    return compact(base.map((it) => out.get(it.id)), columnsNow);
   }
 
   // The same mapping the settings migration does in core, kept here so the

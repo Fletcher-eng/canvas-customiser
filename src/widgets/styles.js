@@ -62,6 +62,11 @@
     ".icon{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round;flex:none}",
     ".title{flex:1;min-width:0;font-weight:650;font-size:13.5px;letter-spacing:.01em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}",
     ".body{flex:1;overflow:auto;padding:2px 14px 14px;min-height:0;scrollbar-width:thin;container-type:inline-size}",
+    // The header bar is a container too: on a narrow widget in Customise
+    // mode the tools need the room, so the type icon steps aside and the
+    // title keeps its words.
+    ".bar{container:bar/inline-size}",
+    "@container bar (max-width:240px){.editing .typeIcon{display:none}}",
     // A narrow widget drops its picture first and keeps the words.
     "@container (max-width: 210px){.countRing{display:none}.clockTime{font-size:26px}}",
     ".tool,.resize,.narrowOnly{display:none}",

@@ -125,6 +125,18 @@ test("collapse to six columns halves spans with a minimum of two", () => {
   assert.equal(p.c[2], 2);
 });
 
+test("collapse to six columns keeps the starter layout's top row side by side", () => {
+  const list = [it("clock", 0, 0, 3, 3), it("due", 3, 0, 5, 3), it("todo", 8, 0, 4, 6), it("cards", 0, 3, 8, 3)];
+  const out = G.collapse(list, 6);
+  noOverlap(out, 6);
+  compacted(out);
+  const p = pos(out);
+  assert.deepEqual(p.clock, [0, 0, 2, 3]);
+  assert.deepEqual(p.due, [2, 0, 3, 3]);
+  assert.deepEqual(p.cards, [0, 3, 4, 3]);
+  assert.deepEqual(p.todo, [4, 3, 2, 6]);
+});
+
 test("collapse to one column stacks in reading order", () => {
   const list = [it("c", 0, 4, 4, 1), it("b", 6, 0, 4, 3), it("a", 0, 0, 4, 2)];
   const out = G.collapse(list, 1);

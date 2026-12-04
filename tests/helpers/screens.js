@@ -1,7 +1,7 @@
 "use strict";
-// node tests/helpers/screens.js [outDir]
+// node tests/helpers/screens.js [outDir] [names] [scale]
 // Takes screenshots of the widgets on the mock Canvas dashboard (not the real
-// Canvas) at device scale 2, for a person to look at. Not a test and not
+// Canvas) at device scale 2 (or 1), for a person to look at. Not a test and not
 // shipped: it lives under tests so the package never sees it.
 const fs = require("node:fs");
 const path = require("node:path");
@@ -9,7 +9,9 @@ const { startServers } = require("./server.js");
 const { launch, setSettings, clearLocal } = require("./harness.js");
 
 const OUT = path.resolve(process.argv[2] || path.join(__dirname, "..", "..", "dist", "screens"));
-const ONLY = process.argv[3] ? new Set(process.argv[3].split(",")) : null;
+const ONLY = process.argv[3] && process.argv[3] !== "all" ? new Set(process.argv[3].split(",")) : null;
+// Scale 1 gives small files for docs/screens; 2 is sharper for looking.
+const SCALE = Number(process.argv[4]) === 1 ? 1 : 2;
 
 const STARTER = [
   { id: "shot0001", type: "clock", col: 0, row: 0, cols: 3, rows: 3 },
@@ -30,7 +32,7 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 async function main() {
   fs.mkdirSync(OUT, { recursive: true });
   const servers = await startServers();
-  const env = await launch({ deviceScaleFactor: 2 });
+  const env = await launch({ deviceScaleFactor: SCALE });
   const base = "http://127.0.0.1:" + servers.httpPort;
   const now = Date.now() + 30000;
   await servers.setState({ plannerFixture: "plannerNext", nowMs: now });
@@ -40,6 +42,12 @@ async function main() {
 
   async function shot(name, patch, { width = 1280, height = 900, edit = false, full = false, before, motion = "reduce" } = {}) {
     if (ONLY && !ONLY.has(name)) return;
+    // Small docs copies: one screen, a little narrower, never full page.
+    if (SCALE === 1) {
+      width = Math.min(width, 1180);
+      height = Math.min(height, 760);
+      full = false;
+    }
     await clearLocal(env.sw);
     const later = new Date(now + 5 * 86400000);
     const pad = (n) => String(n).padStart(2, "0");

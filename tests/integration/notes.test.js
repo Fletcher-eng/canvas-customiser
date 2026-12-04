@@ -53,6 +53,17 @@ test("typing then leaving the note saves it, and a reload shows markdown", async
   await page.close();
 });
 
+test("the Paper tint setting gives the note its paper look", async () => {
+  const plain = item({ cols: 3, rows: 3, type: "notes" });
+  const paper = item({ col: 3, cols: 3, rows: 3, type: "notes", config: { paper: true } });
+  await setSettings(env.sw, { widgets: { items: [plain, paper] } });
+  const { page, errors } = await openPage(env, base + "/");
+  assert.ok(await until(() => page.locator('[data-id="' + paper.id + '"] .paper').count()));
+  assert.equal(await page.locator('[data-id="' + plain.id + '"] .paper').count(), 0);
+  assert.deepEqual(errors, []);
+  await page.close();
+});
+
 test("hostile note text stays inert", async () => {
   const note = item({ cols: 4, rows: 4, type: "notes" });
   const text = '<script>window.__pwned=1</script>\n[x](javascript:alert(1))\n<img src=x onerror="window.__pwned=1">\n[ok](https://example.com)';
