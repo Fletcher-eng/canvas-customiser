@@ -117,7 +117,7 @@ test("back to top is not added when switched off, and goes away when switched of
 test("next due shows the nearest items with countdowns", async () => {
   const now = Date.now() + 30000;
   await servers.setState({ plannerFixture: "plannerNext", nowMs: now });
-  const due = item({ type: "nextDue", w: 320, h: 260, config: { showFeeds: false } });
+  const due = item({ cols: 3, rows: 3, type: "nextDue", config: { showFeeds: false } });
   await setSettings(env.sw, { widgets: { items: [due] }, layout: { backToTop: false } });
   const { page, errors } = await openPage(env, base + "/");
   const box = page.locator("[data-id='" + due.id + "']");
@@ -144,7 +144,7 @@ test("next due shows the nearest items with countdowns", async () => {
 
 test("next due shows the same error and retry as the to do widget", async () => {
   await servers.setState({ loginPage: true, plannerFixture: "plannerNext" });
-  const due = item({ type: "nextDue", w: 320, h: 260 });
+  const due = item({ cols: 3, rows: 3, type: "nextDue" });
   await setSettings(env.sw, { widgets: { items: [due] } });
   const { page } = await openPage(env, base + "/");
   const box = page.locator("[data-id='" + due.id + "']");
@@ -161,7 +161,7 @@ const BOOKMARKS = [
 ];
 
 test("quick links lists the settings bookmarks as links", async () => {
-  const links = item({ type: "bookmarks", w: 260, h: 200 });
+  const links = item({ cols: 2, rows: 2, type: "bookmarks" });
   await setSettings(env.sw, { widgets: { items: [links] }, bookmarks: BOOKMARKS });
   const { page, errors } = await openPage(env, base + "/");
   const box = page.locator("[data-id='" + links.id + "']");

@@ -2,8 +2,8 @@
 const test = require("node:test");
 const assert = require("node:assert/strict");
 const { startServers } = require("../helpers/server.js");
-const { launch, setSettings, getLocal, clearLocal } = require("../helpers/harness.js");
-const { item, openPage, sleep, until } = require("../helpers/widgets.js");
+const { launch, setSettings, getLocal, clearLocal, waitFor } = require("../helpers/harness.js");
+const { item, openPage, until } = require("../helpers/widgets.js");
 
 let env;
 let servers;
@@ -27,7 +27,7 @@ test.beforeEach(async () => {
 });
 
 async function todoPage(config = {}) {
-  const todo = item({ type: "todo", w: 500, h: 700, y: 0, config });
+  const todo = item({ row: 0, cols: 5, rows: 9, type: "todo", config });
   await setSettings(env.sw, { widgets: { items: [todo] } });
   const opened = await openPage(env, base + "/");
   opened.todo = todo;
@@ -72,7 +72,8 @@ test("ticking a planner row hides it, and it stays hidden after a reload", async
   const { page, box, todo } = await todoPage();
   // click, not check: the row disappears once ticked, so there is nothing left to stay checked.
   await box.getByRole("checkbox", { name: "Done: Cell diagram" }).click();
-  assert.equal(await box.locator(".todoTitle", { hasText: "Cell diagram" }).count(), 0);
+  // The row strikes through for a moment before it goes, so wait for it.
+  assert.equal(await waitFor(() => box.locator(".todoTitle", { hasText: "Cell diagram" }).count(), 0), 0);
   const stored = await until(async () => {
     const d = ((await getLocal(env.sw, "widgetData")) || {})[todo.id];
     return d && d.doneKeys && d.doneKeys["assignment:201"] ? d : null;
@@ -94,8 +95,11 @@ test("a custom task can be added, ticked and removed", async () => {
   assert.equal(await box.locator(".todoTitle", { hasText: "Pack my bag" }).count(), 1);
   await box.getByRole("checkbox", { name: "Done: Pack my bag" }).check();
   assert.match(await box.locator(".todoRow", { hasText: "Pack my bag" }).getAttribute("class"), /done/);
-  await sleep(800);
-  const d = (await getLocal(env.sw, "widgetData"))[todo.id];
+  // The tick is saved once its strike through has played.
+  const d = await until(async () => {
+    const all = (await getLocal(env.sw, "widgetData")) || {};
+    return all[todo.id] && all[todo.id].tasks[0] && all[todo.id].tasks[0].done ? all[todo.id] : null;
+  });
   assert.equal(d.tasks[0].text, "Pack my bag");
   assert.equal(d.tasks[0].done, true);
   await box.getByRole("button", { name: "Remove Pack my bag" }).click();

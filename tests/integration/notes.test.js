@@ -38,7 +38,7 @@ async function notesPage(note, text) {
 }
 
 test("typing then leaving the note saves it, and a reload shows markdown", async () => {
-  const note = item({ type: "notes", w: 300, h: 260 });
+  const note = item({ cols: 3, rows: 3, type: "notes" });
   const { page, errors } = await notesPage(note);
   assert.match(await page.locator('[data-id="' + note.id + '"]').textContent(), /double click, to write a note/);
   await page.locator('[data-id="' + note.id + '"] button', { hasText: "Edit" }).click();
@@ -54,7 +54,7 @@ test("typing then leaving the note saves it, and a reload shows markdown", async
 });
 
 test("hostile note text stays inert", async () => {
-  const note = item({ type: "notes", w: 400, h: 300 });
+  const note = item({ cols: 4, rows: 4, type: "notes" });
   const text = '<script>window.__pwned=1</script>\n[x](javascript:alert(1))\n<img src=x onerror="window.__pwned=1">\n[ok](https://example.com)';
   const { page, errors } = await notesPage(note, text);
   await until(() => page.locator('[data-id="' + note.id + '"] a').count());
@@ -81,7 +81,7 @@ test("hostile note text stays inert", async () => {
 
 test("a settings change while typing keeps the text and the focus", async () => {
   const note = item({ type: "notes" });
-  const other = item({ x: 0.6 });
+  const other = item({ col: 7 });
   const { page } = await notesPage(note);
   await page.locator('[data-id="' + note.id + '"] button', { hasText: "Edit" }).click();
   const area = page.locator('[data-id="' + note.id + '"] textarea');
@@ -121,7 +121,7 @@ test("an export carries the note and an import restores it", async () => {
 
 // Review part 1 W9: a note too long to store used to vanish on Done.
 test("a note too long to store stays open with a lasting message", async () => {
-  const note = item({ type: "notes", w: 300, h: 260 });
+  const note = item({ cols: 3, rows: 3, type: "notes" });
   const { page, errors } = await notesPage(note, "old text");
   const card = page.locator('[data-id="' + note.id + '"]');
   await card.locator("button", { hasText: "Edit" }).click();

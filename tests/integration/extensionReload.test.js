@@ -28,7 +28,7 @@ test("an extension reload with a tab open gives the page no uncaught error", asy
   await setSettings(env.sw, {
     theme: { colours: { bg: "#112233" } },
     appearance: { mode: "on" },
-    widgets: { items: [item({ type: "clock" }), item({ type: "notes", y: 0.4 })] },
+    widgets: { items: [item({ type: "clock" }), item({ row: 4, type: "notes" })] },
     pet: { enabled: true },
     layout: { compact: true, backToTop: true },
     custom: { cssEnabled: true },

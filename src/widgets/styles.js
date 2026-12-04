@@ -23,6 +23,9 @@
   const FONT = "system-ui,-apple-system,'Segoe UI',Roboto,sans-serif";
   // A share of a theme colour over transparent, so tints follow every theme.
   const tint = (c, pct) => "color-mix(in srgb," + c + " " + pct + "%,transparent)";
+  // An opaque tint over the surface, for anything with words on it, so the
+  // contrast never depends on whatever Canvas paints behind the band.
+  const solid = (c, pct) => "color-mix(in srgb," + c + " " + pct + "%," + SURFACE + ")";
   const SHADOW = "0 1px 2px rgba(16,24,40,.06),0 6px 16px -6px rgba(16,24,40,.12)";
   const SHADOW_UP = "0 2px 4px rgba(16,24,40,.08),0 14px 28px -10px rgba(16,24,40,.22)";
   const SHADOW_LIFT = "0 8px 16px rgba(16,24,40,.12),0 28px 48px -16px rgba(16,24,40,.36)";
@@ -41,7 +44,9 @@
     ".editing .bar{gap:2px}",
     ".editing .bar .chip{display:none}",
     ".editing .typeIcon{margin-right:6px}",
-    ".band{position:absolute;left:0;top:0;width:0;pointer-events:none}",
+    // The band is its own stacking layer, so no widget can ever cover the
+    // dock or the palette, which sit above it.
+    ".band{position:absolute;left:0;top:0;width:0;pointer-events:none;z-index:1}",
     ".grid{position:relative;display:grid;width:100%}",
 
     // The widget card: a soft gradient from surface to raised surface, a
@@ -86,8 +91,9 @@
     ".box.lifted{scale:1.02;opacity:.96}",
     ".ghost{z-index:0;position:relative;border-radius:14px;border:2px solid " + tint(ACCENT, 55) + ";background:" + tint(ACCENT, 14) + ";display:grid;place-items:center;pointer-events:none}",
     ".ghostLabel{padding:3px 10px;border-radius:999px;background:" + ACCENT + ";color:" + ON_ACCENT + ";font-weight:650;font-size:12px}",
-    ".addTile{z-index:1;grid-column:1/-1;pointer-events:auto;display:flex;align-items:center;justify-content:center;gap:8px;border:2px dashed " + tint(ACCENT, 50) + ";border-radius:14px;background:" + tint(ACCENT, 5) + ";color:" + LINK + ";font-weight:650}",
-    ".addTile:hover{background:" + tint(ACCENT, 11) + "}",
+    ".addTile{z-index:1;grid-column:1/-1;pointer-events:auto;display:flex;align-items:center;justify-content:center;gap:8px;border:2px dashed " + tint(ACCENT, 50) + ";border-radius:14px;background:" + solid(ACCENT, 5) + ";color:" + TEXT + ";font-weight:650}",
+    ".addTile .icon{color:" + ACCENT + "}",
+    ".addTile:hover{background:" + solid(ACCENT, 11) + "}",
     ".emptyCard{z-index:1;grid-column:1/-1;grid-row:1/span 3;pointer-events:auto;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;text-align:center;padding:16px;"
       + "border:2px dashed " + tint(ACCENT, 45) + ";border-radius:16px;background:radial-gradient(120% 90% at 50% 0%," + tint(ACCENT, 9) + ",transparent 70%)," + SURFACE + "}",
     ".emptyArt{display:grid;place-items:center;width:44px;height:44px;border-radius:14px;background:" + tint(ACCENT, 14) + ";color:" + ACCENT + ";margin-bottom:6px}",
@@ -101,22 +107,24 @@
     ".form.right{left:auto;right:0}",
     ".form label{display:grid;gap:3px;font-size:13px}",
     ".form label.check{display:flex;align-items:center;gap:8px}",
+    // 24 pixel boxes, the smallest target size the accessibility pass allows.
+    ".form input[type=checkbox]{flex:none;width:24px;height:24px;margin:0;accent-color:" + ACCENT + "}",
     "input,select,textarea{font:inherit;color:" + TEXT + ";background:" + SURFACE + ";border:1px solid " + BORDER + ";border-radius:8px;padding:5px 8px}",
     "input[type=checkbox]{accent-color:" + ACCENT + ";width:16px;height:16px}",
     "input[type=range]{accent-color:" + ACCENT + ";padding:0}",
 
     // The dock: one frosted pill at the bottom right of the window.
-    ".dock{position:fixed;right:14px;bottom:14px;pointer-events:auto;display:flex;flex-wrap:wrap;justify-content:flex-end;align-items:center;gap:4px;padding:4px;max-width:calc(100vw - 28px);"
+    ".dock{position:fixed;z-index:10;right:14px;bottom:14px;pointer-events:auto;display:flex;flex-wrap:wrap;justify-content:flex-end;align-items:center;gap:4px;padding:4px;max-width:calc(100vw - 28px);"
       + "font:13px/1.3 " + FONT + ";color:" + TEXT + ";background:color-mix(in srgb," + SURFACE + " 90%,transparent);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);"
       + "border:1px solid " + tint(BORDER, 80) + ";border-radius:20px;box-shadow:" + SHADOW_UP + "}",
     ".dock button{padding:7px 12px;border:1px solid transparent;border-radius:16px;background:transparent;color:" + TEXT + ";font-weight:550}",
     ".dock button:hover{background:" + tint(TEXT, 8) + "}",
     ".dock button[aria-pressed=true]{background:" + ACCENT + ";color:" + ON_ACCENT + "}",
-    ".dock button[data-co=add],.dock button[data-co=starter]{background:" + tint(ACCENT, 12) + ";color:" + LINK + "}",
+    ".dock button[data-co=add],.dock button[data-co=starter]{background:" + solid(ACCENT, 12) + ";color:" + TEXT + "}",
     ".btn{padding:6px 12px;border:1px solid " + BORDER + ";border-radius:10px;background:" + SURFACE + ";color:" + TEXT + ";font-weight:550}",
     ".btn:hover{background:" + RAISED + "}",
     ".btn.primary{background:" + ACCENT + ";border-color:" + ACCENT + ";color:" + ON_ACCENT + "}",
-    ".palette{position:fixed;right:14px;bottom:64px;width:min(360px,calc(100vw - 28px));pointer-events:auto;display:grid;grid-template-columns:1fr 1fr;gap:6px;padding:12px;background:" + SURFACE + ";color:" + TEXT
+    ".palette{position:fixed;z-index:11;right:14px;bottom:64px;width:min(360px,calc(100vw - 28px));pointer-events:auto;display:grid;grid-template-columns:1fr 1fr;gap:6px;padding:12px;background:" + SURFACE + ";color:" + TEXT
       + ";border:1px solid " + tint(BORDER, 80) + ";border-radius:16px;box-shadow:" + SHADOW_LIFT + ";font:13px/1.3 " + FONT + ";max-height:calc(100vh - 96px);overflow:auto}",
     ".paletteTitle{grid-column:1/-1;margin:0 0 4px;font-weight:700;font-size:14px}",
     ".palette .muted{grid-column:1/-1;margin:0}",
@@ -124,13 +132,13 @@
     ".palette button .icon{color:" + ACCENT + "}",
     ".palette button:hover:not([disabled]){border-color:" + ACCENT + "}",
     ".palette button[disabled]{opacity:.55;cursor:not-allowed}",
-    ".palette .starterChoice{grid-column:1/-1;justify-content:center;background:" + tint(ACCENT, 12) + ";color:" + LINK + ";font-weight:650}",
+    ".palette .starterChoice{grid-column:1/-1;justify-content:center;background:" + solid(ACCENT, 12) + ";color:" + TEXT + ";font-weight:650}",
 
     // Shared widget parts.
     ".visuallyHidden{position:absolute!important;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0}",
     ".row{display:flex;align-items:center;gap:6px;justify-content:space-between}",
     ".badge{display:inline-block;font-size:12px;line-height:1.5;padding:0 8px;border-radius:999px;background:" + RAISED + ";border:1px solid " + tint(BORDER, 80) + ";white-space:nowrap;font-variant-numeric:tabular-nums}",
-    ".chip{display:inline-flex;align-items:center;min-width:22px;justify-content:center;height:20px;padding:0 7px;border-radius:999px;font-size:12px;font-weight:650;background:" + tint(ACCENT, 14) + ";color:" + LINK + "}",
+    ".chip{display:inline-flex;align-items:center;min-width:22px;justify-content:center;height:20px;padding:0 7px;border-radius:999px;font-size:12px;font-weight:650;background:" + solid(ACCENT, 14) + ";color:" + TEXT + "}",
     ".skeleton{display:grid;gap:10px;padding-top:6px}",
     ".skLine{display:block;height:12px;border-radius:6px;background:" + tint(TEXT, 9) + "}",
     ".skLine:first-of-type{height:18px}",

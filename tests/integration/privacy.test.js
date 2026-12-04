@@ -76,8 +76,8 @@ test("each group follows its own switch and blurAmount sets the radius", async (
 
 test("widget grades are blurred inside the shadow root, course names are not, and off removes every blur", async () => {
   await servers.setState({ coursesFixture: "gradeCourses" });
-  const cards = item({ type: "courseCards", w: 500, h: 400, config: { columns: 1 } });
-  const gpa = item({ type: "gpa", x: 0.5, w: 400, h: 300 });
+  const cards = item({ cols: 5, rows: 5, type: "courseCards", config: { columns: 1 } });
+  const gpa = item({ col: 6, cols: 4, rows: 4, type: "gpa" });
   const { page, errors } = await open({ enabled: true }, { widgets: { items: [cards, gpa] } }, "/");
   await until(() => page.locator("[data-id='" + gpa.id + "'] .gpaValue").count());
   await until(() => page.locator("[data-id='" + cards.id + "'] .badge").count());

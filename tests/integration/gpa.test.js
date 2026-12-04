@@ -29,7 +29,7 @@ test.beforeEach(async () => {
 });
 
 async function gpaPage(config = {}, patch = {}) {
-  const w = item({ type: "gpa", w: 500, h: 500, y: 0, config });
+  const w = item({ row: 0, cols: 5, rows: 6, type: "gpa", config });
   await setSettings(env.sw, { widgets: { items: [w] }, ...patch });
   const opened = await openPage(env, base + "/");
   opened.box = opened.page.locator('[data-id="' + w.id + '"]');
@@ -37,7 +37,11 @@ async function gpaPage(config = {}, patch = {}) {
   return opened;
 }
 
-const gpaText = (box) => box.locator(".gpaValue").textContent();
+// The number counts up the first time it shows; read it once it has landed.
+const gpaText = async (box) => {
+  await box.locator(".gpaValue:not(.counting)").waitFor();
+  return box.locator(".gpaValue").textContent();
+};
 
 test("the GPA uses Canvas scores, skips hidden and missing grades, and makes one request", async () => {
   const { page, box, errors } = await gpaPage();

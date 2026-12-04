@@ -29,7 +29,7 @@ test.beforeEach(async () => {
 });
 
 async function whatIfPage() {
-  const w = item({ type: "whatIf", w: 600, h: 760, y: 0 });
+  const w = item({ row: 0, cols: 6, rows: 10, type: "whatIf" });
   await setSettings(env.sw, { widgets: { items: [w] } });
   const opened = await openPage(env, base + "/");
   opened.w = w;

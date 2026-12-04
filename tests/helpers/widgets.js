@@ -6,7 +6,7 @@ function item(over = {}) {
   counter++;
   return {
     id: "item" + String(counter).padStart(4, "0"),
-    type: "clock", x: 0.1, y: 0.1, w: 200, h: 90, showOn: "dashboard", opacity: 1, config: {},
+    type: "clock", col: 0, row: 0, cols: 3, rows: 2, showOn: "dashboard", opacity: 1, config: {},
     ...over,
   };
 }
@@ -40,6 +40,30 @@ function boxRect(page, id) {
   }, id);
 }
 
+// The widget grid's rect, its column pitch and row pitch, so tests can say
+// "two columns right" in pixels. Comfortable density: 72 pixel rows, 16 gaps.
+function gridRect(page) {
+  return page.evaluate(() => {
+    const host = document.getElementById("coWidgetsHost");
+    const g = host && host.shadowRoot.querySelector("[data-co=grid]");
+    if (!g) return null;
+    const r = g.getBoundingClientRect();
+    const frame = host.shadowRoot.querySelector(".frame");
+    const n = Number(frame && frame.dataset.columns) || 12;
+    const gap = parseFloat(getComputedStyle(g).columnGap) || 0;
+    return { left: r.left, top: r.top, width: r.width, height: r.height, columns: n, gap, pitchX: (r.width + gap) / n, pitchY: 72 + gap };
+  });
+}
+
+// Waits until no widget animation is running (entrances, glides), so a
+// measured rect is where the box rests and not a frame of its way there.
+async function settled(page, ms = 4000) {
+  return until(() => page.evaluate(() => {
+    const host = document.getElementById("coWidgetsHost");
+    return Boolean(host && host.shadowRoot.getAnimations().filter((a) => a.playState === "running" && !a.effect.target.closest(".loop")).length === 0);
+  }), ms);
+}
+
 function sleep(ms) {
   return new Promise((r) => setTimeout(r, ms));
 }
@@ -71,4 +95,4 @@ async function inContentWorld(page, expression) {
   return r.result.value;
 }
 
-module.exports = { item, openPage, hasHost, widgetsAttr, boxRect, sleep, until, inContentWorld };
+module.exports = { item, openPage, hasHost, widgetsAttr, boxRect, gridRect, settled, sleep, until, inContentWorld };

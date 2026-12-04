@@ -34,7 +34,7 @@ function today() {
 }
 
 async function cardsPage(recordHistory) {
-  const cards = item({ type: "courseCards", w: 500, h: 500 });
+  const cards = item({ cols: 5, rows: 6, type: "courseCards" });
   await setSettings(env.sw, { widgets: { items: [cards] }, grades: { recordHistory } });
   const opened = await openPage(env, base + "/");
   opened.box = opened.page.locator('[data-id="' + cards.id + '"]');
@@ -72,7 +72,7 @@ function seed() {
 }
 
 async function trendPage(recordHistory) {
-  const w = item({ type: "gradeTrend", w: 400, h: 300, y: 0 });
+  const w = item({ row: 0, cols: 4, rows: 4, type: "gradeTrend" });
   await setSettings(env.sw, { widgets: { items: [w] }, grades: { recordHistory } });
   await setLocal(env.sw, { gradeHistory: seed() });
   const opened = await openPage(env, base + "/");
@@ -82,21 +82,24 @@ async function trendPage(recordHistory) {
 }
 
 function polyCount(box) {
-  return box.locator("svg polyline").evaluate((p) => p.getAttribute("points").trim().split(/\s+/).length).catch(() => 0);
+  return box.locator("svg[role=img] polyline").evaluate((p) => p.getAttribute("points").trim().split(/\s+/).length).catch(() => 0);
 }
 
 test("the trend widget draws one point per day for a course or the average", async () => {
   const { page, box, errors } = await trendPage(true);
-  assert.equal(await waitFor(() => polyCount(box), 5, 4000), 5);
-  const label = await box.locator("svg").getAttribute("aria-label");
+  // The history is read from storage after the course names arrive, so give
+  // the data time to land before counting points.
+  await until(() => box.locator("svg[role=img] polyline").count(), 10000);
+  assert.equal(await waitFor(() => polyCount(box), 5, 6000), 5);
+  const label = await box.locator("svg[role=img]").getAttribute("aria-label");
   // Average of all: 80, 82, (84 + 70) / 2 = 77, (86 + 70) / 2 = 78, (88 + 70) / 2 = 79
   assert.equal(label, "Average of all courses: from 80.0% on 2026-10-01 to 79.0% on 2026-10-05");
-  assert.equal(await box.locator("svg title").textContent(), label);
-  assert.equal(await box.locator("svg line.axis").count(), 2);
+  assert.equal(await box.locator("svg[role=img] title").textContent(), label);
+  assert.equal(await box.locator("svg[role=img] line.axis").count(), 2);
   await until(async () => (await box.locator("select.courseSelect option").count()) > 1);
   await box.locator("select.courseSelect").selectOption("202");
   assert.equal(await waitFor(() => polyCount(box), 3, 4000), 3);
-  assert.match(await box.locator("svg").getAttribute("aria-label"), /^Physics: from 70\.0% on 2026-10-03 to 70\.0% on 2026-10-05$/);
+  assert.match(await box.locator("svg[role=img]").getAttribute("aria-label"), /^Physics: from 70\.0% on 2026-10-03 to 70\.0% on 2026-10-05$/);
   // The pick is saved with the widget and comes back after a reload.
   const w = await page.evaluate(() => document.getElementById("coWidgetsHost").shadowRoot.querySelector("[data-type=gradeTrend]").dataset.id);
   assert.ok(await until(async () => (((await getLocal(env.sw, "widgetData")) || {})[w] || {}).courseId === "202"));
@@ -112,7 +115,8 @@ test("with history off the widget explains how to turn it on", async () => {
   const { page, box } = await trendPage(false);
   assert.equal(await waitFor(async () => (await box.textContent()).includes("Turn on grade history in settings"), true, 4000), true);
   assert.match(await box.textContent(), /It saves one percentage per course per day on this device\./);
-  assert.equal(await box.locator("svg").count(), 0);
+  // The chart is the only svg image; header icons are aria hidden art.
+  assert.equal(await box.locator("svg[role=img]").count(), 0);
   await page.close();
 });
 

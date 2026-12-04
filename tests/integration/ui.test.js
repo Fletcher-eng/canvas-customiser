@@ -65,8 +65,8 @@ test("the options page repaints an open tab, exports and imports", async () => {
 
 test("the options page controls widgets and the pet", async () => {
   await clearLocal(env.sw);
-  const note = { id: "note0001", type: "notes", x: 0.1, y: 0.1, w: 260, h: 180, showOn: "dashboard", opacity: 1, config: {} };
-  const odd = { id: "odd00001", type: "mystery", x: 0.5, y: 0.1, w: 260, h: 180, showOn: "everywhere", opacity: 1, config: {} };
+  const note = { id: "note0001", type: "notes", col: 1, row: 1, cols: 2, rows: 2, showOn: "dashboard", opacity: 1, config: {} };
+  const odd = { id: "odd00001", type: "mystery", col: 6, row: 1, cols: 2, rows: 2, showOn: "everywhere", opacity: 1, config: {} };
   await setSettings(env.sw, { widgets: { items: [note, odd] } });
   await env.sw.evaluate(() => chrome.storage.local.set({ widgetData: { note0001: { text: "hi" }, odd00001: { a: 1 } } }));
   const options = await env.ctx.newPage();

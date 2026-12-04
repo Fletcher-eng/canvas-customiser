@@ -184,7 +184,7 @@ const TYPES = {
 for (const [type, opts] of Object.entries(TYPES)) {
   test("audit: the " + type + " widget and its gear form", async () => {
     await servers.setState(opts.state || {});
-    const w = item({ type, x: 0.05, y: 0.02, w: 520, h: 600, config: opts.config || {} });
+    const w = item({ col: 1, row: 0, cols: 5, rows: 8, type, config: opts.config || {} });
     const patch = { widgets: { items: [w] }, bookmarks: BOOKMARKS };
     if (opts.history) patch.grades = { recordHistory: true };
     if (opts.feeds) patch.feeds = [{ id: FEED, name: "Biology class", enabled: true }];
@@ -218,9 +218,9 @@ for (const [type, opts] of Object.entries(TYPES)) {
 // Finding 13: two widgets of one type need names that tell them apart.
 test("audit: two widgets of the same type on one dashboard", async () => {
   const items = [
-    item({ type: "notes", x: 0.02, y: 0.02 }), item({ type: "notes", x: 0.4, y: 0.02 }),
-    item({ type: "countdown", x: 0.02, y: 0.5, config: { label: "Exam", target: "2030-01-01T09:00" } }),
-    item({ type: "countdown", x: 0.4, y: 0.5, config: { label: "Trip", target: "2030-02-01T09:00" } }),
+    item({ col: 0, row: 0, type: "notes" }), item({ col: 5, row: 0, type: "notes" }),
+    item({ col: 0, row: 5, type: "countdown", config: { label: "Exam", target: "2030-01-01T09:00" } }),
+    item({ col: 5, row: 5, type: "countdown", config: { label: "Trip", target: "2030-02-01T09:00" } }),
   ];
   await setSettings(env.sw, { widgets: { items } });
   const { page } = await openPage(env, base + "/");
@@ -352,10 +352,10 @@ const LOOKS = [
 for (const [look, patch] of LOOKS) {
   test("audit: Easel's interface in " + look, async () => {
     const items = [
-      item({ type: "clock", x: 0.02, y: 0.02, showOn: "everywhere" }),
-      item({ type: "todo", x: 0.3, y: 0.02, w: 400, h: 500, showOn: "everywhere" }),
-      item({ type: "nextDue", x: 0.65, y: 0.02, w: 320, h: 300, showOn: "everywhere", config: { showFeeds: false } }),
-      item({ type: "bookmarks", x: 0.02, y: 0.3, w: 260, h: 200, showOn: "everywhere" }),
+      item({ col: 0, row: 0, type: "clock", showOn: "everywhere" }),
+      item({ col: 4, row: 0, cols: 4, rows: 6, type: "todo", showOn: "everywhere" }),
+      item({ col: 8, row: 0, cols: 3, rows: 4, type: "nextDue", showOn: "everywhere", config: { showFeeds: false } }),
+      item({ col: 0, row: 3, cols: 2, rows: 2, type: "bookmarks", showOn: "everywhere" }),
     ];
     await setSettings(env.sw, { ...patch, widgets: { items }, bookmarks: BOOKMARKS, layout: { focusMode: true, backToTop: true } });
     const { page } = await openPage(env, base + COURSE);
@@ -401,7 +401,7 @@ function expectFocus(name, got, wanted, detail) {
 
 test("audit: the focus goes somewhere sensible after each panel closes", async () => {
   const clock = item({ type: "clock" });
-  await setSettings(env.sw, { widgets: { items: [clock, item({ type: "notes", x: 0.5 })] }, layout: { backToTop: true } });
+  await setSettings(env.sw, { widgets: { items: [clock, item({ col: 6, type: "notes" })] }, layout: { backToTop: true } });
   const { page } = await openPage(env, base + "/");
   const dock = (co) => page.locator("[data-co=dock] [data-co=" + co + "]");
   const box = page.locator('[data-co=widget][data-id="' + clock.id + '"]');

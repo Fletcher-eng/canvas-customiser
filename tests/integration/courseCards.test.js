@@ -27,7 +27,7 @@ test.beforeEach(async () => {
 
 async function cardsPage(state = {}) {
   await servers.setState(state);
-  const cards = item({ type: "courseCards", w: 600, h: 500, config: { columns: 1 } });
+  const cards = item({ cols: 6, rows: 6, type: "courseCards", config: { columns: 1 } });
   await setSettings(env.sw, { widgets: { items: [cards] } });
   const opened = await openPage(env, base + "/");
   opened.box = opened.page.locator('[data-id="' + cards.id + '"]');

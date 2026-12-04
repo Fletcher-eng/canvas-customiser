@@ -335,6 +335,16 @@ function inPage(cfg, colour) {
     }
   }
 
+  // Chromium gives color-mix() results back as color(srgb r g b / a) with
+  // channels from 0 to 1. Without this they read as unknown and the check
+  // would wrongly fall through to the white page behind them.
+  const SRGB = /^color\(srgb\s+(-?[\d.]+)\s+(-?[\d.]+)\s+(-?[\d.]+)(?:\s*\/\s*([\d.]+))?\s*\)$/i;
+  const readColour = (css) => {
+    const m = typeof css === "string" && SRGB.exec(css.trim());
+    if (!m) return colour.parseToRgba(css);
+    const ch = (v) => Math.min(255, Math.max(0, Number(v) * 255));
+    return { r: ch(m[1]), g: ch(m[2]), b: ch(m[3]), a: m[4] === undefined ? 1 : Number(m[4]) };
+  };
   // Contrast of every visible text node against what is painted behind it.
   const over = (top, under) => {
     const a = top.a + under.a * (1 - top.a);
@@ -348,7 +358,7 @@ function inPage(cfg, colour) {
     for (let e = el; e; e = up(e)) {
       const cs = getComputedStyle(e);
       if (cs.backgroundImage && cs.backgroundImage !== "none") return null;
-      const c = colour.parseToRgba(cs.backgroundColor);
+      const c = readColour(cs.backgroundColor);
       if (c && c.a > 0) {
         layers.push(c);
         if (c.a >= 1) break;
@@ -373,7 +383,7 @@ function inPage(cfg, colour) {
           if (closestUp(el, ":disabled, [aria-disabled=true]")) continue;
           const cs = getComputedStyle(el);
           const inSvg = Boolean(el.closest("svg"));
-          const fg = colour.parseToRgba(inSvg ? cs.fill : cs.color);
+          const fg = readColour(inSvg ? cs.fill : cs.color);
           const bg = background(el);
           if (!bg) {
             skippedImage++;

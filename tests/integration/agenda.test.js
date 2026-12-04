@@ -4,7 +4,7 @@
 const test = require("node:test");
 const assert = require("node:assert/strict");
 const { startServers } = require("../helpers/server.js");
-const { launch, setSettings, setLocal, getLocal, clearLocal } = require("../helpers/harness.js");
+const { launch, setSettings, setLocal, getLocal, clearLocal, waitFor } = require("../helpers/harness.js");
 const { item, openPage, sleep, until } = require("../helpers/widgets.js");
 
 let env;
@@ -48,7 +48,7 @@ async function seed(e, items, extra = {}) {
 }
 
 async function agendaPage(e, config = {}, extra = {}) {
-  const w = item({ type: "agenda", w: 600, h: 760, y: 0, config });
+  const w = item({ row: 0, cols: 6, rows: 10, type: "agenda", config });
   await seed(e, [w], extra);
   const opened = await openPage(e, base + "/");
   opened.w = w;
@@ -145,7 +145,7 @@ test("stale feed data triggers one refresh and fresh data none", async (t) => {
 
 test("the to do widget lists feed events tagged Calendar and ticks survive a reload", async (t) => {
   if (!servers.httpsPort) return t.skip("no openssl");
-  const todo = item({ type: "todo", w: 500, h: 760, y: 0 });
+  const todo = item({ row: 0, cols: 5, rows: 10, type: "todo" });
   await seed(env, [todo]);
   const { page } = await openPage(env, base + "/");
   const box = page.locator('[data-id="' + todo.id + '"]');
@@ -154,7 +154,8 @@ test("the to do widget lists feed events tagged Calendar and ticks survive a rel
   assert.equal(await quiz.locator(".tagCalendar").textContent(), "Calendar");
   assert.ok(await until(() => box.locator(".todoRow", { hasText: "Atoms quiz" }).count(), 8000), "Canvas rows stay");
   await box.getByRole("checkbox", { name: "Done: Quiz on <b>atoms</b>" }).click();
-  assert.equal(await quiz.count(), 0);
+  // The row strikes through for a moment before it goes, so wait for it.
+  assert.equal(await waitFor(() => quiz.count(), 0), 0);
   const stored = await until(async () => {
     const d = ((await getLocal(env.sw, "widgetData")) || {})[todo.id];
     const keys = d && d.doneKeys ? Object.keys(d.doneKeys) : [];

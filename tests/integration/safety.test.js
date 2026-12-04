@@ -194,7 +194,7 @@ test("with every feature on, no console message in any world says a module or pr
     ...everythingOn(),
     privacy: { enabled: false },
     layout: { compact: true, backToTop: true },
-    widgets: { items: [item({ type: "clock" }), item({ type: "notes", y: 0.4 }), item({ type: "nextDue", y: 0.6, showOn: "everywhere" })] },
+    widgets: { items: [item({ type: "clock" }), item({ row: 4, type: "notes" }), item({ row: 6, type: "nextDue", showOn: "everywhere" })] },
   });
   await setLocal(env.sw, { customCss: [{ id: "redsnip1", name: "Red", enabled: true, pages: ["*"], css: "h1{outline:1px solid red}" }] });
   for (const path of ["/", "/courses/1", "/courses/1/grades", "/courses/101?fixture=canvasLayout"]) {

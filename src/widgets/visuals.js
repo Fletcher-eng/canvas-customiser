@@ -99,7 +99,12 @@
   function countUp(el, value, format) {
     const doc = el.ownerDocument;
     const win = doc && doc.defaultView;
-    const done = () => { el.textContent = format(value); };
+    // "counting" marks the numbers in between, so nothing (a test, a copy)
+    // mistakes one of them for the real value.
+    const done = () => {
+      el.classList.remove("counting");
+      el.textContent = format(value);
+    };
     if (el.dataset.counted === "1" || level === "off" || !win || doc.hidden || !Number.isFinite(value)) {
       el.dataset.counted = "1";
       done();
@@ -117,6 +122,7 @@
       el.textContent = format(value * (1 - Math.pow(1 - k, 3)));
       win.requestAnimationFrame(step);
     }, "count up");
+    el.classList.add("counting");
     el.textContent = format(0);
     win.requestAnimationFrame(step);
   }
