@@ -182,7 +182,10 @@ test("resizing from the corner grip snaps to whole cells", async () => {
     return Math.abs(x.width - (5 * g.pitchX - g.gap)) <= 1 ? x : null;
   })) || (await boxRect(page, clock.id));
   assert.ok(Math.abs(r.width - (5 * g.pitchX - g.gap)) <= 1, "width " + r.width);
-  // The clock cannot shrink below its smallest size, 2 by 2.
+  // The clock cannot shrink below its smallest size, 2 by 2. Wait as before
+  // the first gesture: the save after a resize redraws the box, and a busy
+  // test machine can press the grip while that is still settling.
+  await sleep(400);
   const c2 = await center(grip);
   await page.mouse.move(c2.x, c2.y);
   await page.mouse.down();
@@ -192,7 +195,7 @@ test("resizing from the corner grip snaps to whole cells", async () => {
     const it = await stored(clock.id);
     return it && it.cols === 2 ? it : null;
   });
-  assert.ok(small, "stopped at the smallest width");
+  assert.ok(small, "stopped at the smallest width, stored " + JSON.stringify(await stored(clock.id)));
   assert.equal(small.rows, 2);
   await page.close();
 });
