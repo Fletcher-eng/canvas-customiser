@@ -43,7 +43,7 @@
 
   W.register("nextDue", {
     label: "Next due",
-    size: { w: 280, h: 200 },
+    size: { cols: 4, rows: 3 }, min: { cols: 3, rows: 2 },
     defaults: { items: 3, showFeeds: true },
     fields: [
       { key: "items", label: "How many", kind: "number", min: 1, max: 8, step: 1 },

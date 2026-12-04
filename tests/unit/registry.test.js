@@ -12,7 +12,8 @@ const W = CO.widgets;
 
 const DEF = {
   label: "Test",
-  size: { w: 200, h: 100 },
+  size: { cols: 3, rows: 2 },
+  min: { cols: 2, rows: 1 },
   defaults: { name: "Me", on: true, count: 2, pick: "a", when: "", extra: 1 },
   fields: [
     { key: "name", label: "Name", kind: "text", maxLength: 10 },
@@ -45,6 +46,36 @@ test("normaliseConfig coerces each kind", () => {
   const noMax = { ...DEF, fields: [{ key: "t", label: "T", kind: "text" }], defaults: { t: "" } };
   assert.equal(W.normaliseConfig(noMax, { t: "y".repeat(200) }).t.length, 80);
   assert.equal(n(null).name, "Me");
+});
+
+test("sizeOf reads cells and the minimum, with safe fallbacks", () => {
+  assert.deepEqual(plain(W.sizeOf(DEF)), { cols: 3, rows: 2, min: { cols: 2, rows: 1 } });
+  assert.deepEqual(plain(W.sizeOf({})), { cols: 4, rows: 3, min: { cols: 2, rows: 2 } });
+  assert.deepEqual(plain(W.sizeOf(null)), { cols: 4, rows: 3, min: { cols: 2, rows: 2 } });
+  assert.deepEqual(plain(W.sizeOf({ size: { cols: 40, rows: 0.5 }, min: { cols: 99, rows: -1 } })), { cols: 12, rows: 3, min: { cols: 12, rows: 1 } });
+  assert.deepEqual(plain(W.sizeOf({ size: { w: 200, h: 100 } })), { cols: 4, rows: 3, min: { cols: 2, rows: 2 } });
+});
+
+// Every real widget type declares a size on the grid that fits the grid,
+// and a minimum no bigger than that size.
+test("each widget type has a grid size and a minimum", () => {
+  const all = loadCO(["core/ns.js", "core/colour.js", "config/selectors.js", "core/tokens.js", "core/gradient.js", "core/keys.js", "config/schema.js",
+    "widgets/util.js", "widgets/registry.js", "widgets/visuals.js", "widgets/data.js", "widgets/types/clock.js", "widgets/types/notes.js", "widgets/types/countdown.js",
+    "widgets/types/courseCards.js", "widgets/feedData.js", "widgets/types/todo.js", "grades/calc.js", "grades/data.js", "widgets/types/gpa.js",
+    "widgets/types/whatIf.js", "widgets/types/gradeTrend.js", "widgets/types/agenda.js", "widgets/types/nextDue.js", "widgets/types/bookmarks.js"], { URL });
+  const want = {
+    clock: [3, 2], countdown: [3, 2], nextDue: [4, 3], courseCards: [6, 4], todo: [4, 4], gpa: [4, 4],
+    whatIf: [5, 5], gradeTrend: [5, 3], agenda: [4, 4], notes: [4, 4], bookmarks: [3, 3],
+  };
+  const types = plain(all.widgets.list()).map((t) => t.type).sort();
+  assert.deepEqual(types, Object.keys(want).sort());
+  for (const [type, [cols, rows]] of Object.entries(want)) {
+    const def = all.widgets.get(type);
+    assert.deepEqual([def.size.cols, def.size.rows], [cols, rows], type);
+    const s = plain(all.widgets.sizeOf(def));
+    assert.ok(s.min.cols >= 1 && s.min.cols <= cols && s.min.rows >= 1 && s.min.rows <= rows, type + " " + JSON.stringify(s));
+    assert.ok(!("w" in def.size) && !("h" in def.size), type + " still has pixel sizes");
+  }
 });
 
 test("shouldShow and dockVisible follow the route", () => {

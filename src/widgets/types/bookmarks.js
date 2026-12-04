@@ -10,7 +10,7 @@
 
   W.register("bookmarks", {
     label: "Quick links",
-    size: { w: 260, h: 200 },
+    size: { cols: 3, rows: 3 }, min: { cols: 2, rows: 2 },
     defaults: {},
     fields: [],
     create(ctx) {

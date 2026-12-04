@@ -1,13 +1,12 @@
 /*
  * util.js: pure helpers for widgets. Nothing here touches the page, so every
- * rule about placement, grades and due dates can be tested in Node.
+ * rule about grades and due dates can be tested in Node. Placement lives
+ * in gridMath.js.
  */
 (function () {
   const CO = (globalThis.CO = globalThis.CO || {});
 
   const ID_CHARS = "abcdefghijklmnopqrstuvwxyz0123456789";
-  const MIN_W = 120;
-  const MIN_H = 60;
   // Muted colours for courses that have none of their own, picked so white
   // text stays readable on each.
   const FALLBACK_COLOURS = ["#4a6b8a", "#6b5b95", "#3e7c6b", "#8a5a44", "#5b7d3a", "#8a4f6e", "#4f6f8f", "#7a6a3a"];
@@ -16,39 +15,6 @@
     let s = "";
     for (let i = 0; i < 8; i++) s += ID_CHARS[Math.min(ID_CHARS.length - 1, Math.floor(random() * ID_CHARS.length))];
     return s;
-  }
-
-  function snap(n, grid) {
-    if (!(grid > 0)) return n;
-    return Math.round(n / grid) * grid;
-  }
-
-  function finite(n, fallback) {
-    return typeof n === "number" && Number.isFinite(n) ? n : fallback;
-  }
-
-  function clamp(n, min, max) {
-    return Math.min(max, Math.max(min, n));
-  }
-
-  function placeBox(item, viewport, grid) {
-    const vw = Math.max(0, finite(viewport.w, 0));
-    const vh = Math.max(0, finite(viewport.h, 0));
-    const width = Math.max(MIN_W, Math.min(finite(item.w, 240), vw));
-    const height = Math.max(MIN_H, Math.min(finite(item.h, 160), vh));
-    const left = snap(clamp(finite(item.x, 0), 0, 1) * vw, grid);
-    const top = snap(clamp(finite(item.y, 0), 0, 1) * vh, grid);
-    return {
-      left: clamp(left, 0, Math.max(0, vw - width)),
-      top: clamp(top, 0, Math.max(0, vh - height)),
-      width,
-      height,
-    };
-  }
-
-  function boxToFraction(box, viewport) {
-    const frac = (n, size) => (size > 0 ? clamp(finite(n, 0) / size, 0, 1) : 0);
-    return { x: frac(box.left, viewport.w), y: frac(box.top, viewport.h) };
   }
 
   function validColour(c) {
@@ -197,7 +163,7 @@
 
   CO.wutil = {
     markPrivate, setPrivacy,
-    newId, snap, placeBox, boxToFraction, courseColour, gradeText, urgency,
-    normalisePlannerItem, countdownParts, safePath, dayIndex, MIN_W, MIN_H,
+    newId, courseColour, gradeText, urgency,
+    normalisePlannerItem, countdownParts, safePath, dayIndex,
   };
 })();

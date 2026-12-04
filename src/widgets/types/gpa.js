@@ -23,7 +23,7 @@
 
   W.register("gpa", {
     label: "GPA",
-    size: { w: 300, h: 260 },
+    size: { cols: 4, rows: 4 }, min: { cols: 3, rows: 3 },
     defaults: { scale: "", gradeType: "current" },
     fields: [
       {

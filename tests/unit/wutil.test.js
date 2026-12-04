@@ -5,11 +5,6 @@ const { loadCO, plain } = require("../helpers/load.js");
 
 const CO = loadCO(["core/ns.js", "core/colour.js", "widgets/util.js"], { URL });
 const U = CO.wutil;
-const VP = { w: 1280, h: 800 };
-
-function item(over) {
-  return { id: "abcd1234", type: "clock", x: 0, y: 0, w: 300, h: 200, showOn: "dashboard", opacity: 1, config: {}, ...over };
-}
 
 test("newId gives 8 lowercase letters and digits", () => {
   for (let i = 0; i < 50; i++) assert.match(U.newId(), /^[a-z0-9]{8}$/);
@@ -17,33 +12,23 @@ test("newId gives 8 lowercase letters and digits", () => {
   assert.match(U.newId(() => 0.9999), /^[a-z0-9]{8}$/);
 });
 
-test("snap rounds to the grid", () => {
-  assert.equal(U.snap(13, 8), 16);
-  assert.equal(U.snap(11, 8), 8);
-  assert.equal(U.snap(0, 8), 0);
-  assert.equal(U.snap(10, 0), 10);
-});
-
-test("placeBox converts, snaps and keeps the box on screen", () => {
-  assert.deepEqual(plain(U.placeBox(item({ x: 0.5, y: 0.2 }), VP, 8)), { left: 640, top: 160, width: 300, height: 200 });
-  const edge = U.placeBox(item({ x: 0.99, y: 0.99 }), VP, 8);
-  assert.ok(edge.left + edge.width <= 1280);
-  assert.ok(edge.top + edge.height <= 800);
+// Stage 9B: placement moved from window pixels to grid cells in gridMath.
+// The same promises are checked there: a box always stays inside the grid
+// and odd numbers fall back instead of throwing.
+test("placement now lives in gridMath and keeps every box inside the grid", () => {
+  for (const gone of ["snap", "placeBox", "boxToFraction", "MIN_W", "MIN_H"]) assert.equal(U[gone], undefined, gone);
+  const G = loadCO(["widgets/gridMath.js"]).gridMath;
+  const edge = G.clampToColumns({ id: "a", col: 11, row: 0, cols: 5, rows: 2 });
+  assert.ok(edge.col + edge.cols <= 12);
   for (const bad of [-1, NaN, "x"]) {
-    const b = U.placeBox(item({ x: bad, y: bad }), VP, 8);
-    assert.equal(b.left, 0);
-    assert.equal(b.top, 0);
+    const b = G.clampToColumns({ id: "a", col: bad, row: bad, cols: 3, rows: 2 });
+    assert.equal(b.col, 0);
+    assert.equal(b.row, 0);
   }
-  const big = U.placeBox(item({ w: 800, h: 800 }), { w: 400, h: 300 }, 8);
-  assert.deepEqual(plain(big), { left: 0, top: 0, width: 400, height: 300 });
-  const tiny = U.placeBox(item({ w: 800, h: 800 }), { w: 50, h: 20 }, 8);
-  assert.equal(tiny.width, 120);
-  assert.equal(tiny.height, 60);
-});
-
-test("boxToFraction is the inverse and clamps", () => {
-  assert.deepEqual(plain(U.boxToFraction({ left: 640, top: 160 }, VP)), { x: 0.5, y: 0.2 });
-  assert.deepEqual(plain(U.boxToFraction({ left: -10, top: 5000 }, VP)), { x: 0, y: 1 });
+  const big = G.clampToColumns({ id: "a", col: 0, row: 0, cols: 800, rows: 800 });
+  assert.deepEqual([big.cols, big.rows], [12, 24]);
+  const tiny = G.clampToColumns({ id: "a", col: 0, row: 0, cols: 0, rows: 0 });
+  assert.deepEqual([tiny.cols, tiny.rows], [1, 1]);
 });
 
 test("courseColour prefers custom, then course, then a stable fallback", () => {

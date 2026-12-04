@@ -25,7 +25,7 @@
 
   W.register("countdown", {
     label: "Countdown",
-    size: { w: 220, h: 110 },
+    size: { cols: 3, rows: 2 }, min: { cols: 2, rows: 2 },
     defaults: { label: "Next exam", target: "", showSeconds: false },
     fields: [
       { key: "label", label: "Label", kind: "text", maxLength: 40 },

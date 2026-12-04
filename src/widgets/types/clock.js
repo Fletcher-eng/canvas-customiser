@@ -8,7 +8,7 @@
 
   W.register("clock", {
     label: "Clock",
-    size: { w: 200, h: 90 },
+    size: { cols: 3, rows: 2 }, min: { cols: 2, rows: 2 },
     defaults: { hour12: true, seconds: false, date: true },
     fields: [
       { key: "hour12", label: "12 hour clock", kind: "checkbox" },

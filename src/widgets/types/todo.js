@@ -51,7 +51,7 @@
 
   W.register("todo", {
     label: "To do",
-    size: { w: 300, h: 320 },
+    size: { cols: 4, rows: 4 }, min: { cols: 3, rows: 3 },
     defaults: { showCanvas: true, showFeeds: true, daysAhead: 14, showDone: false },
     fields: [
       { key: "showCanvas", label: "Show Canvas items", kind: "checkbox" },

@@ -13,7 +13,7 @@
 
   W.register("notes", {
     label: "Notes",
-    size: { w: 260, h: 180 },
+    size: { cols: 4, rows: 4 }, min: { cols: 2, rows: 2 },
     defaults: {},
     fields: [],
     create(ctx) {

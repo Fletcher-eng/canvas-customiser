@@ -32,7 +32,7 @@
 
   W.register("whatIf", {
     label: "What if",
-    size: { w: 380, h: 380 },
+    size: { cols: 5, rows: 5 }, min: { cols: 4, rows: 4 },
     defaults: { courseId: "" },
     fields: [],
     create(ctx) {

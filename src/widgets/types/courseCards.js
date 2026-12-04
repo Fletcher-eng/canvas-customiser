@@ -75,7 +75,7 @@
 
   W.register("courseCards", {
     label: "Courses",
-    size: { w: 360, h: 300 },
+    size: { cols: 6, rows: 4 }, min: { cols: 3, rows: 3 },
     defaults: { showGrades: true, gradeType: "current", columns: 2, condensed: false },
     fields: [
       { key: "showGrades", label: "Show grades", kind: "checkbox" },

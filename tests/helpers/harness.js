@@ -30,6 +30,8 @@ async function launch(opts = {}) {
     ignoreHTTPSErrors: true,
     acceptDownloads: true,
     ...(opts.timezoneId ? { timezoneId: opts.timezoneId } : {}),
+    // Sharper screenshots for a person to look at (tests/helpers/screens.js).
+    ...(opts.deviceScaleFactor ? { deviceScaleFactor: opts.deviceScaleFactor } : {}),
     args: [
       "--headless=new",
       "--disable-extensions-except=" + DIST,

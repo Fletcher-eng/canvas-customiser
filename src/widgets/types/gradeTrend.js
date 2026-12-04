@@ -17,7 +17,7 @@
 
   W.register("gradeTrend", {
     label: "Grade trend",
-    size: { w: 340, h: 220 },
+    size: { cols: 5, rows: 3 }, min: { cols: 3, rows: 3 },
     defaults: { courseId: "" },
     fields: [],
     create(ctx) {

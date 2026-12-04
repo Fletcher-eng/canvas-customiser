@@ -55,7 +55,7 @@
 
   W.register("agenda", {
     label: "Agenda",
-    size: { w: 320, h: 300 },
+    size: { cols: 4, rows: 4 }, min: { cols: 3, rows: 3 },
     defaults: { days: 7, showCanvas: true, showFeeds: true, hour12: true },
     fields: [
       { key: "days", label: "Days to show", kind: "number", min: 1, max: 30, step: 1 },

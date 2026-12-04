@@ -23,6 +23,17 @@
     return types.has(type) ? types.get(type) : null;
   }
 
+  // Grid cells a new widget takes, and the smallest it may be resized to.
+  // A type that says nothing gets a middling size.
+  function sizeOf(def) {
+    const s = (def && def.size) || {};
+    const m = (def && def.min) || {};
+    const n = (v, lo, hi, d) => (Number.isInteger(v) ? Math.min(hi, Math.max(lo, v)) : d);
+    const cols = n(s.cols, 1, 12, 4);
+    const rows = n(s.rows, 1, 24, 3);
+    return { cols, rows, min: { cols: n(m.cols, 1, cols, Math.min(2, cols)), rows: n(m.rows, 1, rows, Math.min(2, rows)) } };
+  }
+
   function list() {
     return [...types.entries()].map(([type, def]) => ({ type, label: def.label }));
   }
@@ -123,5 +134,5 @@
     };
   }
 
-  Object.assign(W, { ticker, register, get, list, normaliseConfig, shouldShow, dockVisible, petShows, validDatetime });
+  Object.assign(W, { sizeOf, ticker, register, get, list, normaliseConfig, shouldShow, dockVisible, petShows, validDatetime });
 })();
