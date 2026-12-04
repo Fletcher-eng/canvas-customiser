@@ -360,7 +360,22 @@
     importFile.value = "";
     if (!file) return;
     try {
-      const result = await store.importJson(await file.text());
+      const text = await file.text();
+      // A shared file can carry someone else's profiles, which replace the
+      // student's own, so they are asked first.
+      let theirs = null;
+      try {
+        theirs = JSON.parse(text).data.profiles;
+      } catch (_) {
+        theirs = null;
+      }
+      const mine = Object.keys((await area.get([CO.KEYS.profiles]))[CO.KEYS.profiles] || {}).length;
+      if (theirs && typeof theirs === "object" && mine
+        && !confirm("This file also replaces your " + mine + " saved profile" + (mine === 1 ? "" : "s") + ". Import it anyway?")) {
+        say("Nothing was imported.");
+        return;
+      }
+      const result = await store.importJson(text);
       if (!result.ok) {
         say("Import failed. " + result.errors.join(" "));
         return;

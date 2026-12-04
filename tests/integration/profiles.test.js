@@ -107,3 +107,25 @@ test("the popup switches profiles, and an export carries them back in", async ()
   assert.equal(await waitFor(() => options.locator("#profileList li.profile").count(), 2, 3000), 2);
   await options.close();
 });
+
+// Review Part 3 M5: importing a friend's settings file must not silently
+// replace the student's own saved profiles.
+test("importing a file with profiles asks before replacing saved ones", async () => {
+  await clearLocal(env.sw);
+  await setSettings(env.sw, {});
+  const mine = { mine0001: { name: "Mine", settings: { theme: { colours: { bg: "#010203" } } } } };
+  await setLocal(env.sw, { profiles: mine });
+  const theirs = { app: "easel", exportVersion: 2, settings: JSON.parse(JSON.stringify(await getLocal(env.sw, "settings"))),
+    data: { profiles: { their0001: { name: "Theirs", settings: { theme: { colours: { bg: "#0a0b0c" } } } } } } };
+  const file = path.join(fs.mkdtempSync(path.join(os.tmpdir(), "easelProfiles")), "friend.json");
+  fs.writeFileSync(file, JSON.stringify(theirs));
+  const options = await openOptions();
+  const asked = [];
+  options.on("dialog", (d) => { asked.push(d.message()); d.dismiss().catch(() => {}); });
+  await options.locator("#importFile").setInputFiles(file);
+  assert.equal(await waitFor(async () => asked.length, 1, 3000), 1);
+  assert.match(asked[0], /1 saved profile/);
+  await new Promise((r) => setTimeout(r, 400));
+  assert.deepEqual(Object.keys(await getLocal(env.sw, "profiles")), ["mine0001"]);
+  await options.close();
+});
