@@ -16,7 +16,7 @@
     for (const key of rule.targets || []) {
       const el = selectors.elements && selectors.elements[key];
       const css = el && el.css;
-      if (typeof css === "string" && SAFE_SELECTOR.test(css)) out.push(css);
+      if (typeof css === "string" && el.status !== "missing" && SAFE_SELECTOR.test(css)) out.push(css);
     }
     return out;
   }

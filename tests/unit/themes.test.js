@@ -414,3 +414,12 @@ test("privacy css also goes into the dark stylesheet", () => {
   const s = withPrivacy({ enabled: true });
   assert.ok(CO.themes.cssFor(s, S, { dark: true }).includes("filter:blur(6px)"));
 });
+
+// Review Part 2 M5: a selector marked missing must never be used.
+test("a selector marked missing is never painted", () => {
+  const fake = { ...S, elements: { ...S.elements, gone: { css: ".goneThing", status: "missing" }, here: { css: ".hereThing", status: "unverified" } },
+    paint: [{ role: "bg", targets: ["gone", "here"], props: ["background-color"] }] };
+  const css = CO.themes.buildCss(theme({ bg: "#112233" }), fake);
+  assert.ok(css.includes(".hereThing"), css);
+  assert.ok(!css.includes(".goneThing"), css);
+});
