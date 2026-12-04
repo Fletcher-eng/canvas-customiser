@@ -217,6 +217,26 @@
     await reload();
   });
 
+  // Every stored link goes, also one whose row a reset or an old import
+  // already removed, so no secret can stay behind out of sight.
+  async function deleteAll() {
+    const ids = new Set([...Object.keys(await readSecrets(CO.KEYS.feedSecrets)), ...Object.keys(await readSecrets(CO.KEYS.feedEvents))]);
+    for (const f of settings.feeds) ids.add(f.id);
+    for (const id of ids) await forget(id);
+    await reload();
+    return ids.size;
+  }
+
+  $("deleteFeeds").addEventListener("click", async () => {
+    if (!confirm("Delete every saved calendar link and its events? This cannot be undone.")) return;
+    try {
+      const n = await deleteAll();
+      say(n ? "All calendar links were deleted." : "There were no calendar links to delete.");
+    } catch (err) {
+      say(err.message);
+    }
+  });
+
   ext.storage.onChanged.addListener((changes, areaName) => {
     if (areaName !== "local") return;
     if (changes[CO.KEYS.settings]) {
@@ -224,7 +244,7 @@
     }
   });
 
-  CO.feedsPanel = { reload, say };
+  CO.feedsPanel = { reload, say, deleteAll };
   render();
   store.load().then((r) => {
     settings = r.settings;

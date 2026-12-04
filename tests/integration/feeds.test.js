@@ -213,3 +213,51 @@ test("a feed redirect to the same host works and one to another host is refused"
     ["network log", JSON.stringify(await getLocal(env.sw, "networkLog") || [])]]) assertNoSecret(label, text);
   await second.options.close();
 });
+
+// Review Part 1 W6: after a reset the secret link must not linger with no
+// way to delete it from the settings page.
+async function seedFeed(id) {
+  await setSettings(env.sw, { feeds: [{ id, name: "Biology class", enabled: true }] });
+  await env.sw.evaluate(({ id, url }) => chrome.storage.local.set({
+    feedSecrets: { [id]: url, orphan01: url + "?x=1" },
+    feedEvents: { [id]: { events: [] }, orphan01: { events: [] } },
+  }), { id, url: feedUrl() });
+}
+
+test("Reset everything says it deletes calendar links, and does", async () => {
+  await seedFeed("feedaaaa");
+  const { options } = await openOptions();
+  const asked = [];
+  options.on("dialog", (d) => { asked.push(d.message()); d.accept(); });
+  await options.getByRole("button", { name: "Reset everything" }).click();
+  assert.equal(await waitFor(async () => JSON.stringify((await getLocal(env.sw, "feedSecrets")) || {}), "{}", 4000), "{}");
+  assert.match(asked.join(" "), /calendar links/);
+  assert.deepEqual((await getLocal(env.sw, "feedEvents")) || {}, {});
+  assert.deepEqual((await getLocal(env.sw, "settings")).feeds, []);
+  await options.close();
+});
+
+test("Delete all calendar links removes every link, even one no row shows", async () => {
+  await seedFeed("feedbbbb");
+  const { options } = await openOptions();
+  const asked = [];
+  options.on("dialog", (d) => { asked.push(d.message()); d.accept(); });
+  await options.getByRole("button", { name: "Delete all calendar links" }).click();
+  assert.equal(await waitFor(async () => JSON.stringify((await getLocal(env.sw, "feedSecrets")) || {}), "{}", 4000), "{}");
+  assert.equal(asked.length, 1);
+  assert.deepEqual((await getLocal(env.sw, "feedEvents")) || {}, {});
+  assert.deepEqual((await getLocal(env.sw, "settings")).feeds, []);
+  assert.match(await options.locator("#feedStatus").textContent(), /deleted/);
+  assertNoSecret("status", await options.locator("#feedStatus").textContent());
+  await options.close();
+});
+
+test("Delete all calendar links does nothing when the question is answered no", async () => {
+  await seedFeed("feedcccc");
+  const { options } = await openOptions();
+  options.on("dialog", (d) => d.dismiss());
+  await options.getByRole("button", { name: "Delete all calendar links" }).click();
+  await new Promise((r) => setTimeout(r, 500));
+  assert.equal(Object.keys(await getLocal(env.sw, "feedSecrets")).length, 2);
+  await options.close();
+});

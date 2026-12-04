@@ -374,10 +374,13 @@
   });
 
   document.getElementById("resetAll").addEventListener("click", async () => {
-    if (!confirm("Reset every Easel setting? A backup is kept.")) return;
+    if (!confirm("Reset every Easel setting? Your calendar links are deleted too. A backup of your settings is kept.")) return;
     try {
       settings = await store.resetAll();
       render();
+      // The feed rows are gone with the settings, so the secret links must
+      // go too, or nothing on this page could delete them.
+      await CO.feedsPanel.deleteAll();
       await syncDomains();
       say("Everything is back to normal.");
     } catch (err) {
