@@ -26,6 +26,14 @@ test("stripImports handles strings, unterminated comments and imports with no se
   assert.equal(C.stripImports(42), "");
 });
 
+// Review Part 3 M3: CSS also ends a string at a carriage return and a form feed.
+test("stripImports ends a string at a carriage return or form feed too", () => {
+  for (const end of ["\r", "\f", "\r\n"]) {
+    const out = C.stripImports('a{b:"x' + end + '}@import url(e.css);');
+    assert.ok(!/import/i.test(out), JSON.stringify(out));
+  }
+});
+
 test("forRoute joins enabled matching snippets in order with a safe name comment", () => {
   const list = [
     { id: "aaaaaaaa", name: "Dash */ body{x:1} /*", enabled: true, pages: ["dashboard"], css: "a{color:red}" },

@@ -19,7 +19,7 @@
       const ch = s[i];
       if (ch === '"' || ch === "'") {
         let j = i + 1;
-        while (j < s.length && s[j] !== ch && s[j] !== "\n") j += s[j] === "\\" ? 2 : 1;
+        while (j < s.length && s[j] !== ch && !/[\n\r\f]/.test(s[j])) j += s[j] === "\\" ? 2 : 1;
         out += s.slice(i, j + 1);
         i = j + 1;
         continue;
