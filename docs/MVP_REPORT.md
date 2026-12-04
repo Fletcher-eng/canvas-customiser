@@ -36,13 +36,14 @@ Three honest warnings first:
 
 ## Real numbers
 
-From the final commit (see the end of this file):
+From the final commit of Stage 8 (see the end of this file):
 
-* `npm test`: 518 passed, 0 failed.
-* `npm run test:int`: 229 passed, 0 failed (run once on the final code, as the author asked; 215 before this stage).
+* `npm test`: 533 passed, 0 failed (518 before Stage 8).
+* `npm run test:int`: 252 passed, 0 failed (229 before Stage 8). One full run before that had one timing failure in a new test (the Delete all calendar links message was read before it showed); the test now waits for it, and the next full run passed.
 * `node tools/audit.mjs`: 0 findings.
-* Sizes (`npm run build`): core scripts 145.9 KB of 150 KB, lazy modules 228.4 KB of 300 KB, package 608.5 KB of 1 MB. The zips are about 210 KB each.
-* Accessibility: `KNOWN_PROBLEMS` is empty. Seven problems found by reading the code are still open (see `docs/A11Y_FINDINGS.md`, items 8 and 10 to 15).
+* Sizes (`npm run build`): core scripts 146.7 KB of 150 KB, lazy modules 232.4 KB of 300 KB, package 615.7 KB of 1 MB. The core limit was not raised; about 3.3 KB of core is still free.
+* Accessibility: `KNOWN_PROBLEMS` is empty and every problem in `docs/A11Y_FINDINGS.md` is fixed (15, the cat, needs no fix). No real screen reader was run.
+* The product tour measures the dashboard load event with everything on against the same page with no Easel: about 45 to 50 ms against about 20 ms in the test machine (the limit in the test is 1.5 seconds more).
 
 ## Check these first on your real Canvas (riskiest first)
 
@@ -54,7 +55,7 @@ Do them in this order. For each one, if it goes wrong, send back a screenshot (w
 4. **The theme first paint.** Reload the dashboard a few times. *Failure:* a white flash before the colours, or colours that stay old after a change.
 5. **Layout switches** (slim menu, hide right side, focus mode, compact). *Failure:* content under the menu, cut off text, a page that cannot scroll. Focus mode must always leave with the Exit button or Escape.
 6. **Privacy mode on the grades page.** Look at the Total line in the right column, the score cells and your name and picture. *Failure:* anything sharp. Note exactly which part.
-7. **Course cards, GPA and What if** with your real courses. *Failure:* empty cards, wrong scores, or the What if widget warning that its number differs from Canvas. Send the course's group weights and drop rules (no names).
+7. **Course cards, GPA and What if** with your real courses. *Failure:* empty cards, wrong scores, or the What if widget warning that its number differs from Canvas. Send the course's group weights and drop rules (no names). Then log out and log in as someone else on the same browser (a parent's account is fine): their own courses must show, never yours.
 8. **Next due, To do and Agenda.** Compare with your Canvas planner. *Failure:* missing or doubled items, wrong times.
 9. **A calendar feed** (your Canvas calendar link or a Google one). *Failure:* "another address" for a link that works in a calendar app.
 10. **Search** (Ctrl+K) for an assignment in a course. *Failure:* nothing found that Canvas's own search finds.
@@ -74,6 +75,8 @@ Everything else is in `docs/TEST_CHECKLIST.md`, section by section.
 * Calendar feed redirects on real calendar sites.
 * `userScripts.execute`, its error messages, and the Allow User Scripts flow.
 * Everything about Firefox, including whether it sends a document id and has `userScripts.execute`.
+* The `/api/v1/users/self` answer on your Canvas, which Easel now asks once per page to keep one student's cached grades away from another.
+* Closed shadow roots: the test build keeps them open so the tests can look inside, so the closed ones were only tried in one test (the search box) and in Node.
 * Keyboard shortcuts on Windows with Alt (Alt+F can open the browser menu), on Macs, and on other keyboard layouts.
 
 ## What was left out on purpose
@@ -83,12 +86,17 @@ Everything else is in `docs/TEST_CHECKLIST.md`, section by section.
 * No writing back to Canvas, no grading periods, no yearly repeating calendar events.
 * Custom scripts cannot be stopped once running; a script can call `easel.onSuspend(fn)` to stop itself when Easel steps back.
 
-## Skipped or not finished in this stage
+## Done in Stage 8 (the clean up)
 
-* **Task 2 (cross feature safety tests):** only the most important one was written (`tests/integration/safety.test.js`: with every feature on, quiz pages and suspended tool pages get nothing). Not written: the safe mode trace count test, the "features off leave the page unchanged" style comparison, the extension reload test and the missing module console check.
-* **Task 5 (the whole product tour test):** skipped, with its load time measurement.
-* **Accessibility audit:** not extended screen by screen for the Stage 6 editors, profiles and master reset (they are covered by the settings page walk only). Items 8 and 10 to 15 in `docs/A11Y_FINDINGS.md` are still open.
-* **Review items not fixed:** Part 1 W4 (frame records kept after a wrapper is removed), W6 (Reset everything keeps saved feed links; Master reset removes them), W7 (Canvas cache not keyed by user), W8 (open shadow roots), W10 (the page copy holds the school address list); Part 1 minors; Part 2 minors M1 to M7; Part 3 W6 (never drop with one droppable item, needs a real course to confirm), M1 to M8 (except M7, the configureWorld fallback, which was done). Each needs either a real Canvas to confirm or more core space than was left.
+* **Review fixes, privacy first.** The Canvas data cache is filed under a hash of who is signed in and dropped when someone else signs in or Canvas says you are signed out (Part 1 W7). Easel's panels on Canvas pages use closed shadow roots, so page scripts cannot read your notes or grades (W8). The page copy keeps only a yes or no for its own site, not your list of school addresses (W10). Frames inside a removed Canvas editor let go of their documents (W4). Reset everything now deletes calendar links too and says so, and a new "Delete all calendar links" button deletes every link, also hidden ones (W6).
+* **Small review fixes:** custom CSS strings end at a carriage return or form feed (Part 3 M3); a selector marked missing is never used (Part 2 M5); Escape while typing in a box keeps focus mode on (Part 2 M4); course search results that stop matching drop out (Part 2 M1, first half); the search "dark mode" action is hidden while a schedule is set (Part 2 M2); the shortcut recorder stops when its button loses focus (Part 2 M3); a stray file in `src` stops the build (Part 2 M7, already done by the audit, now tested); the popup names changed sections in plain words (Part 3 M6); importing settings asks before replacing your profiles (Part 3 M5); the grade trend comment matches the code (Part 1 M6); a dashboard only cat no longer loads the widgets everywhere (Part 1 M10); the first paint never applies custom CSS on a course page (Part 3 M2).
+* **Safety tests** from the Stage 7B plan, Task 2, all written: moving into a quiz page in place and back, safe mode leaves no trace and stops watching, features switched off leave every computed style as on a page without Easel, no console message in any world says a module is missing, and an extension reload with a tab open throws nothing.
+* **Accessibility:** findings 8 and 10 to 14 fixed, each with a new check or test that failed first; the audit now covers the Stage 6 screens with content in them, the popup's profile list, the pet and two widgets of one type.
+* **The whole product tour test** (`tests/integration/tour.test.js`), with the load time comparison.
+
+## Still not done
+
+* **Review items left open, with the reason:** Part 1 M1 (WKST in weekly repeats), M2 (unsupported repeat rules shown as one event), M7 (a total work limit for one feed) and M8 (unknown keys in an imported file): each needs more work than a clean up stage, and none is a privacy or safety problem. Part 1 M4 (`?easel_safe=1` stays on for every page): left as it is, because it only turns safe mode on, and the checklist says so. Part 1 M9 and Part 3 W6 (grade rules): need a real course to check. Part 2 M1, second half (the search box reads the course from the page once), M6 (Back to top may cover the menu's collapse button): need a real Canvas to see. Part 3 M1 (course looks in the page copy are not dropped oldest first) and M4 (the custom script error channel): would cost core space or touch code that was never run in a real browser. Part 3 M8 is a store review note, handled in the documents.
 
 ## When something looks broken
 
@@ -120,6 +128,17 @@ Everything else is in `docs/TEST_CHECKLIST.md`, section by section.
 * The dark pass page limit now applies to its first pass only.
 * The W2 and W3 shortcut fixes share one commit, and the feed redirect build test update landed in the privacy blur commit.
 * Five existing tests were changed because the behaviour they described was changed on purpose: the feed redirect unit test, the build test's feed check, the lazy loader "no document id" test, the export tests that exported data of widgets that did not exist, and the reset and user script tests that expected registration. The zip test's CRC check now uses its own code.
+
+### Stage 8 decisions
+
+* To know who is signed in, every page that reads Canvas data asks `/api/v1/users/self` once, uncached. Only a SHA 256 hash of the site and the id (first 24 characters) is used in cache keys. When that answer has no id, nothing is cached on that page. Tests that listed the exact Canvas requests a widget makes now include this one, and three Agenda and To do tests now wait for Canvas rows as well as feed rows, since Canvas data arrives one request later.
+* Shadow roots are closed unless the test build sets `CO.openRoots` (added next to `CO.testHosts`), because a build test checks that the release `ns.js` never mentions `testHosts`. Easel finds focus inside its own roots through `CO.deepActive`.
+* The page copy's `domains` list became `ok` (a yes or no). An older copy with the list is not trusted, so the very first load after the update can miss the fast first paint once.
+* Reset everything deletes calendar links (with the confirm text saying so) rather than only warning, because a link with no row is a secret nobody can see or delete.
+* In the accessibility walk, a code box whose hint (through `aria-describedby`) says to press Escape is left with Escape then Tab, as the hint tells a person to.
+* The extension reload test checks the open tab only: in this test browser an unpacked extension does not come back after `runtime.reload`, so the new worker could not be tested.
+* "Features off leave the page unchanged" and the tour's load time compare with the same page on `localhost`, where no Easel script runs, instead of a second browser with Easel switched off.
+* The mock server's rate limit switch skips the "who is signed in" request, so the rate limit test still slows down the request it means.
 
 ## Commit
 

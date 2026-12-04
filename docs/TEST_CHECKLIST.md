@@ -34,12 +34,14 @@ Tips:
 | Notes: type `# Title`, `* item`, `* [ ] box`, `**bold**`, Done | It shows as formatted text | [ ] |
 | Countdown: pick a date | It counts down; it says Done at the time | [ ] |
 | Courses: compare with your Canvas cards | Same courses, colours and nicknames; hidden grades say Hidden | [ ] |
+| Log out, log in as someone else on the same browser (a parent or friend), open the dashboard within five minutes | Their courses and grades show, never yours (unverified: the `/api/v1/users/self` answer on your Canvas) | [ ] |
 | To do: compare with the Canvas planner or To Do list | Same items and due dates, overdue first (unverified: the planner item shape) | [ ] |
 | To do: tick an item, then look in Canvas | It hides in Easel only; Canvas is unchanged | [ ] |
 | Agenda: with a feed added (section 6) | Today, Tomorrow and the next days, in your time zone | [ ] |
 | The cat: Settings, Widgets and pet, Show the cat | It walks, sits and sleeps; never on a quiz page | [ ] |
 | Move to another page inside Canvas without reloading (new dashboard) | Widgets come back within about a second | [ ] |
 | Next due and Quick links widgets | Next due shows countdowns; Quick links opens your links | [ ] |
+| If you use a screen reader: Next due, two Notes widgets, the dock | Next due says "Due in 2 days 4 hours"; the Notes widgets are called Notes and Notes 2; the dock is a group (no real screen reader was run) | [ ] |
 
 ## 3. Dark mode
 
@@ -88,6 +90,7 @@ Tips:
 | Agenda and To do | Classroom due dates appear, tagged Calendar, at the right times | [ ] |
 | Network log | Lists the feed site, never the full link | [ ] |
 | Remove the feed | It leaves the Agenda and the list | [ ] |
+| Add a feed again, then Delete all calendar links and answer OK | Every link and its events are gone, and it says so | [ ] |
 
 ## 7. Layout and privacy
 
@@ -97,6 +100,7 @@ Tips:
 | Hide the school logo, Help item, right side panel, breadcrumbs, one at a time | Only that part goes; the page still scrolls (unverified: layout rules) | [ ] |
 | Popup, Focus mode | Only the content shows, centred; an "Exit focus mode" button shows (unverified: layout rules) | [ ] |
 | Press Escape, or click Exit focus mode | Everything comes back | [ ] |
+| In focus mode, type in a Canvas search or filter box and press Escape | Focus mode stays on | [ ] |
 | Popup, Compact mode on a course page and a table page | Less spacing, nothing cut off | [ ] |
 | Back to top button | Shows after you scroll down; brings you back up | [ ] |
 | Popup, Privacy mode | Your name, avatar and grades on the grades page are blurred, including the Total line in the right column (unverified: privacy blur targets, the total was added as a guess) | [ ] |
@@ -110,6 +114,8 @@ Tips:
 | Check | Expected | Done |
 | --- | --- | --- |
 | Press Ctrl+K (Cmd+K on a Mac) on the dashboard | The search box opens | [ ] |
+| Type a few letters | The line under the list says how many results there are | [ ] |
+| With dark mode on a schedule, open search and type dark | No "Turn dark mode" action shows, so the schedule is kept | [ ] |
 | Type part of a course name, Enter | That course opens | [ ] |
 | On a course page, type part of an assignment name | It appears after a short pause | [ ] |
 | Press Ctrl+K while typing in a comment box or the rich text editor | Search does not open | [ ] |
@@ -145,6 +151,7 @@ Tips:
 | Check | Expected | Done |
 | --- | --- | --- |
 | Save a light profile and a dark profile, switch in the popup | The open tab repaints at once | [ ] |
+| Import a settings file that has profiles while you have saved ones | It asks before replacing your profiles; Cancel changes nothing | [ ] |
 | Change a colour, then switch | It warns about unsaved changes first | [ ] |
 | Map the dark profile to one course | That course is dark, others and the dashboard are not, with no flash | [ ] |
 
@@ -158,7 +165,7 @@ Tips:
 | Add `?easel_safe=1` to a Canvas address | Easel turns off on every page until you switch safe mode off again | [ ] |
 | Open a quiz (taking it, the page ending in `/take`), also a New Quiz | Easel does nothing at all there (unverified: New Quizzes were never checked) | [ ] |
 | Open a New Quiz in a course whose address has a `~` or `sis_course_id:` in it | Easel does nothing at all there | [ ] |
-| Settings, Backup, Reset everything | Settings go back to the start; a backup is kept | [ ] |
+| Settings, Backup, Reset everything | It says calendar links are deleted too; settings go back to the start, the feed list is empty, and a backup is kept | [ ] |
 | Master reset: type RESET | Every Easel key is cleared; Easel works like a new install | [ ] |
 | On a mapped course with focus mode in its profile, press Exit focus mode | Focus mode leaves (course profiles never change focus or privacy) | [ ] |
 | A calendar feed whose link redirects to the same site | It loads (unverified on real calendar sites) | [ ] |

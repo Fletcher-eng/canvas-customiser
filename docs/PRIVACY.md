@@ -8,12 +8,12 @@ Everything is saved on your device in the browser's local extension storage: you
 
 Two smaller copies also stay on the device:
 
-* The Canvas page's own storage holds Easel's current page styles and your school addresses, so the theme shows at once. Canvas can read it. It holds no grades, names or notes.
-* Canvas data the widgets read is kept in the browser's session storage until the browser closes, and reused for up to five minutes. The words you type in the search box are never stored: they stay in the open tab's memory only.
+* The Canvas page's own storage holds Easel's current page styles and a yes or no for whether Easel may paint that one site, so the theme shows at once. Canvas can read it. It holds no school addresses, grades, names or notes.
+* Canvas data the widgets read is kept in the browser's session storage until the browser closes, and reused for up to five minutes. It is filed under a scrambled code (a hash) of who is signed in, never your Canvas id itself, and it is all deleted when a different person signs in or Canvas says you are signed out. To know who is signed in, Easel asks your school's Canvas once per page (`/api/v1/users/self`). The words you type in the search box are never stored: they stay in the open tab's memory only.
 
 ## What Easel reads
 
-Easel reads the Canvas pages you open and your own Canvas data (courses, colours, planner items, assignment groups and, when you search, the open course's assignments and pages) from your school's Canvas site, using the login you already have. It only reads. It never changes anything in Canvas. It switches itself off on quiz taking pages and on course pages that hold a quiz or another tool (New Quizzes start that way); this was tested on copies of Canvas pages, not yet on a real Canvas.
+Easel reads the Canvas pages you open and your own Canvas data (who is signed in, courses, colours, planner items, assignment groups and, when you search, the open course's assignments and pages) from your school's Canvas site, using the login you already have. It only reads. It never changes anything in Canvas. It switches itself off on quiz taking pages and on course pages that hold a quiz or another tool (New Quizzes start that way); this was tested on copies of Canvas pages, not yet on a real Canvas.
 
 ## What leaves your device
 
@@ -29,11 +29,15 @@ Custom CSS and JavaScript you write or import yourself can make its own requests
 
 ## What Easel never does
 
+Easel's own panels on Canvas pages (widgets, search, buttons) are closed to the page's own scripts, so a script on the Canvas site cannot read your notes, grades or calendar events out of them.
+
+
 No accounts, analytics, tracking, ads or selling of data, and no code downloaded from anywhere. Everything Easel runs is inside the extension.
 
 ## How to delete everything
 
-* Reset everything in settings puts every setting back to the start. It leaves notes, custom code and saved calendar links in storage; use Master reset to delete those too.
+* Reset everything in settings puts every setting back to the start and deletes every saved calendar link with its events. It leaves notes and custom code in storage; use Master reset to delete those too.
+* Delete all calendar links, in the Calendar feeds section, deletes every saved calendar link and its events, also one that no longer shows in the list.
 * Master reset in settings deletes every key Easel stores, the cached Canvas data, and gives back the permissions you allowed.
 * Removing the extension deletes all of its storage. The style copy in the Canvas page's storage goes when you clear that site's data in the browser.
 
