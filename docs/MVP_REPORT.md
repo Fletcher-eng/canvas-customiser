@@ -13,7 +13,7 @@ Three honest warnings first:
 * **Themes:** your own colours, stock themes, a theme library you can save, share and import.
 * **Dark mode:** on, off or on a schedule (times or sunset), four dark presets, a pass that darkens hard coded white boxes, and darker tool frames.
 * **Look:** gradients (also moving), a background picture, Google fonts (after you agree), text size.
-* **Widgets:** clock, notes (simple markdown), countdown, course cards, to do, agenda, GPA, What if grades, grade trend, Next due, Quick links, and a cat that walks along the page. They sit on a 12 column grid at the top of the dashboard and push Canvas's own content down. Customise widgets lets you drag them by the header, resize them in whole cells, use the keyboard, add more, or start from a ready made layout.
+* **Widgets:** clock, notes (simple markdown), countdown, course cards, to do, agenda, GPA, What if grades, grade trend, Next due, Quick links, and a cat that walks along the page. They sit on a 12 column grid at the top of the dashboard and push Canvas's own content down. Customise widgets lets you drag them by the header, resize them in whole cells, use the keyboard, add more, or start from a ready made layout. A right rail beside the dashboard holds widgets too (it stays in view as you scroll), and every widget can have sharp, soft, round or pill corners and a flat, outlined, raised, glass or gradient style. The To do widget groups items into Overdue, Today, Tomorrow, This week and Later, shows as a list, cards or chips, and gives a preview when you point at a row.
 * **Grades:** GPA with your scale, credits and Honors or AP; What if scores and a target finder; an optional daily grade history.
 * **Calendar feeds:** any iCal link (for example Google Classroom) in the Agenda and To do widgets.
 * **Layout:** slim main menu, hide the logo, Help, right side panel or breadcrumbs; focus mode with an exit button and Escape; compact mode; back to top.
@@ -35,6 +35,8 @@ Three honest warnings first:
 5. For custom scripts: Chrome 135 or newer. In Chrome 138 and newer also turn on "Allow User Scripts" on Easel's Details page.
 
 ## Real numbers
+
+After Stage 9C: `npm test` 580 passed, 0 failed; `npm run test:int` 284 passed, 0 failed; `node tools/audit.mjs` 0 findings; core scripts 149.5 KB of 150 KB, lazy modules 329.2 KB of 340 KB (the limit was 300 KB before this stage), package 723.3 KB of 1 MB. `KNOWN_PROBLEMS` is still empty.
 
 After Stage 9B: `npm test` 569 passed, 0 failed; `npm run test:int` 268 passed, 0 failed; `node tools/audit.mjs` 0 findings; core scripts 149.0 KB of 150 KB, lazy modules 294.6 KB of 300 KB, package 681.9 KB of 1 MB. `KNOWN_PROBLEMS` is still empty.
 
@@ -61,6 +63,7 @@ Do them in this order. For each one, if it goes wrong, send back a screenshot (w
 8. **Next due, To do and Agenda.** Compare with your Canvas planner. *Failure:* missing or doubled items, wrong times.
 9. **A calendar feed** (your Canvas calendar link or a Google one). *Failure:* "another address" for a link that works in a calendar app.
 10. **Widgets above your dashboard (Stage 9B).** Add the starter layout and look at the top of your dashboard. The Dashboard heading and your cards must start just below the widgets, with nothing hidden under them. Collapse the main menu, switch the dashboard between card and list view, and make the window narrow. *Failure:* widgets on top of the heading or cards, widgets off to one side of the content, or a gap that does not close when you remove widgets. Send a screenshot and the health report; the report says "Widgets above the dashboard" is missing if `#content` was not found, and then the widgets float without pushing anything.
+10. **The right rail (Stage 9C).** Open Customise widgets, choose Starter layouts, Right rail. Next due and To do must sit in a column at the right of the dashboard, beside Canvas's own content and not on top of it; the dashboard cards must make room on their right. Scroll down: the rail must stay in view and stop at the end of the content. Try it with Canvas's right side panel shown and hidden (the Layout setting "Hide the right side panel"), and make the window narrower than 1000 px: the rail widgets must move into the band at the top. *Failure:* the rail covers the cards or the right side panel, a gap that stays when the rail is gone, or a rail that jumps while scrolling. Send a screenshot and the health report.
 10. **Search** (Ctrl+K) for an assignment in a course. *Failure:* nothing found that Canvas's own search finds.
 11. **Custom scripts** (if you want them): save `document.title = "Easel test";`, turn it on, reload. *Failure:* the title does not change, or the panel never says ready. Send the panel text and your Chrome version.
 12. **Firefox** (only if you want a Firefox version later).
@@ -157,9 +160,29 @@ Decisions and deviations:
 
 * The plan's "unread" dot on course cards was not added: the course data Easel reads has no unread count.
 * The dock and palette now sit above the band as their own layers, and tinted controls with words use opaque tints and the text colour, because the accessibility check (now able to read `color-mix` colours) found low contrast there.
-* The lazy limit was not raised: lazy modules are 294.6 KB of 300 KB. The next stage will likely need the 340 KB the plan allows.
+* The lazy limit was not raised: lazy modules are 294.6 KB of 300 KB. The next stage will likely need the 340 KB the plan allows. (Stage 9C did raise it to 340 KB.)
 * Changed tests, because the behaviour changed on purpose: every widget test now places widgets by cell; the edit mode drag, key and grid tests measure cells instead of 8 pixel steps; the hostile layout test checks no overlaps inside the grid instead of "inside the window", since the page now grows; tests that tick a to do row wait for its short strike through; the GPA test reads the number once it has counted up; the trend test waits for its data and looks for the chart by its role, since the header icons are SVGs too; the options test uses the three new controls.
 * The product tour's load event with everything on is now about 30 to 35 ms against 15 to 20 ms without Easel in the test machine.
+
+### Stage 9C: right rail, widget shapes and a better To do
+
+What changed:
+
+* Settings version 10. Each widget has a `rail` flag; new `widgets.railWidth` (240 to 420 px, 320 by default), `widgets.railSticky`, `widgets.radius` (sharp, soft, round, pill) and `widgets.style` (flat, outlined, raised, glass, gradient). Older settings get the defaults; nothing moves to the rail by itself.
+* The right rail is a one column grid at the right of `#content`. Easel adds the rail's width to the right padding of `#content` so Canvas's content makes room, or the rail floats over it when "Push Canvas content below widgets" is off. Below 1000 px the rail widgets fold into the band, two across; that is only a view and is never saved. The rail follows the page while you scroll when it fits the window, and never in Customise mode.
+* Customise mode: the rail shows as a dashed column with its own Add tile. Drag a widget across to move it between the band and the rail (it takes the width of the side it is over), or use the "Move to rail" and "Move to main area" buttons on each widget. Two starter layouts: Top band and Right rail.
+* Shapes: the options page has a Widget shapes group with a live sample, and a Right rail group with the width and the sticky switch. Each widget's gear has a Look part (Corners and Style) that can differ from the rest; "Match the rest" is the default. Glass falls back to a solid surface when the browser has no blur or the system asks for less transparency.
+* To do: groups Overdue, Today, Tomorrow, This week and Later with a count; each row has a round, rounded or square tick box, a course colour dot, an icon for the kind, the points and a due chip. Show as list, cards or chips. Pointing at a row or tabbing to it shows a preview card built only from what the widget already has; no new Canvas request is made.
+
+Decisions and deviations:
+
+* The lazy limit was raised from 300 KB to 340 KB in `tools/build.mjs` and `tools/audit.mjs`, as the plan allows. Core stayed under 150 KB.
+* An empty rail is not shown in Customise mode while there are widgets in the band, because showing it would narrow the band and move every widget under the pointer. The Right rail starter, "Move to rail" and the palette's Right rail layout make the rail appear.
+* The per widget Look is stored inside the widget's own options (`config.look`), so it needed no core code.
+* Course dots use the colours the Courses widget already loaded; without them each course gets a steady colour made from its id.
+* The gradient style uses the theme's gradient or accent colour, not the course colours.
+* Changed tests, because the behaviour changed on purpose: the To do group headings now carry a count and Tomorrow and This week are their own groups; the request list check sorts the addresses; the schema tests expect version 10 and the `rail` flag; the build and audit tests expect 340 KB.
+* Screenshots of the mock Canvas, not the real one, are in `docs/screens`: `railLight.png`, `railDark.png`, `railCustomise.png` (a widget being dragged into the rail), `todoViews.png` (list, cards and chips) and `widgetShapes.png` (the five styles).
 
 ## Commit
 
