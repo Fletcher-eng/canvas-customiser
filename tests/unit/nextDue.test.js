@@ -22,7 +22,8 @@ test("countdown text on a fixed clock", () => {
 test("the next due widget is registered with the planned size and fields", () => {
   const def = CO.widgets.get("nextDue");
   assert.equal(def.label, "Next due");
-  assert.deepEqual(JSON.parse(JSON.stringify(def.size)), { w: 280, h: 200 });
+  assert.deepEqual(JSON.parse(JSON.stringify(def.size)), { cols: 4, rows: 3 });
+  assert.deepEqual(JSON.parse(JSON.stringify(def.min)), { cols: 3, rows: 2 });
   assert.deepEqual(JSON.parse(JSON.stringify(def.defaults)), { items: 3, showFeeds: true });
   const n = CO.widgets.normaliseConfig(def, { items: 20, showFeeds: false });
   assert.equal(n.items, 8);
