@@ -55,6 +55,18 @@ test("normal build succeeds with a valid manifest", () => {
   assert.match(b.stdout, /Lazy modules: [0-9.]+ KB of 300\.0 KB/);
 });
 
+// Review Part 2 M7: a stray file in src must never reach the store zip.
+test("the build fails on a stray file in src", () => {
+  for (const stray of [".DS_Store", "core/injector.js.bak", "widgets/notes.test.js~"]) {
+    const src = path.join(fs.mkdtempSync(path.join(os.tmpdir(), "easelSrc")), "src");
+    fs.cpSync(path.join(ROOT, "src"), src, { recursive: true });
+    fs.writeFileSync(path.join(src, stray), "x");
+    const b = build(["--src", src]);
+    assert.equal(b.code, 1, stray);
+    assert.ok((b.stderr + b.stdout).includes(stray), stray + ": " + b.stderr);
+  }
+});
+
 test("the build fails when a lazy module file is missing", () => {
   const src = path.join(fs.mkdtempSync(path.join(os.tmpdir(), "easelSrc")), "src");
   fs.cpSync(path.join(ROOT, "src"), src, { recursive: true });
