@@ -194,3 +194,51 @@ test("many random layouts and moves never overlap and stay compact", () => {
     }
   }
 });
+
+// Stage 9C: the rail is a grid of one column, worked out with the same rules.
+test("one column: compaction stacks rail items top to bottom with no gaps", () => {
+  const out = G.compact([it("a", 0, 5, 1, 3), it("b", 0, 0, 1, 2), it("c", 0, 2, 1, 4)], 1);
+  assert.deepEqual(pos(out), { a: [0, 6, 1, 3], b: [0, 0, 1, 2], c: [0, 2, 1, 4] });
+  noOverlap(out, 1);
+  compacted(out);
+});
+
+test("one column: a wide item is cut down to the single column", () => {
+  const out = G.compact([it("a", 7, 0, 4, 3)], 1);
+  assert.deepEqual(pos(out), { a: [0, 0, 1, 3] });
+});
+
+test("one column: dropping an item above another moves it up and pushes the other down", () => {
+  const base = [it("a", 0, 0, 1, 3), it("b", 0, 3, 1, 4)];
+  const up = G.place(base, "b", 0, 0, 1);
+  assert.deepEqual(pos(up), { b: [0, 0, 1, 4], a: [0, 4, 1, 3] });
+  const down = G.place(base, "a", 0, 9, 1);
+  assert.deepEqual(pos(down), { a: [0, 4, 1, 3], b: [0, 0, 1, 4] });
+  noOverlap(up, 1);
+  noOverlap(down, 1);
+});
+
+test("one column: resize changes only the height and pushes items below", () => {
+  const base = [it("a", 0, 0, 1, 2), it("b", 0, 2, 1, 2)];
+  const out = G.resize(base, "a", 5, 5, { cols: 1, rows: 2 }, 1);
+  assert.deepEqual(pos(out), { a: [0, 0, 1, 5], b: [0, 5, 1, 2] });
+  assert.deepEqual(pos(G.resize(base, "a", 1, 1, { cols: 1, rows: 2 }, 1)), pos(base));
+});
+
+test("one column: random rail layouts never overlap and never float", () => {
+  for (let n = 0; n < 200; n++) {
+    const list = [];
+    for (let i = 0; i < 1 + (n % 8); i++) list.push(it("r" + i, 0, Math.floor(Math.random() * 20), 1, 1 + Math.floor(Math.random() * 6)));
+    const c = G.compact(list, 1);
+    noOverlap(c, 1);
+    compacted(c);
+    const moved = G.place(c, "r0", 0, Math.floor(Math.random() * 30), 1);
+    noOverlap(moved, 1);
+    compacted(moved);
+  }
+});
+
+test("one column: the first free slot in the rail is below the last item", () => {
+  assert.deepEqual(plain(G.firstFreeSlot([it("a", 0, 0, 1, 3), it("b", 0, 3, 1, 2)], 1, 4, 1)), { col: 0, row: 5 });
+  assert.deepEqual(plain(G.firstFreeSlot([], 1, 4, 1)), { col: 0, row: 0 });
+});

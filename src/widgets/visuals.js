@@ -33,6 +33,14 @@
     up: "M8 12.5v-9M4.5 7L8 3.5L11.5 7",
     down: "M8 3.5v9M4.5 9L8 12.5L11.5 9",
     sparkle: "M8 2v3M8 11v3M2 8h3M11 8h3M4 4l1.5 1.5M10.5 10.5L12 12M4 12l1.5-1.5M10.5 5.5L12 4",
+    toRail: "M2.5 3h11v10h-11zM10 3v10M4.5 8h3.5M6.5 6l2 2-2 2",
+    toBand: "M2.5 3h11v10h-11zM2.5 6.5h11M8 13V9M6 11l2-2 2 2",
+    assignment: "M4 2.5h5.5l2.5 2.5v8.5H4zM9.5 2.5V5H12M6 8.5h4M6 11h2.5",
+    quiz: "M3 2.5h10v11H3zM5.5 6l1 1 2-2M5.5 10.5l1 1 2-2M10 6.5h1M10 11h1",
+    discussion: "M2.5 3.5h8v6h-4l-2.5 2v-2h-1.5zM10.5 6h3v5.5H12v1.5l-2-1.5H7",
+    page: "M4 2.5h8v11H4zM6 5.5h4M6 8h4M6 10.5h2.5",
+    event: "M2.5 4h11v9.5h-11zM2.5 7h11M5.5 2.5v3M10.5 2.5v3M5.5 10h2",
+    note: "M3 3h10v6.5L9.5 13H3zM9.5 13V9.5H13",
   };
 
   function svg(doc, tag, attrs) {
@@ -153,5 +161,22 @@
     return box;
   }
 
-  Object.assign(W, { allClear, icon, ICONS, motion, setMotion, ring, skeleton, countUp, roll, svgEl: svg });
+  // Course colours the Courses widget already loaded, so other widgets can
+  // show them without asking Canvas again. Until then a steady colour made
+  // from the course id stands in.
+  const colours = new Map();
+  const colourWatch = new Set();
+  function shareColours(courses, custom) {
+    for (const c of courses) if (c && c.id !== undefined) colours.set(String(c.id), CO.wutil.courseColour(c, custom));
+    for (const fn of colourWatch) CO.guard(fn, "widget colours")();
+  }
+  function colourFor(id) {
+    return colours.get(String(id)) || CO.wutil.courseColour({ id: String(id) }, null);
+  }
+  function watchColours(fn) {
+    colourWatch.add(fn);
+    return () => colourWatch.delete(fn);
+  }
+
+  Object.assign(W, { shareColours, colourFor, watchColours, allClear, icon, ICONS, motion, setMotion, ring, skeleton, countUp, roll, svgEl: svg });
 })();

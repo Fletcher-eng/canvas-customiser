@@ -125,9 +125,30 @@
       courseName: str(raw.context_name).slice(0, 200),
       dueAt: due,
       kind,
+      points: typeof p.points_possible === "number" && Number.isFinite(p.points_possible) && p.points_possible >= 0 ? p.points_possible : null,
       path: safePath(raw.html_url, origin),
       canvasDone: override.marked_complete === true || subs.submitted === true || subs.excused === true,
     };
+  }
+
+  // The to do list's groups: overdue, today, tomorrow, the rest of the
+  // next seven days, later, and items with no date at all.
+  function todoGroup(dueIso, nowMs) {
+    const u = urgency(dueIso, nowMs);
+    if (u === "overdue" || u === "none") return u;
+    const days = dayIndex(Date.parse(dueIso)) - dayIndex(nowMs);
+    return days <= 0 ? "today" : days === 1 ? "tomorrow" : days < 7 ? "week" : "later";
+  }
+
+  // A local calendar date, and the start of a day some days from now, for
+  // the planner's date range.
+  function isoDate(d) {
+    const pad = (n) => String(n).padStart(2, "0");
+    return d.getFullYear() + "-" + pad(d.getMonth() + 1) + "-" + pad(d.getDate());
+  }
+  function shiftDays(n) {
+    const d = new Date();
+    return new Date(d.getFullYear(), d.getMonth(), d.getDate() + n);
   }
 
   function countdownParts(targetMs, nowMs) {
@@ -164,6 +185,6 @@
   CO.wutil = {
     markPrivate, setPrivacy,
     newId, courseColour, gradeText, urgency,
-    normalisePlannerItem, countdownParts, safePath, dayIndex,
+    normalisePlannerItem, countdownParts, safePath, dayIndex, todoGroup, isoDate, shiftDays,
   };
 })();

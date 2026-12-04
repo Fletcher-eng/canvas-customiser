@@ -10,15 +10,7 @@
 
   const MINUTE = 60000;
 
-  function isoDate(d) {
-    const pad = (n) => String(n).padStart(2, "0");
-    return d.getFullYear() + "-" + pad(d.getMonth() + 1) + "-" + pad(d.getDate());
-  }
-
-  function shiftDays(n) {
-    const d = new Date();
-    return new Date(d.getFullYear(), d.getMonth(), d.getDate() + n);
-  }
+  const { isoDate, shiftDays } = CO.wutil;
 
   // Short on purpose so it fits beside a title: "2d 4h", "3h 10m", "45m".
   function countdownText(dueMs, nowMs) {

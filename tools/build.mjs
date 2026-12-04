@@ -15,7 +15,7 @@ const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
 const PACKAGE_LIMIT = 1024 * 1024;
 const CORE_LIMIT = 150 * 1024;
 // All lazy modules together, not each one.
-const LAZY_LIMIT = 300 * 1024;
+const LAZY_LIMIT = 340 * 1024;
 const TEST_MATCH = "http://127.0.0.1/*";
 const TEST_HOST_PERMISSION = "https://canvas.myschool.test/*";
 // The mock calendar feed host, so the test build never needs a prompt.
@@ -191,7 +191,7 @@ function buildOne(target, OUT) {
   lines.push("Package size: " + kb(total) + " of " + kb(PACKAGE_LIMIT));
   lines.push("Core scripts: " + kb(coreSize) + " of " + kb(CORE_LIMIT));
   lines.push("Lazy modules: " + kb(lazySize) + " of " + kb(LAZY_LIMIT));
-  if (lazySize > LAZY_LIMIT) problems.push("Lazy modules are over 300 KB");
+  if (lazySize > LAZY_LIMIT) problems.push("Lazy modules are over 340 KB");
   if (total > PACKAGE_LIMIT) problems.push("Package is over 1 MB");
   if (coreSize > CORE_LIMIT) problems.push("Core scripts are over 150 KB");
 

@@ -75,13 +75,38 @@ test("normalisePlannerItem reads an assignment", () => {
   const raw = {
     plannable_id: "55", plannable_type: "assignment", course_id: "12", context_name: "Maths",
     html_url: "/courses/12/assignments/55", plannable_date: "2026-12-03T10:00:00Z",
-    plannable: { title: "Worksheet 3", due_at: "2026-12-03T10:00:00Z" },
+    plannable: { title: "Worksheet 3", due_at: "2026-12-03T10:00:00Z", points_possible: 12.5 },
     submissions: { submitted: false, excused: false },
   };
   assert.deepEqual(plain(U.normalisePlannerItem(raw, "https://school.instructure.com")), {
     key: "assignment:55", title: "Worksheet 3", courseId: "12", courseName: "Maths",
-    dueAt: "2026-12-03T10:00:00Z", kind: "assignment", path: "/courses/12/assignments/55", canvasDone: false,
+    dueAt: "2026-12-03T10:00:00Z", kind: "assignment", points: 12.5, path: "/courses/12/assignments/55", canvasDone: false,
   });
+  // Points that are missing or not a usable number are left out.
+  for (const points_possible of [undefined, null, "10", -1, NaN]) {
+    assert.equal(U.normalisePlannerItem({ ...raw, plannable: { ...raw.plannable, points_possible } }, "").points, null, String(points_possible));
+  }
+});
+
+test("todoGroup sorts due times into the to do list's groups", () => {
+  const now = new Date(2026, 11, 2, 12, 0).getTime();
+  const at = (days, h = 12) => new Date(2026, 11, 2 + days, h, 0).toISOString();
+  assert.equal(U.todoGroup(at(0, 11), now), "overdue");
+  assert.equal(U.todoGroup(at(-3), now), "overdue");
+  assert.equal(U.todoGroup(at(0, 23), now), "today");
+  assert.equal(U.todoGroup(at(1, 0), now), "tomorrow");
+  assert.equal(U.todoGroup(at(2), now), "week");
+  assert.equal(U.todoGroup(at(6, 23), now), "week");
+  assert.equal(U.todoGroup(at(7, 0), now), "later");
+  assert.equal(U.todoGroup(at(40), now), "later");
+  for (const v of [null, "", "soon"]) assert.equal(U.todoGroup(v, now), "none");
+});
+
+test("isoDate and shiftDays give local calendar dates", () => {
+  assert.equal(U.isoDate(new Date(2026, 0, 5, 23, 59)), "2026-01-05");
+  const d = U.shiftDays(3);
+  assert.deepEqual([d.getHours(), d.getMinutes()], [0, 0]);
+  assert.equal(U.dayIndex(d.getTime()) - U.dayIndex(Date.now()), 3);
 });
 
 test("normalisePlannerItem reads a quiz and a planner note", () => {

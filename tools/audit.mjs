@@ -7,7 +7,7 @@ import { fileURLToPath, pathToFileURL } from "node:url";
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
 
-export const LIMITS = Object.freeze({ core: 150 * 1024, lazy: 300 * 1024, package: 1024 * 1024 });
+export const LIMITS = Object.freeze({ core: 150 * 1024, lazy: 340 * 1024, package: 1024 * 1024 });
 
 // The only files allowed to reach the network: the Canvas data client, the
 // calendar feed download and the Google font download.

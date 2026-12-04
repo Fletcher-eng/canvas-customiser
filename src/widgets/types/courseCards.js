@@ -157,6 +157,7 @@
           // Cards still work with Canvas's own course colours.
         }
         const list = Array.isArray(courses) ? courses : [];
+        W.shareColours(list, colours);
         // The opt in grade history; it checks the setting itself.
         if (CO.grades && CO.grades.history) CO.grades.history.recordRows(CO.grades.courseRows(list, "current"));
         return { courses: list, colours };

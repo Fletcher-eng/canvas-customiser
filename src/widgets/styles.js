@@ -5,6 +5,10 @@
  * touching this file. Everything that moves sits inside a reduced motion
  * query and is also gated by the motion setting on .frame (full, calm or
  * off), and only transform and opacity are animated where that is enough.
+ *
+ * Shapes are CSS variables picked by data-radius and data-style on the frame
+ * (the shared choice) and on each box (its own choice, which wins), so a
+ * change of look costs one attribute and no script work.
  */
 (function () {
   const CO = (globalThis.CO = globalThis.CO || {});
@@ -48,16 +52,41 @@
     // dock or the palette, which sit above it.
     ".band{position:absolute;left:0;top:0;width:0;pointer-events:none;z-index:1}",
     ".grid{position:relative;display:grid;width:100%}",
+    ".dragFrom{z-index:3}",
+    // Corner sizes: boxes, the parts inside them, and chips. Pill keeps
+    // chips and check boxes fully round.
+    "[data-radius]{--r:16px;--ri:12px;--rc:999px}",
+    "[data-radius=sharp]{--r:0px;--ri:0px;--rc:3px}",
+    "[data-radius=soft]{--r:8px;--ri:6px;--rc:6px}",
+    "[data-radius=pill]{--r:28px;--ri:18px;--rc:999px}",
 
     // The widget card: a soft gradient from surface to raised surface, a
     // faint top highlight and a thin stripe in the theme gradient or accent.
     ".box{position:relative;z-index:1;pointer-events:auto;display:flex;flex-direction:column;min-width:0;min-height:0;"
       + "background:var(--co-gradient,linear-gradient(" + ACCENT + "," + ACCENT + ")) top/100% 3px no-repeat,"
       + "linear-gradient(180deg," + SURFACE + " 35%,color-mix(in srgb," + SURFACE + " 55%," + RAISED + ")) ;"
-      + "color:" + TEXT + ";border:1px solid " + tint(BORDER, 75) + ";border-radius:14px;"
+      + "color:" + TEXT + ";border:1px solid " + tint(BORDER, 75) + ";border-radius:var(--r,16px);"
       + "box-shadow:inset 0 1px 0 color-mix(in srgb," + SURFACE + " 82%,#ffffff)," + SHADOW + ";overflow:visible}",
-    ".box.formOpen{z-index:6}",
-    ".bar{display:flex;align-items:center;gap:8px;padding:10px 10px 6px 12px;min-height:40px;border-radius:14px 14px 0 0;user-select:none}",
+    ".box.formOpen,.box.peeking{z-index:6}",
+    // The other styles. Raised is the card above; flat has no edge at all,
+    // outlined only a line, glass is see through with a blur behind it and
+    // gradient washes the header in the theme gradient or the accent.
+    ".box[data-style=flat]{background:" + SURFACE + ";border-color:transparent;box-shadow:none}",
+    ".box[data-style=outlined]{background:" + SURFACE + ";border-color:" + BORDER + ";box-shadow:none}",
+    ".box[data-style=glass]{background:color-mix(in srgb," + SURFACE + " 64%,transparent);border-color:color-mix(in srgb," + SURFACE + " 60%," + tint(BORDER, 60) + ");"
+      + "-webkit-backdrop-filter:blur(18px) saturate(1.6);backdrop-filter:blur(18px) saturate(1.6);box-shadow:inset 0 1px 0 " + tint("#ffffff", 35) + "," + SHADOW + "}",
+    // Without a blur, or when the system asks for less see through, glass is solid.
+    ".frame[data-solid='1'] .box[data-style=glass]{background:" + SURFACE + ";-webkit-backdrop-filter:none;backdrop-filter:none}",
+    "@supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){.box[data-style=glass]{background:" + SURFACE + "}}",
+    "@media (prefers-reduced-transparency: reduce){.box[data-style=glass]{background:" + SURFACE + ";-webkit-backdrop-filter:none;backdrop-filter:none}}",
+    // The wash fades into the surface, so the title keeps the same contrast
+    // as on a plain card whatever the gradient is.
+    ".box[data-style=gradient]{background:linear-gradient(180deg,color-mix(in srgb," + SURFACE + " 52%,transparent)," + SURFACE + " 84px) 0 0/100% 100% no-repeat,"
+      + "var(--co-gradient,linear-gradient(120deg," + ACCENT + ",color-mix(in srgb," + ACCENT + " 30%," + SURFACE + "))) 0 0/100% 84px no-repeat," + SURFACE + "}",
+    ".box[data-style=gradient] .typeIcon{background:color-mix(in srgb," + SURFACE + " 82%,transparent)}",
+    ".bar{display:flex;align-items:center;gap:8px;padding:10px 10px 6px 12px;min-height:40px;border-radius:var(--r,16px) var(--r,16px) 0 0;user-select:none}",
+    "[data-radius=pill] .bar{padding-left:18px;padding-right:14px}",
+    "[data-radius=pill] .body{padding-left:18px;padding-right:18px}",
     ".typeIcon{flex:none;display:inline-grid;place-items:center;width:24px;height:24px;border-radius:8px;color:" + ACCENT + ";background:" + tint(ACCENT, 13) + "}",
     ".icon{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round;flex:none}",
     ".title{flex:1;min-width:0;font-weight:650;font-size:13.5px;letter-spacing:.01em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}",
@@ -89,14 +118,20 @@
 
     // Customise mode: soft dashed cells, a ghost where the widget will land
     // and an Add widget tile in the row below the last widget.
-    ".cell{z-index:0;border:1.5px dashed " + tint(BORDER, 70) + ";border-radius:12px;background:" + tint(ACCENT, 3) + "}",
+    ".cell{z-index:0;border:1.5px dashed " + tint(BORDER, 70) + ";border-radius:var(--ri,12px);background:" + tint(ACCENT, 3) + "}",
+    ".dropTarget .cell{border-color:" + tint(ACCENT, 60) + ";background:" + tint(ACCENT, 8) + "}",
+    // The rail in Customise mode: its own dashed column beside the band.
+    ".editing .rail::before{content:\"\";position:absolute;inset:-8px;border:2px dashed " + tint(ACCENT, 30) + ";border-radius:calc(var(--r,16px) + 8px);background:" + tint(ACCENT, 3) + ";pointer-events:none}",
+    ".editing .rail.dropTarget::before{border-color:" + ACCENT + ";background:" + tint(ACCENT, 10) + "}",
+    ".addTile.railEmpty{flex-direction:column;gap:4px}",
+    ".addTile.railEmpty::after{content:\"or drag a widget here\";font-weight:500;font-size:12px;color:" + MUTED + "}",
     ".editing .box{box-shadow:inset 0 1px 0 color-mix(in srgb," + SURFACE + " 82%,#ffffff)," + SHADOW_UP + "}",
     ".box.lifted,.box.sizing{z-index:8;box-shadow:" + SHADOW_LIFT + ";cursor:grabbing}",
     ".box.lifted .bar{cursor:grabbing}",
     ".box.lifted{scale:1.02;opacity:.96}",
-    ".ghost{z-index:0;position:relative;border-radius:14px;border:2px solid " + tint(ACCENT, 55) + ";background:" + tint(ACCENT, 14) + ";display:grid;place-items:center;pointer-events:none}",
+    ".ghost{z-index:0;position:relative;border-radius:var(--r,16px);border:2px solid " + tint(ACCENT, 55) + ";background:" + tint(ACCENT, 14) + ";display:grid;place-items:center;pointer-events:none}",
     ".ghostLabel{padding:3px 10px;border-radius:999px;background:" + ACCENT + ";color:" + ON_ACCENT + ";font-weight:650;font-size:12px}",
-    ".addTile{z-index:1;grid-column:1/-1;pointer-events:auto;display:flex;align-items:center;justify-content:center;gap:8px;border:2px dashed " + tint(ACCENT, 50) + ";border-radius:14px;background:" + solid(ACCENT, 5) + ";color:" + TEXT + ";font-weight:650}",
+    ".addTile{z-index:1;grid-column:1/-1;pointer-events:auto;display:flex;align-items:center;justify-content:center;gap:8px;border:2px dashed " + tint(ACCENT, 50) + ";border-radius:var(--r,16px);background:" + solid(ACCENT, 5) + ";color:" + TEXT + ";font-weight:650}",
     ".addTile .icon{color:" + ACCENT + "}",
     ".addTile:hover{background:" + solid(ACCENT, 11) + "}",
     ".emptyCard{z-index:1;grid-column:1/-1;grid-row:1/span 3;pointer-events:auto;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;text-align:center;padding:16px;"
@@ -112,6 +147,7 @@
     ".form.right{left:auto;right:0}",
     ".form label{display:grid;gap:3px;font-size:13px}",
     ".form label.check{display:flex;align-items:center;gap:8px}",
+    ".formHead{margin:2px 0 -4px;font-size:12px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:" + MUTED + "}",
     // 24 pixel boxes, the smallest target size the accessibility pass allows.
     ".form input[type=checkbox]{flex:none;width:24px;height:24px;margin:0;accent-color:" + ACCENT + "}",
     "input,select,textarea{font:inherit;color:" + TEXT + ";background:" + SURFACE + ";border:1px solid " + BORDER + ";border-radius:8px;padding:5px 8px}",
@@ -142,8 +178,8 @@
     // Shared widget parts.
     ".visuallyHidden{position:absolute!important;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0}",
     ".row{display:flex;align-items:center;gap:6px;justify-content:space-between}",
-    ".badge{display:inline-block;font-size:12px;line-height:1.5;padding:0 8px;border-radius:999px;background:" + RAISED + ";border:1px solid " + tint(BORDER, 80) + ";white-space:nowrap;font-variant-numeric:tabular-nums}",
-    ".chip{display:inline-flex;align-items:center;min-width:22px;justify-content:center;height:20px;padding:0 7px;border-radius:999px;font-size:12px;font-weight:650;background:" + solid(ACCENT, 14) + ";color:" + TEXT + "}",
+    ".badge{display:inline-block;font-size:12px;line-height:1.5;padding:0 8px;border-radius:var(--rc,999px);background:" + RAISED + ";border:1px solid " + tint(BORDER, 80) + ";white-space:nowrap;font-variant-numeric:tabular-nums}",
+    ".chip{display:inline-flex;align-items:center;min-width:22px;justify-content:center;height:20px;padding:0 7px;border-radius:var(--rc,999px);font-size:12px;font-weight:650;background:" + solid(ACCENT, 14) + ";color:" + TEXT + "}",
     ".skeleton{display:grid;gap:10px;padding-top:6px}",
     ".skLine{display:block;height:12px;border-radius:6px;background:" + tint(TEXT, 9) + "}",
     ".skLine:first-of-type{height:18px}",
@@ -196,7 +232,7 @@
 
     // Course cards.
     ".cards{display:grid;gap:10px}",
-    ".card{position:relative;display:flex;flex-direction:column;text-decoration:none;color:" + TEXT + ";border:1px solid " + tint(BORDER, 70) + ";border-radius:12px;overflow:hidden;background:" + SURFACE + ";box-shadow:0 1px 2px rgba(16,24,40,.06)}",
+    ".card{position:relative;display:flex;flex-direction:column;text-decoration:none;color:" + TEXT + ";border:1px solid " + tint(BORDER, 70) + ";border-radius:var(--ri,12px);overflow:hidden;background:" + SURFACE + ";box-shadow:0 1px 2px rgba(16,24,40,.06)}",
     ".card:hover{border-color:" + tint(ACCENT, 60) + ";box-shadow:" + SHADOW_UP + "}",
     ".swatch{position:relative;height:44px;background-image:linear-gradient(135deg,rgba(255,255,255,.22),rgba(255,255,255,0) 55%),linear-gradient(0deg,rgba(0,0,0,.16),rgba(0,0,0,0))}",
     ".swatch::after{content:\"\";position:absolute;right:-14px;top:-18px;width:64px;height:64px;border-radius:50%;background:rgba(255,255,255,.14)}",
@@ -212,12 +248,54 @@
     ".todo ul{list-style:none;margin:0;padding:0}",
     ".todo h3,.agenda h3,.whatIf h3{display:flex;align-items:center;gap:6px;margin:10px 0 4px;font-size:12px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:" + MUTED + "}",
     ".todoHead{display:flex;align-items:center;gap:8px;margin-bottom:2px}",
-    ".todoRow{display:flex;align-items:flex-start;gap:8px;padding:6px 0;border-bottom:1px solid " + tint(BORDER, 55) + "}",
+    ".todoRow{display:flex;align-items:flex-start;gap:8px;padding:7px 0;border-bottom:1px solid " + tint(BORDER, 55) + "}",
     ".todoRow:last-child{border-bottom:0}",
     ".todoMain{flex:1;min-width:0}",
     ".todoTitle{position:relative;background:linear-gradient(currentColor,currentColor) 0 55%/0 1.5px no-repeat}",
+    ".todo .todoTitle{font-weight:600;text-decoration:none;overflow-wrap:anywhere}",
+    ".todo a.todoTitle:hover{text-decoration:underline}",
     ".todoCourse{font-size:12px;color:" + MUTED + "}",
+    ".todoMeta{display:flex;align-items:center;gap:5px;flex-wrap:wrap;margin-top:1px;font-size:12px;color:" + MUTED + ";font-variant-numeric:tabular-nums}",
+    ".todoMeta .todoCourse{min-width:0;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}",
+    ".todoDot{flex:none;width:8px;height:8px;border-radius:50%;background:var(--dot," + ACCENT + ")}",
+    ".todoKind{flex:none;display:inline-grid;place-items:center;width:22px;height:22px;margin-top:-1px;border-radius:var(--ri,8px);color:var(--dot," + ACCENT + ");background:color-mix(in srgb,var(--dot," + ACCENT + ") 13%,transparent)}",
+    ".todoKind .icon{width:14px;height:14px}",
+    ".todoSide{flex:none;display:flex;flex-direction:column;align-items:flex-end;gap:3px}",
+    ".todoPts{font-size:11px;font-weight:650;color:" + MUTED + "}",
+    ".todo h3 .chip{height:18px;min-width:18px;font-size:11px;letter-spacing:0;background:" + tint(TEXT, 8) + "}",
+    ".todo h3.g-overdue .chip{background:" + DANGER + ";color:var(--co-bg, #ffffff)}",
+    ".todo h3.g-today .chip{background:#b45f06;color:#ffffff}",
+    // Check boxes drawn by Easel, so their shape can follow the setting:
+    // a circle, a rounded square or a square. The tick is an SVG on top.
+    ".cb{position:relative;flex:none;display:inline-grid;place-items:center;width:20px;height:20px;margin-top:1px}",
+    ".cb input{-webkit-appearance:none;appearance:none;margin:0;width:20px;height:20px;border:2px solid " + tint(TEXT, 40) + ";border-radius:50%;background:" + SURFACE + ";cursor:pointer}",
+    ".cb input:hover{border-color:" + ACCENT + "}",
+    ".cb input:checked{background:" + ACCENT + ";border-color:" + ACCENT + "}",
+    ".cb svg{position:absolute;inset:0;width:20px;height:20px;pointer-events:none;fill:none;stroke:" + ON_ACCENT + ";stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round;opacity:0}",
+    ".cb input:checked+svg{opacity:1}",
+    "[data-check=rounded] .cb input{border-radius:6px}",
+    "[data-check=square] .cb input{border-radius:2px}",
+    "[data-radius=pill] .cb input{border-radius:50%}",
+    // Cards and chips, the other two ways to show the rows.
+    ".todo[data-view=cards] .todoRow{margin:6px 0;padding:9px 10px;border:1px solid " + tint(BORDER, 65) + ";border-left:3px solid var(--dot," + ACCENT + ");border-radius:var(--ri,12px);background:" + solid(RAISED, 70) + "}",
+    ".todo[data-view=cards] .todoRow:last-child{border-bottom:1px solid " + tint(BORDER, 65) + "}",
+    ".todo[data-view=chips] ul{display:flex;flex-wrap:wrap;gap:6px}",
+    ".todo[data-view=chips] .todoRow{align-items:center;max-width:100%;padding:3px 10px 3px 4px;border:1px solid " + tint(BORDER, 70) + ";border-radius:var(--rc,999px);background:" + RAISED + "}",
+    ".todo[data-view=chips] .todoRow:last-child{border-bottom:1px solid " + tint(BORDER, 70) + "}",
+    ".todo[data-view=chips] .todoMeta,.todo[data-view=chips] .todoKind,.todo[data-view=chips] .todoPts{display:none}",
+    ".todo[data-view=chips] .todoMain{display:flex;align-items:center;gap:6px;min-width:0}",
+    ".todo[data-view=chips] .todoTitle{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:13px}",
+    ".todo[data-view=chips] .todoSide{flex-direction:row}",
+    ".todo[data-view=chips] .cb,.todo[data-view=chips] .cb input,.todo[data-view=chips] .cb svg{width:18px;height:18px;margin:0}",
+    // The preview card on hover or focus, beside the widget.
+    ".peek{position:absolute;z-index:20;width:240px;padding:12px 14px;display:grid;gap:4px;pointer-events:none;color:" + TEXT + ";background:" + SURFACE + ";border:1px solid " + tint(BORDER, 80) + ";border-radius:var(--ri,12px);box-shadow:" + SHADOW_LIFT + ";font-size:13px}",
+    ".peek[hidden]{display:none}",
+    ".peekKind{display:flex;align-items:center;gap:6px;font-size:11px;font-weight:700;letter-spacing:.05em;text-transform:uppercase;color:" + MUTED + "}",
+    ".peekTitle{font-size:15px;font-weight:700;line-height:1.3;overflow-wrap:anywhere}",
+    ".peekRow{display:flex;align-items:center;gap:6px;color:" + MUTED + "}",
+    ".peek .badge{justify-self:start;margin-top:4px}",
     ".todoRow input[type=checkbox]{margin-top:2px}",
+    ".todoRow .cb input[type=checkbox]{margin:0}",
     // The page colour is dark where the danger colour is light, and the
     // other way round, so it reads well in every preset.
     ".urgency-overdue .badge{background:" + DANGER + ";color:var(--co-bg, #ffffff);border-color:" + DANGER + "}",
@@ -278,7 +356,7 @@
     // Quick links as chips.
     ".linkList{display:flex;flex-wrap:wrap;gap:8px}",
     ".linkList li.muted{flex-basis:100%}",
-    ".quickLink{display:inline-flex;align-items:center;gap:6px;padding:6px 12px;border-radius:999px;border:1px solid " + tint(BORDER, 80) + ";background:" + RAISED + ";text-decoration:none;font-weight:550}",
+    ".quickLink{display:inline-flex;align-items:center;gap:6px;padding:6px 12px;border-radius:var(--rc,999px);border:1px solid " + tint(BORDER, 80) + ";background:" + RAISED + ";text-decoration:none;font-weight:550}",
     ".quickLink:hover{border-color:" + ACCENT + ";background:" + tint(ACCENT, 9) + "}",
     ".quickLink .icon{width:14px;height:14px;color:" + ACCENT + "}",
     ".addLink{display:none;gap:6px;margin-top:10px;flex-wrap:wrap}",
@@ -308,7 +386,9 @@
     // pulses only on full; nothing at all on off or with reduced motion.
     MOVES
       + ON + ".box{transition:box-shadow .22s " + EASE + ",transform .22s " + EASE + ",scale .18s " + EASE + "}"
-      + ON + ".box:not(.lifted):not(.sizing):hover{transform:translateY(-2px);box-shadow:inset 0 1px 0 color-mix(in srgb," + SURFACE + " 82%,#ffffff)," + SHADOW_UP + "}"
+      + ON + ".box:not(.lifted):not(.sizing):hover{transform:translateY(-2px)}"
+      + ON + ".box:not([data-style=flat]):not([data-style=outlined]):not(.lifted):not(.sizing):hover{box-shadow:inset 0 1px 0 color-mix(in srgb," + SURFACE + " 82%,#ffffff)," + SHADOW_UP + "}"
+      + ON + ".box[data-style=outlined]:not(.lifted):hover{border-color:" + tint(ACCENT, 55) + "}"
       + ON + ".box.enter{animation:coRise .5s " + EASE + " var(--d,0ms) both}"
       + ON + ".ghost{transition:none}"
       + ON + ".card{transition:transform .18s " + EASE + ",box-shadow .18s " + EASE + "}"
@@ -319,6 +399,9 @@
       + ON + ".ringArc{transition:stroke-dasharray .8s " + EASE + "}"
       + ON + ".todoTitle{transition:background-size .3s " + EASE + ",color .3s}"
       + ON + ".todoRow input[type=checkbox]:checked{animation:coPop .32s " + EASE + "}"
+      + ON + ".peek{animation:coRise .18s " + EASE + "}"
+      + ON + ".todo[data-view=cards] .todoRow,.todo[data-view=chips] .todoRow{transition:transform .15s " + EASE + ",border-color .15s}"
+      + ON + ".todo[data-view=cards] .todoRow:hover,.todo[data-view=chips] .todoRow:hover{transform:translateX(2px);border-color:" + tint(ACCENT, 50) + "}"
       + ON + ".trendChart .line.draw{stroke-dasharray:1;stroke-dashoffset:1;animation:coDraw 1.1s " + EASE + " .1s forwards}"
       + ON + ".trendChart .area.draw{opacity:0;animation:coFade .6s ease .7s forwards}"
       + ON + ".allClear svg{animation:coPop .5s " + EASE + "}"

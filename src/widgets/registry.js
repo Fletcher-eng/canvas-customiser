@@ -89,6 +89,14 @@
       const fallback = Object.prototype.hasOwnProperty.call(defaults, field.key) ? defaults[field.key] : undefined;
       out[field.key] = Object.prototype.hasOwnProperty.call(src, field.key) ? coerce(field, src[field.key], fallback) : fallback;
     }
+    // Every widget may have its own corners and style. Only known values
+    // survive, and an empty look is left out.
+    const S = CO.schema || {};
+    const look = src.look && typeof src.look === "object" ? src.look : {};
+    const l = {};
+    if ((S.RADII || []).includes(look.radius)) l.radius = look.radius;
+    if ((S.STYLES || []).includes(look.style)) l.style = look.style;
+    if (l.radius || l.style) out.look = l;
     return out;
   }
 

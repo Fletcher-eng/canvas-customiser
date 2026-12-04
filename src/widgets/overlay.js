@@ -6,6 +6,11 @@
  * down and the page grows as widgets are added. Removing that one sheet puts
  * Canvas back exactly as it was.
  *
+ * Widgets marked rail sit in one column at the right of the content
+ * instead, beside Canvas's own content and the band, and the same sheet
+ * makes room for that column with padding on the right. Under 1000 pixels
+ * the rail folds into the band, below the other widgets.
+ *
  * The host stays on the html element, where Canvas's React code cannot
  * remove it. Things that must stay glued to the window (the dock, the
  * picker, the pet) are position fixed inside it.
@@ -22,6 +27,8 @@
   const BELOW = 20;
   const MAX_LOOPS = 8;
   const GLIDE = "cubic-bezier(.2,.8,.2,1)";
+  // The rail sticks this far below the top of the window.
+  const STICK = 16;
 
   function make(doc, tag, cls, text) {
     const el = doc.createElement(tag);
@@ -50,12 +57,44 @@
     return { id: item.id, col: item.col, row: item.row, cols: item.cols, rows: item.rows };
   }
 
+  // The rail is a grid of one column, so the same maths works there.
+  function railCell(item) {
+    return { id: item.id, col: 0, row: item.row, cols: 1, rows: item.rows };
+  }
+
+  // Rail items and band items are tidied on their own, each in its own
+  // number of columns, and only the fields that grid owns are written back.
+  function tidyItems(items) {
+    let changed = false;
+    const write = (list, cells, keys) => cells.forEach((c, i) => {
+      for (const k of keys) {
+        if (list[i][k] !== c[k]) changed = true;
+        list[i][k] = c[k];
+      }
+    });
+    const band = items.filter((i) => !i.rail);
+    const rail = items.filter((i) => i.rail);
+    write(band, G.compact(band.map(cellOf)), ["col", "row", "cols", "rows"]);
+    write(rail, G.compact(rail.map(railCell), 1), ["row", "rows"]);
+    return changed;
+  }
+
+  // A per widget look, saved in its config, wins over the shared one.
+  function lookOf(item, key, all) {
+    const own = item && item.config && item.config.look && item.config.look[key];
+    const list = key === "radius" ? CO.schema.RADII : CO.schema.STYLES;
+    return list.includes(own) ? own : all;
+  }
+
   function createOverlay(env) {
     const { doc, win, store, data } = env;
     let settings = env.settings;
     const boxes = new Map();
     const cleanups = [];
     let view = [];
+    let railView = [];
+    let railOn = false;
+    let folded = false;
     let columns = 12;
     let firstRender = true;
     let anchor = { mode: "none" };
@@ -74,10 +113,19 @@
     const grid = make(doc, "div", "grid");
     grid.dataset.co = "grid";
     band.appendChild(grid);
+    // The rail: its own column of widgets at the right of the content.
+    const rail = make(doc, "div", "band rail");
+    rail.dataset.co = "rail";
+    rail.setAttribute("aria-label", "Widget rail");
+    rail.setAttribute("role", "group");
+    const railGrid = make(doc, "div", "grid");
+    railGrid.dataset.co = "railGrid";
+    rail.appendChild(railGrid);
+    rail.hidden = true;
     const live = make(doc, "div", "visuallyHidden");
     live.setAttribute("aria-live", "polite");
     live.dataset.co = "live";
-    frame.append(band, live);
+    frame.append(band, rail, live);
     root.appendChild(frame);
     doc.documentElement.appendChild(host);
     // The sheet that makes room above Canvas's content. Made through the
@@ -233,11 +281,19 @@
     // layout or a hand edited file are pushed apart and gaps float up. The
     // tidy layout is saved, so this costs one write the first time only.
     function tidySaved() {
-      const items = settings.widgets.items;
-      const tidy = G.compact(items.map(cellOf));
-      if (G.same(tidy, items.map(cellOf))) return;
-      tidy.forEach((c, i) => Object.assign(items[i], { col: c.col, row: c.row, cols: c.cols, rows: c.rows }));
-      save();
+      if (tidyItems(settings.widgets.items)) save();
+    }
+
+    // Under 1000 pixels the rail folds into the band: its widgets stack
+    // below the others, full width, in rail order. Derived, never saved.
+    function foldIn(bandCells, railItems) {
+      const out = bandCells.slice();
+      let row = G.bottom(out);
+      for (const c of G.compact(railItems.map(railCell), 1).sort((a, b) => a.row - b.row)) {
+        out.push({ id: c.id, col: 0, row, cols: columns, rows: c.rows });
+        row += c.rows;
+      }
+      return out;
     }
 
     function place(el, c) {
@@ -266,44 +322,56 @@
       return out;
     }
 
-    // Shows a layout without saving it, for a drag in progress. Each entry
-    // is in the columns on screen now.
-    function show(layout, opts = {}) {
+    // Shows layouts without saving them, for a drag in progress. A plain
+    // list is the band; {band, rail} shows both. Each entry is in the
+    // columns of its own grid on screen now.
+    function show(layouts, opts = {}) {
       const before = opts.first || rects();
-      const byId = new Map(layout.map((c) => [c.id, c]));
-      for (const rec of boxes.values()) {
-        const c = byId.get(rec.id);
-        if (c && !(opts.keep && opts.keep === rec.id)) place(rec.el, c);
+      const two = Array.isArray(layouts) ? { band: layouts, rail: railView } : layouts;
+      for (const [zone, list] of [[grid, two.band], [railGrid, two.rail]]) {
+        for (const c of list) {
+          const rec = boxes.get(c.id);
+          if (!rec || (opts.keep && opts.keep === rec.id)) continue;
+          if (rec.el.parentNode !== zone) zone.appendChild(rec.el);
+          place(rec.el, c);
+        }
       }
-      sizeBand(layout);
+      sizeAll(two.band, two.rail);
       flip(before, opts.ms, opts.easing);
     }
 
-    function rowsShown(layout) {
+    function rowsShown(layout, isRail) {
       const used = G.bottom(layout);
       if (!editing()) return used;
       // Editing shows one more row for the Add widget tile, or a few for
-      // the first widget card when there is nothing yet.
-      return used ? used + 1 : 3;
+      // the first widget card when there is nothing yet. An empty rail
+      // shows enough rows to drop a widget into.
+      return used ? used + 1 : isRail ? 4 : 3;
     }
 
-    function bandHeight(layout) {
+    function heightOf(n) {
       const m = metrics();
-      const n = rowsShown(layout);
       return n ? n * m.row + (n - 1) * m.gap : 0;
     }
 
-    function sizeBand(layout) {
+    function sizeGrid(g, cols, n) {
       const m = metrics();
+      g.style.gridTemplateColumns = "repeat(" + cols + ", minmax(0, 1fr))";
+      g.style.gridTemplateRows = n ? "repeat(" + n + ", " + m.row + "px)" : "none";
+      g.style.gap = m.gap + "px";
+      g.style.height = heightOf(n) + "px";
+    }
+
+    function sizeAll(layout, rlayout) {
       const n = rowsShown(layout);
-      grid.style.gridTemplateColumns = "repeat(" + columns + ", minmax(0, 1fr))";
-      grid.style.gridTemplateRows = n ? "repeat(" + n + ", " + m.row + "px)" : "none";
-      grid.style.gap = m.gap + "px";
-      const h = bandHeight(layout);
-      grid.style.height = h + "px";
+      sizeGrid(grid, columns, n);
       band.dataset.rows = String(n);
-      pushPage(h);
-      if (W.edit && typeof W.edit.afterLayout === "function") W.edit.afterLayout(api, layout, n);
+      const rn = railOn ? rowsShown(rlayout, true) : 0;
+      sizeGrid(railGrid, 1, rn);
+      rail.dataset.rows = String(rn);
+      pushPage(heightOf(n), railOn ? heightOf(rn) : 0);
+      if (W.edit && typeof W.edit.afterLayout === "function") W.edit.afterLayout(api, layout, n, rlayout, rn);
+      stick();
     }
 
     function contentEl() {
@@ -329,11 +397,15 @@
         const block = /^(block|flow-root|list-item)$/.test(cs.display);
         if (anchor.el !== el || anchor.block !== block) anchor = { el, block, padTop: px("paddingTop") };
         const padTop = block ? px("paddingTop") : anchor.padTop;
+        // Canvas's own right padding, without the room the rail asked for.
+        const padRight = Math.max(0, px("paddingRight") - reserved);
+        anchor.padRight = padRight;
+        const top = r.top + sy + px("borderTopWidth") + padTop;
         return {
-          mode: "content", block,
+          mode: "content", block, top,
           left: r.left + sx + px("borderLeftWidth") + px("paddingLeft"),
-          top: r.top + sy + px("borderTopWidth") + padTop,
-          width: Math.max(0, el.clientWidth - px("paddingLeft") - px("paddingRight")),
+          width: Math.max(0, el.clientWidth - px("paddingLeft") - padRight),
+          bottom: r.top + sy + el.clientHeight,
         };
       }
       anchor = { mode: "none" };
@@ -348,35 +420,109 @@
       } catch (_) {
         // A bad selector only costs the nicer spot.
       }
-      return { mode: "page", left: left + sx, top, width: Math.max(0, viewport().w - left - 16) };
+      return { mode: "page", left: left + sx, top, width: Math.max(0, viewport().w - left - 16), bottom: 0 };
+    }
+
+    // The rail's width, never more than half of the room there is, so the
+    // band beside it keeps a sensible size on a smaller window.
+    function railWidth(full) {
+      return Math.round(Math.min(settings.widgets.railWidth || 320, Math.max(200, full / 2)));
     }
 
     let placed = null;
+    // How much right padding the spacer sheet added to #content, so the
+    // next measure can take it away again.
+    let reserved = 0;
     function positionBand() {
       const at = measure();
       placed = at;
+      const gap = metrics().gap;
+      const rw = railOn ? railWidth(at.width) : 0;
+      at.railW = rw;
       band.style.left = Math.round(at.left) + "px";
       band.style.top = Math.round(at.top) + "px";
-      band.style.width = Math.round(at.width) + "px";
+      band.style.width = Math.round(Math.max(0, at.width - (rw ? rw + gap : 0))) + "px";
       band.dataset.anchor = at.mode;
+      rail.hidden = !railOn;
+      rail.style.left = Math.round(at.left + at.width - rw) + "px";
+      rail.style.top = Math.round(at.top) + "px";
+      rail.style.width = rw + "px";
+      // The spot just changed, so a stuck rail is placed again from it.
+      stuck = null;
+      stick();
       return at;
     }
 
-    function pushPage(h) {
+    function pushPage(h, rh) {
       const at = placed || positionBand();
       let css = "";
-      if (h > 0 && at.mode === "content" && settings.widgets.pushPage) {
+      let pad = 0;
+      if (at.mode === "content" && settings.widgets.pushPage && (h > 0 || rh > 0)) {
         const sel = CO.selectors.elements.content.css.split(",")[0].trim();
-        const total = h + BELOW;
-        css = ":root{--co-band:" + total + "px}"
-          + (at.block
+        css = ":root{--co-band:" + (h > 0 ? h + BELOW : 0) + "px}";
+        if (h > 0) {
+          css += at.block
             ? sel + "::before{content:\"\"!important;display:block!important;height:var(--co-band,0px)!important;float:none!important;margin:0!important;padding:0!important}"
-            : sel + "{padding-top:calc(var(--co-band,0px) + " + anchor.padTop + "px)!important}");
+            : sel + "{padding-top:calc(var(--co-band,0px) + " + anchor.padTop + "px)!important}";
+        }
+        // The rail column: room on the right, and the content is at least
+        // as tall as the rail, so the rail never runs into the footer.
+        if (rh > 0) {
+          pad = at.railW + metrics().gap;
+          css += ":root{--co-rail:" + pad + "px}" + sel + "{padding-right:calc(var(--co-rail,0px) + " + anchor.padRight + "px)!important;min-height:" + (rh + BELOW) + "px}";
+        }
       }
       if (css === spacerCss) return;
       spacerCss = css;
+      reserved = pad;
       if (css) spacer.set(css);
       else spacer.clear();
+    }
+
+    // The rail follows the window once its top scrolls away, the way
+    // position sticky would; sticky itself cannot work in a host anchored
+    // to the document. It turns fixed while stuck, so the browser moves it
+    // as smoothly as the page, and it stops at the bottom of the content.
+    // A rail taller than the window, or one in Customise mode, stays put.
+    let stuck = "";
+    function stick() {
+      const at = placed;
+      let mode = "";
+      let top = 0;
+      if (railOn && at && settings.widgets.railSticky !== false && !editing()) {
+        const h = rail.offsetHeight;
+        const sy = win.scrollY || 0;
+        const stop = Math.max(at.bottom, at.top + h) - h;
+        if (h && h <= viewport().h - STICK * 2 && sy + STICK > at.top) {
+          if (sy + STICK < stop) mode = "fixed";
+          else {
+            mode = "end";
+            top = stop;
+          }
+        }
+      }
+      const key = mode + top + (mode === "fixed" ? (win.scrollX || 0) : "");
+      if (key === stuck) return;
+      stuck = key;
+      rail.dataset.stuck = mode;
+      if (mode === "fixed") {
+        rail.style.position = "fixed";
+        rail.style.top = STICK + "px";
+        rail.style.left = Math.round(at.left + at.width - at.railW - (win.scrollX || 0)) + "px";
+      } else {
+        rail.style.position = "";
+        rail.style.top = Math.round(mode === "end" ? top : at ? at.top : 0) + "px";
+        if (at) rail.style.left = Math.round(at.left + at.width - at.railW) + "px";
+      }
+    }
+    let stickQueued = false;
+    function stickSoon() {
+      if (stickQueued || !railOn) return;
+      stickQueued = true;
+      win.requestAnimationFrame(CO.guard(() => {
+        stickQueued = false;
+        stick();
+      }, "widgets rail"));
     }
 
     // Continuous loops (pulses, shimmer, ticks) are capped, so a page full
@@ -404,6 +550,17 @@
       cleanups.push(() => loopWatch.disconnect());
     }
 
+    // Glass needs a blur behind it. Without one, or when the system asks
+    // for less transparency, glass widgets get a solid surface instead.
+    function solidGlass() {
+      try {
+        const blur = win.CSS && (win.CSS.supports("backdrop-filter", "blur(2px)") || win.CSS.supports("-webkit-backdrop-filter", "blur(2px)"));
+        return !blur || Boolean(win.matchMedia && win.matchMedia("(prefers-reduced-transparency: reduce)").matches);
+      } catch (_) {
+        return true;
+      }
+    }
+
     function render(opts = {}) {
       // A drag shows its own preview; a resize or a timer must not snap
       // the other widgets back to the saved layout halfway through it.
@@ -418,11 +575,23 @@
       frame.dataset.motion = lvl;
       frame.classList.toggle("editing", isEditing);
       frame.dataset.density = settings.widgets.density;
+      frame.dataset.solid = solidGlass() ? "1" : "";
+      frame.dataset.radius = settings.widgets.radius || "round";
+      frame.dataset.style = settings.widgets.style || "raised";
       tidySaved();
       const want = isHidden() && !isEditing ? [] : settings.widgets.items.filter((i) => W.shouldShow(i, rid));
       columns = columnsFor(viewport().w);
+      folded = columns < 12;
       frame.dataset.columns = String(columns);
-      view = G.collapse(want.map(cellOf), columns);
+      frame.dataset.folded = folded ? "1" : "";
+      const railItems = want.filter((i) => i.rail);
+      // An empty rail stays hidden, even in Customise mode, so entering
+      // it never squeezes the band; Move to rail starts it. With no widgets
+      // at all there is nothing to squeeze, so Customise shows it empty.
+      railOn = !folded && (railItems.length > 0 || (isEditing && !want.length));
+      const bandCells = G.collapse(want.filter((i) => !i.rail).map(cellOf), columns);
+      view = folded ? foldIn(bandCells, railItems) : bandCells;
+      railView = folded ? [] : G.compact(railItems.map(railCell), 1);
       const before = firstRender ? null : opts.first || rects();
       const wantIds = new Set(want.map((i) => i.id));
       for (const rec of [...boxes.values()]) if (!wantIds.has(rec.id)) destroyBox(rec, !opts.quiet);
@@ -441,15 +610,22 @@
           updateBox(rec, item);
         }
         rec.el.style.opacity = String(item.opacity);
+        rec.el.dataset.radius = lookOf(item, "radius", settings.widgets.radius);
+        rec.el.dataset.style = lookOf(item, "style", settings.widgets.style);
+        rec.rail = Boolean(item.rail);
       }
-      for (const c of view) {
-        const rec = boxes.get(c.id);
-        if (rec && !rec.dragging) place(rec.el, c);
+      for (const [zone, list] of [[grid, view], [railGrid, railView]]) {
+        for (const c of list) {
+          const rec = boxes.get(c.id);
+          if (!rec || rec.dragging) continue;
+          if (rec.el.parentNode !== zone) zone.appendChild(rec.el);
+          place(rec.el, c);
+        }
       }
       positionBand();
-      sizeBand(view);
-      // New boxes rise in, one after another in reading order.
-      const order = new Map(view.map((c, i) => [c.id, c.row * 100 + c.col + i / 1000]));
+      sizeAll(view, railView);
+      // New boxes rise in, one after another in reading order, the rail last.
+      const order = new Map([...view, ...railView.map((c) => ({ ...c, col: 99 }))].map((c, i) => [c.id, c.row * 100 + c.col + i / 1000]));
       added.sort((a, b) => order.get(a.id) - order.get(b.id)).forEach((rec, i) => {
         rec.el.style.setProperty("--d", Math.min(i, 12) * 40 + "ms");
         rec.el.classList.add("enter");
@@ -474,22 +650,29 @@
       });
     }
 
-    // Writes a layout shown in the columns on screen back to the saved
-    // 12 column layout. On six columns each column becomes two and the
-    // saved width is kept, so the arrangement survives a wider window.
-    function commit(layout, opts) {
+    // Writes layouts shown on screen back to the saved layout. A plain list
+    // is the band; {band, rail} writes both and moves widgets between them.
+    // On six columns each column becomes two and the saved width is kept,
+    // so the arrangement survives a wider window. A folded rail widget
+    // keeps its rail place, because its spot in the band is only derived.
+    function commit(layouts, opts) {
+      const two = Array.isArray(layouts) ? { band: layouts, rail: null } : layouts;
       const k = 12 / columns;
-      for (const c of layout) {
+      for (const c of two.band) {
         const item = findItem(c.id);
-        if (!item) continue;
+        if (!item || (folded && item.rail && !(opts && opts.unrail === c.id))) continue;
+        item.rail = false;
         if (k === 1) Object.assign(item, { col: c.col, row: c.row, cols: c.cols, rows: c.rows });
         else {
           const cols = opts && opts.resized === c.id ? Math.min(12, c.cols * k) : item.cols;
           Object.assign(item, { cols, col: Math.min(c.col * k, 12 - cols), row: c.row, rows: c.rows });
         }
       }
-      const tidy = G.compact(settings.widgets.items.map(cellOf));
-      tidy.forEach((c, i) => Object.assign(settings.widgets.items[i], { row: c.row, col: c.col }));
+      for (const c of two.rail || []) {
+        const item = findItem(c.id);
+        if (item) Object.assign(item, { rail: true, row: c.row, rows: c.rows });
+      }
+      tidyItems(settings.widgets.items);
       render(opts);
       save();
     }
@@ -500,6 +683,7 @@
       if (W.edit && typeof W.edit.detach === "function") W.edit.detach(api);
       spacer.clear();
       spacerCss = "";
+      reserved = 0;
       host.remove();
     }
 
@@ -513,6 +697,7 @@
       }, "widgets relayout"));
     }
     on(win, "resize", soon);
+    on(win, "scroll", stickSoon, { passive: true });
     on(doc, "visibilitychange", () => {
       frame.classList.toggle("asleep", doc.hidden);
       if (!doc.hidden) render({ quiet: true });
@@ -557,13 +742,20 @@
       const was = placed;
       const now = measure();
       if (!was || was.mode !== now.mode || Math.abs(was.left - now.left) > 0.5 || Math.abs(was.top - now.top) > 0.5 || Math.abs(was.width - now.width) > 0.5) soon();
+      else if (railOn && Math.abs((was.bottom || 0) - now.bottom) > 0.5) {
+        placed = { ...now, railW: was.railW };
+        stick();
+      }
     }, "widgets route"), 1000);
     cleanups.push(() => win.clearInterval(routeTimer));
 
     const api = {
-      doc, win, root, frame, band, grid, host, boxes, live,
+      doc, win, root, frame, band, grid, rail, railGrid, host, boxes, live,
       get settings() { return settings; },
       get view() { return view; },
+      get railView() { return railView; },
+      get railOn() { return railOn; },
+      get folded() { return folded; },
       get columns() { return columns; },
       metrics, data, viewport, findItem, routeId, render, update, save, destroy, on, show, commit, motion, flip, rects,
       make: (tag, cls, text) => make(doc, tag, cls, text),

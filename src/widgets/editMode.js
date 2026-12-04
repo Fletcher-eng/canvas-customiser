@@ -2,8 +2,10 @@
  * editMode.js: the dock and Customise mode. Widgets only move while
  * Customise mode is on, so a stray click on the dashboard never drags one.
  * The header bar is the drag handle; the widget lifts, a ghost shows the
- * cell it will land in, and the others glide out of the way. Every gesture
- * ends in one settings write, through the same store as the options page.
+ * cell it will land in, and the others glide out of the way. A widget can
+ * be dragged between the band and the rail, or moved there with a button
+ * on its tool row. Every gesture ends in one settings write, through the
+ * same store as the options page.
  */
 (function () {
   const CO = globalThis.CO;
@@ -14,13 +16,24 @@
   // Per tab on purpose: hiding widgets for one lesson should not hide them
   // in every other tab, so this never goes into settings.
   const HIDDEN_KEY = "easelWidgetsHidden";
-  // Clock and Next due across the top, To do down the right, courses under.
-  const STARTER = [
-    { type: "clock", col: 0, row: 0, cols: 3, rows: 3 },
-    { type: "nextDue", col: 3, row: 0, cols: 5, rows: 3 },
-    { type: "todo", col: 8, row: 0, cols: 4, rows: 6 },
-    { type: "courseCards", col: 0, row: 3, cols: 8, rows: 3, config: { columns: 3 } },
-  ];
+  // Two ready made layouts. Top band: Clock and Next due across the top,
+  // To do down the right, courses under. Right rail: Next due and To do in
+  // the rail, and a wide clock over the courses in the band beside it.
+  const STARTERS = {
+    band: [
+      { type: "clock", col: 0, row: 0, cols: 3, rows: 3 },
+      { type: "nextDue", col: 3, row: 0, cols: 5, rows: 3 },
+      { type: "todo", col: 8, row: 0, cols: 4, rows: 6 },
+      { type: "courseCards", col: 0, row: 3, cols: 8, rows: 3, config: { columns: 3 } },
+    ],
+    rail: [
+      { type: "clock", col: 0, row: 0, cols: 12, rows: 2 },
+      { type: "courseCards", col: 0, row: 2, cols: 12, rows: 4, config: { columns: 3 } },
+      { type: "nextDue", col: 0, row: 0, cols: 4, rows: 3, rail: true },
+      { type: "todo", col: 0, row: 3, cols: 4, rows: 7, rail: true },
+    ],
+  };
+  const STARTER_SIZE = 4;
   const SPRING = "cubic-bezier(.34,1.45,.64,1)";
   const MAX_CELLS = 12 * 60;
   const ARROWS = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] };
@@ -32,7 +45,10 @@
   let removeKeys = null;
   let ghost = null;
   let cells = [];
+  let railCells = [];
   let addTile = null;
+  let railTile = null;
+  let paletteZone = "band";
   let empty = null;
   let gesture = null;
 
@@ -71,25 +87,36 @@
     return view.find((c) => c.id === id) || null;
   }
 
-  function where(rec, c) {
+  // The grid a widget is shown in now: the band, or the one column rail.
+  function zoneOf(id) {
+    return api.railView.some((c) => c.id === id)
+      ? { name: "rail", grid: api.railGrid, view: api.railView, columns: 1 }
+      : { name: "band", grid: api.grid, view: api.view, columns: api.columns };
+  }
+
+  function where(rec, c, zone) {
+    if (zone === "rail") return rec.label + ", rail, row " + (c.row + 1);
     return rec.label + ", column " + (c.col + 1) + ", row " + (c.row + 1);
   }
 
-  // The smallest size, counted in the columns on screen now.
-  function minIn(rec) {
+  // The smallest size, counted in the columns of the grid it is in.
+  function minIn(rec, columns = api.columns) {
     const m = W.sizeOf(rec.def).min;
-    const k = 12 / api.columns;
-    return { cols: Math.max(1, Math.ceil(m.cols / k)), rows: m.rows };
+    const k = 12 / columns;
+    return { cols: columns === 1 ? 1 : Math.max(1, Math.ceil(m.cols / k)), rows: m.rows };
   }
 
-  function pitch() {
-    const g = api.grid.getBoundingClientRect();
+  function pitch(g0 = api.grid, n = api.columns) {
+    const g = g0.getBoundingClientRect();
     const m = api.metrics();
-    const n = api.columns;
-    return { x: (g.width + m.gap) / n, y: m.row + m.gap, gap: m.gap, colW: (g.width - m.gap * (n - 1)) / n };
+    return { g, x: (g.width + m.gap) / n, y: m.row + m.gap, gap: m.gap, colW: (g.width - m.gap * (n - 1)) / n };
   }
 
-  function showGhost(c, label) {
+  function copyAll(list) {
+    return list.map((c) => ({ ...c }));
+  }
+
+  function showGhost(c, label, into = api.grid) {
     if (!ghost) {
       ghost = api.make("div", "ghost");
       ghost.dataset.co = "ghost";
@@ -100,21 +127,27 @@
     ghost.style.gridRow = c.row + 1 + " / span " + c.rows;
     ghost.firstChild.textContent = label || "";
     ghost.firstChild.hidden = !label;
-    if (!ghost.isConnected) api.grid.appendChild(ghost);
+    if (ghost.parentNode !== into) into.appendChild(ghost);
   }
 
   function hideGhost() {
     if (ghost) ghost.remove();
+    api.rail.classList.remove("dropTarget");
+    api.band.classList.remove("dropTarget");
   }
 
   // One pointer gesture on the header bar (move) or the corner grip
   // (resize). Nothing is written until the pointer is let go, and a gesture
-  // that ends where it started writes nothing at all.
+  // that ends where it started writes nothing at all. A move that ends over
+  // the rail column puts the widget in the rail, and the other way round.
   function startGesture(rec, e, kind) {
     if (!editing || e.button !== 0 || gesture) return;
     if (kind === "move" && (api.columns === 1 || (e.target.closest && e.target.closest("button:not([data-co=handle]),input,select,textarea,a,label")))) return;
-    const base = api.view.map((c) => ({ ...c }));
-    const me = cellOf(base, rec.id);
+    // A folded rail widget only has a derived spot in the band.
+    if (api.folded && rec.rail) return;
+    const from = zoneOf(rec.id);
+    const bases = { band: copyAll(api.view), rail: copyAll(api.railView) };
+    const me = cellOf(bases[from.name], rec.id);
     if (!me) return;
     e.preventDefault();
     const target = e.currentTarget;
@@ -123,15 +156,24 @@
     } catch (_) {
       // Capture can fail for synthetic events; dragging still works.
     }
-    const p = pitch();
-    const start = { x: e.clientX, y: e.clientY, w: rec.el.offsetWidth, h: rec.el.offsetHeight };
-    let preview = base;
-    let lastKey = me.col + "," + me.row + "," + me.cols + "," + me.rows;
+    const p = pitch(from.grid, from.columns);
+    const r0 = rec.el.getBoundingClientRect();
+    const start = { x: e.clientX, y: e.clientY, w: rec.el.offsetWidth, h: rec.el.offsetHeight, left: r0.left, top: r0.top };
+    const item = api.findItem(rec.id);
+    // The width it takes in the band: its saved width when it comes from the rail.
+    const bandCols = from.name === "band" ? me.cols
+      : Math.min(api.columns, Math.max(minIn(rec).cols, Math.round(((item && item.cols) || 4) * api.columns / 12)));
+    let preview = bases;
+    let lastKey = "";
     let lastX = e.clientX;
     let tilt = 0;
+    let to = from.name;
     rec.dragging = true;
     rec.el.classList.add(kind === "move" ? "lifted" : "sizing");
-    showGhost(me, kind === "resize" ? me.cols + " by " + me.rows : "");
+    // The zone being dragged from paints above the other, so the widget
+    // never passes under the rail on its way there.
+    from.grid.parentNode.classList.add("dragFrom");
+    showGhost(me, kind === "resize" ? me.cols + " by " + me.rows : "", from.grid);
     const move = CO.guard((ev) => {
       const dx = ev.clientX - start.x;
       const dy = ev.clientY - start.y;
@@ -141,30 +183,46 @@
         if (api.motion() === "full") tilt = clamp(tilt * 0.7 + (ev.clientX - lastX) * 0.25, -4, 4);
         lastX = ev.clientX;
         rec.el.style.transform = "translate(" + dx + "px," + dy + "px) rotate(" + tilt.toFixed(2) + "deg)";
-        const col = clamp(Math.round(me.col + dx / p.x), 0, api.columns - me.cols);
-        const row = Math.max(0, Math.round(me.row + dy / p.y));
-        next = { col, row, cols: me.cols, rows: me.rows };
+        if (api.railOn) {
+          const rr = api.rail.getBoundingClientRect();
+          to = ev.clientX >= rr.left - 12 ? "rail" : "band";
+        }
+        const z = to === "rail" ? { grid: api.railGrid, columns: 1 } : { grid: api.grid, columns: api.columns };
+        const q = to === from.name ? p : pitch(z.grid, z.columns);
+        const cols = to === "rail" ? 1 : bandCols;
+        next = {
+          col: to === "rail" ? 0 : clamp(Math.round((start.left + dx - q.g.left) / q.x), 0, api.columns - cols),
+          row: Math.max(0, Math.round((start.top + dy - q.g.top) / q.y)), cols, rows: me.rows,
+        };
       } else {
-        const m = minIn(rec);
+        const m = minIn(rec, from.columns);
         const w = Math.max(start.w + dx, m.cols * p.colW);
         const h = Math.max(start.h + dy, m.rows * api.metrics().row);
-        rec.el.style.width = w + "px";
+        if (from.name === "band") rec.el.style.width = w + "px";
         rec.el.style.height = h + "px";
         next = {
           col: me.col, row: me.row,
-          cols: clamp(Math.round((w + p.gap) / p.x), m.cols, api.columns - me.col),
+          cols: clamp(Math.round((w + p.gap) / p.x), m.cols, from.columns - me.col),
           rows: clamp(Math.round((h + p.gap) / p.y), m.rows, G.MAX_ROWS),
         };
       }
-      const key = next.col + "," + next.row + "," + next.cols + "," + next.rows;
+      const key = to + "," + next.col + "," + next.row + "," + next.cols + "," + next.rows;
       if (key === lastKey) return;
       lastKey = key;
-      preview = kind === "move"
-        ? G.place(base, rec.id, next.col, next.row, api.columns)
-        : G.resize(base, rec.id, next.cols, next.rows, minIn(rec), api.columns);
-      const mine = cellOf(preview, rec.id);
+      const cols = (z) => (z === "rail" ? 1 : api.columns);
+      if (kind === "resize") preview = { ...bases, [from.name]: G.resize(bases[from.name], rec.id, next.cols, next.rows, minIn(rec, from.columns), from.columns) };
+      else if (to === from.name) preview = { ...bases, [to]: G.place(bases[to], rec.id, next.col, next.row, cols(to)) };
+      else {
+        preview = {
+          [from.name]: G.compact(bases[from.name].filter((c) => c.id !== rec.id), cols(from.name)),
+          [to]: G.place([...bases[to], { id: rec.id, ...next }], rec.id, next.col, next.row, cols(to)),
+        };
+      }
+      const mine = cellOf(preview[to], rec.id);
       api.show(preview, { keep: rec.id });
-      showGhost(mine, kind === "resize" ? mine.cols + " by " + mine.rows : "");
+      api.rail.classList.toggle("dropTarget", kind === "move" && to === "rail" && from.name !== "rail");
+      api.band.classList.toggle("dropTarget", kind === "move" && to === "band" && from.name !== "band");
+      showGhost(mine, kind === "resize" ? mine.cols + " by " + mine.rows : "", to === "rail" ? api.railGrid : api.grid);
     }, "widget drag");
     const finish = (cancel) => {
       target.removeEventListener("pointermove", move);
@@ -175,17 +233,21 @@
       const first = api.rects();
       rec.dragging = false;
       rec.el.classList.remove("lifted", "sizing");
+      from.grid.parentNode.classList.remove("dragFrom");
       rec.el.style.transform = "";
       rec.el.style.width = "";
       rec.el.style.height = "";
       hideGhost();
-      if (cancel || G.same(preview, base)) {
+      if (cancel || (G.same(preview.band, bases.band) && G.same(preview.rail, bases.rail))) {
         api.render({ first });
         return;
       }
       api.commit(preview, { first, ms: 380, easing: SPRING, resized: kind === "resize" ? rec.id : null });
-      const now = cellOf(api.view, rec.id);
-      if (now) api.announce(kind === "move" ? where(rec, now) : rec.label + ", " + now.cols + " by " + now.rows);
+      const z = zoneOf(rec.id);
+      const now = cellOf(z.view, rec.id);
+      if (!now) return;
+      if (kind === "resize") api.announce(rec.label + ", " + (z.name === "rail" ? now.rows + " rows" : now.cols + " by " + now.rows));
+      else api.announce((z.name !== from.name ? (z.name === "rail" ? "Moved to the rail. " : "Moved to the main area. ") : "") + where(rec, now, z.name));
     };
     const up = CO.guard(() => finish(false), "widget drop");
     const cancelled = CO.guard(() => finish(true), "widget drop");
@@ -207,48 +269,87 @@
   // A move up or down under compaction can need more than one row to pass
   // the neighbour, so it tries further until the widget really moves.
   function stepMove(rec, dx, dy) {
-    const base = api.view.map((c) => ({ ...c }));
+    const z = zoneOf(rec.id);
+    const base = copyAll(z.view);
     const me = cellOf(base, rec.id);
     if (!me) return;
-    if (api.columns === 1) {
+    if (api.columns === 1 || (api.folded && rec.rail)) {
       if (dy) swapInOrder(rec, dy);
       return;
     }
     if (dx) {
-      const out = G.place(base, rec.id, me.col + dx, me.row, api.columns);
-      if (!G.same(out, base)) apply(rec, out);
+      const out = z.name === "rail" ? base : G.place(base, rec.id, me.col + dx, me.row, z.columns);
+      if (!G.same(out, base)) apply(rec, out, z.name);
+      else api.announce(where(rec, me, z.name));
       return;
     }
     const limit = G.bottom(base) + 1;
     for (let k = 1; k <= limit; k++) {
-      const out = G.place(base, rec.id, me.col, me.row + dy * k, api.columns);
+      const out = G.place(base, rec.id, me.col, me.row + dy * k, z.columns);
       const now = cellOf(out, rec.id);
       if (now.row !== me.row || now.col !== me.col) {
-        apply(rec, out);
+        apply(rec, out, z.name);
         return;
       }
     }
-    api.announce(where(rec, me));
+    api.announce(where(rec, me, z.name));
   }
 
+  function both(out, zone) {
+    return zone === "rail" ? { band: api.view, rail: out } : out;
+  }
+
+  // In the rail only the height can change, so left and right say so.
   function stepSize(rec, dx, dy) {
-    const base = api.view.map((c) => ({ ...c }));
+    const z = zoneOf(rec.id);
+    const base = copyAll(z.view);
     const me = cellOf(base, rec.id);
     if (!me) return;
-    const out = G.resize(base, rec.id, me.cols + dx, me.rows + dy, minIn(rec), api.columns);
+    const out = G.resize(base, rec.id, me.cols + dx, me.rows + dy, minIn(rec, z.columns), z.columns);
+    const say = (c) => api.announce(rec.label + ", " + (z.name === "rail" ? c.rows + " rows" : c.cols + " by " + c.rows));
     if (G.same(out, base)) {
-      api.announce(rec.label + ", " + me.cols + " by " + me.rows);
+      say(me);
       return;
     }
-    api.commit(out, { resized: rec.id });
-    const now = cellOf(api.view, rec.id);
-    if (now) api.announce(rec.label + ", " + now.cols + " by " + now.rows);
+    api.commit(both(out, z.name), { resized: rec.id });
+    const now = cellOf(zoneOf(rec.id).view, rec.id);
+    if (now) say(now);
   }
 
-  function apply(rec, out) {
-    api.commit(out, {});
-    const now = cellOf(api.view, rec.id);
-    if (now) api.announce(where(rec, now));
+  function apply(rec, out, zone) {
+    api.commit(both(out, zone), {});
+    const now = cellOf(zoneOf(rec.id).view, rec.id);
+    if (now) api.announce(where(rec, now, zone));
+  }
+
+  // The keyboard way between the band and the rail, and the same button
+  // for touch users who would rather not drag that far. A rail widget goes
+  // back to the first free spot in the band at its saved width.
+  function toggleRail(rec) {
+    const item = api.findItem(rec.id);
+    if (!item) return;
+    const items = api.settings.widgets.items;
+    if (item.rail) {
+      const slot = G.firstFreeSlot(items.filter((i) => !i.rail && i.id !== item.id).map(cell12), item.cols, item.rows);
+      Object.assign(item, { rail: false, col: slot.col, row: slot.row });
+    } else {
+      Object.assign(item, { rail: true, row: G.bottom(items.filter((i) => i.rail && i.id !== item.id).map(cell12)) });
+    }
+    api.render();
+    api.save();
+    // Moving the widget to the other grid took the focus with it.
+    if (rec.railBtn && rec.railBtn.isConnected) rec.railBtn.focus();
+    const z = zoneOf(rec.id);
+    const now = cellOf(z.view, rec.id);
+    const words = item.rail ? "Moved to the rail" : "Moved to the main area";
+    api.announce(now ? words + ". " + where(rec, now, z.name) : words);
+  }
+
+  function railLabel(rec) {
+    const t = rec.rail ? "Move " + rec.label + " to main area" : "Move " + rec.label + " to rail";
+    rec.railBtn.setAttribute("aria-label", t);
+    rec.railBtn.title = t;
+    rec.railBtn.replaceChildren(W.icon(api.doc, rec.rail ? "toBand" : "toRail"));
   }
 
   // One column shows the widgets in reading order, so up and down swap a
@@ -264,6 +365,13 @@
     const a = api.findItem(rec.id);
     const b = api.findItem(other.id);
     if (!a || !b) return;
+    // A band widget and a rail widget have places in different grids, so
+    // passing one swaps only the order the rail folds in.
+    if (a.rail !== b.rail) {
+      const keepRail = a.rail;
+      a.rail = b.rail;
+      b.rail = keepRail;
+    }
     const keep = { col: a.col, row: a.row };
     Object.assign(a, { col: b.col, row: b.row });
     Object.assign(b, keep);
@@ -360,6 +468,25 @@
       }
       field(form, f.label, control, false);
     }
+    // Look: this widget's own corners and style, or the shared ones.
+    form.appendChild(api.make("p", "formHead", "Look"));
+    for (const [key, words, list] of [["radius", "Corners", CO.schema.RADII], ["style", "Style", CO.schema.STYLES]]) {
+      const sel = api.make("select");
+      sel.dataset.look = key;
+      for (const v of ["", ...list]) {
+        const opt = api.make("option", "", v ? v[0].toUpperCase() + v.slice(1) : "Match the rest");
+        opt.value = v;
+        sel.appendChild(opt);
+      }
+      sel.value = (config.look && config.look[key]) || "";
+      sel.addEventListener("change", () => {
+        const it = api.findItem(rec.id);
+        if (!it) return;
+        const look = { ...((it.config && it.config.look) || {}), [key]: sel.value };
+        commitConfig(rec.id, { config: def ? W.normaliseConfig(def, { ...it.config, look }) : { ...it.config, look } });
+      });
+      field(form, words, sel, false);
+    }
     const showOn = api.make("select");
     for (const [value, text] of [["dashboard", "Dashboard only"], ["everywhere", "Every Canvas page"]]) {
       const opt = api.make("option", "", text);
@@ -407,7 +534,9 @@
     const held = api.data.get(rec.id);
     if (Object.keys(held).length && !api.win.confirm("Delete this " + rec.label + " widget and what it holds?")) return;
     const s = api.settings;
-    const order = [...api.view].sort((a, b) => a.row - b.row || a.col - b.col).map((c) => c.id);
+    // Band first, then the rail, the order a keyboard user meets them.
+    const order = [...api.view].sort((a, b) => a.row - b.row || a.col - b.col).map((c) => c.id)
+      .concat(api.railView.map((c) => c.id));
     const at = order.indexOf(rec.id);
     s.widgets.items = s.widgets.items.filter((i) => i.id !== rec.id);
     api.data.remove(rec.id);
@@ -428,6 +557,8 @@
     const downB = tool(rec, "down", "Move " + rec.label + " down", "down");
     upB.classList.add("narrowOnly");
     downB.classList.add("narrowOnly");
+    rec.railBtn = tool(rec, "rail", "", "toRail");
+    railLabel(rec);
     rec.gear = tool(rec, "gear", rec.label + " settings", "gear");
     rec.gear.setAttribute("aria-expanded", "false");
     const del = tool(rec, "delete", "Delete " + rec.label, "close");
@@ -440,11 +571,12 @@
     keyboard(rec, handle);
     upB.addEventListener("click", CO.guard(() => swapInOrder(rec, -1), "widget up"));
     downB.addEventListener("click", CO.guard(() => swapInOrder(rec, 1), "widget down"));
+    rec.railBtn.addEventListener("click", CO.guard(() => toggleRail(rec), "widget rail"));
     rec.gear.addEventListener("click", CO.guard(() => openForm(rec), "widget form"));
     del.addEventListener("click", CO.guard(() => removeWidget(rec), "widget delete"));
   }
 
-  function newItem(type, at, showOn, config) {
+  function newItem(type, at, showOn, config, rail) {
     const def = W.get(type);
     if (!def) return null;
     const s = api.settings;
@@ -453,13 +585,18 @@
     while (ids.has(id)) id = CO.wutil.newId();
     const size = W.sizeOf(def);
     return {
-      id, type, col: at.col, row: at.row, cols: at.cols || size.cols, rows: at.rows || size.rows, showOn, opacity: 1,
+      id, type, col: at.col, row: at.row, cols: at.cols || size.cols, rows: at.rows || size.rows, rail: Boolean(rail), showOn, opacity: 1,
       config: W.normaliseConfig(def, { ...def.defaults, ...(config || {}) }),
     };
   }
 
-  function cells12() {
-    return api.settings.widgets.items.map((i) => ({ id: i.id, col: i.col, row: i.row, cols: i.cols, rows: i.rows }));
+  function cell12(i) {
+    return { id: i.id, col: i.rail ? 0 : i.col, row: i.row, cols: i.rail ? 1 : i.cols, rows: i.rows };
+  }
+
+  // The saved cells of one grid: the band, or the rail.
+  function cells12(rail) {
+    return api.settings.widgets.items.filter((i) => Boolean(i.rail) === Boolean(rail)).map(cell12);
   }
 
   function addItems(list) {
@@ -481,24 +618,27 @@
     return api.routeId() === "dashboard" ? "dashboard" : "everywhere";
   }
 
+  // The palette opened from the rail's Add widget tile adds to the rail.
   function addWidget(type) {
     const def = W.get(type);
     if (!def) return;
     const size = W.sizeOf(def);
-    const slot = G.firstFreeSlot(cells12(), size.cols, size.rows);
-    const [it] = addItems([newItem(type, slot, showOnHere())]);
+    const rail = paletteZone === "rail";
+    const slot = rail ? { col: 0, row: G.bottom(cells12(true)) } : G.firstFreeSlot(cells12(), size.cols, size.rows);
+    const [it] = addItems([newItem(type, slot, showOnHere(), null, rail)]);
     closePalette();
     if (it) {
-      api.announce(def.label + " added, column " + (slot.col + 1) + ", row " + (slot.row + 1));
+      api.announce(def.label + " added, " + (rail ? "rail, row " + (slot.row + 1) : "column " + (slot.col + 1) + ", row " + (slot.row + 1)));
       focusBox(it.id);
     }
   }
 
-  function addStarter() {
-    const below = G.bottom(cells12());
-    const added = addItems(STARTER.map((s) => newItem(s.type, { ...s, row: s.row + below }, showOnHere(), s.config)));
+  function addStarter(kind) {
+    const below = { band: G.bottom(cells12()), rail: G.bottom(cells12(true)) };
+    const list = STARTERS[kind === "rail" ? "rail" : "band"];
+    const added = addItems(list.map((s) => newItem(s.type, { ...s, row: s.row + below[s.rail ? "rail" : "band"] }, showOnHere(), s.config, s.rail)));
     closePalette();
-    api.announce("Starter layout added");
+    api.announce((kind === "rail" ? "Right rail" : "Top band") + " layout added");
     if (added[0]) focusBox(added[0].id);
   }
 
@@ -513,6 +653,7 @@
   function closePalette() {
     if (palette) palette.remove();
     palette = null;
+    paletteZone = "band";
     if (dock) dock.add.setAttribute("aria-expanded", "false");
   }
 
@@ -524,16 +665,18 @@
     return b;
   }
 
-  function togglePalette() {
+  function togglePalette(zone) {
     if (palette) {
       closePalette();
       return;
     }
+    paletteZone = zone === "rail" ? "rail" : "band";
     palette = api.make("div", "palette");
     palette.dataset.co = "palette";
     palette.setAttribute("role", "group");
-    palette.setAttribute("aria-label", "Add widget");
-    palette.appendChild(api.make("p", "paletteTitle", "Add widget"));
+    const title = paletteZone === "rail" ? "Add widget to the rail" : "Add widget";
+    palette.setAttribute("aria-label", title);
+    palette.appendChild(api.make("p", "paletteTitle", title));
     const full = api.settings.widgets.items.length >= CO.schema.MAX_WIDGETS;
     if (full) palette.appendChild(api.make("p", "muted", "You have 30 widgets, the most there can be."));
     for (const { type, label } of W.list()) {
@@ -542,10 +685,13 @@
       b.disabled = full;
       b.addEventListener("click", CO.guard(() => addWidget(type), "widget add"));
     }
-    const starter = paletteButton("Starter layout", "sparkle", "starterChoice");
-    starter.dataset.co = "starterLayout";
-    starter.disabled = api.settings.widgets.items.length + STARTER.length > CO.schema.MAX_WIDGETS;
-    starter.addEventListener("click", CO.guard(addStarter, "widget starter"));
+    palette.appendChild(api.make("p", "paletteTitle starterTitle", "Starter layouts"));
+    for (const [kind, text, co, ico] of [["band", "Top band", "starterLayout", "sparkle"], ["rail", "Right rail", "starterRail", "toRail"]]) {
+      const starter = paletteButton(text, ico, "starterChoice");
+      starter.dataset.co = co;
+      starter.disabled = api.settings.widgets.items.length + STARTER_SIZE > CO.schema.MAX_WIDGETS;
+      starter.addEventListener("click", CO.guard(() => addStarter(kind), "widget starter"));
+    }
     api.frame.appendChild(palette);
     dock.add.setAttribute("aria-expanded", "true");
     const first = palette.querySelector("button:not([disabled])");
@@ -584,8 +730,8 @@
       api.render();
       api.save();
     }, "widget privacy"));
-    dock.starter.addEventListener("click", CO.guard(addStarter, "widget starter"));
-    dock.add.addEventListener("click", CO.guard(togglePalette, "widget palette"));
+    dock.starter.addEventListener("click", CO.guard(() => addStarter("band"), "widget starter"));
+    dock.add.addEventListener("click", CO.guard(() => togglePalette("band"), "widget palette"));
     dock.hide.addEventListener("click", CO.guard(() => {
       writeHidden(!hidden);
       api.render();
@@ -594,33 +740,53 @@
     api.frame.appendChild(dock.el);
   }
 
-  // The soft dashed tiles, the Add widget tile and the first widget card.
-  // They are only in the page while editing.
-  function afterLayout(a, layout, rows) {
-    if (api !== a) return;
-    const n = editing ? Math.min(MAX_CELLS, a.columns * rows) : 0;
-    while (cells.length > n) cells.pop().remove();
-    for (let i = cells.length; i < n; i++) {
-      const c = a.make("div", "cell");
+  // Dashed cells under a grid, one per cell, only while editing.
+  function fillCells(list, into, cols, n) {
+    while (list.length > n) list.pop().remove();
+    for (let i = list.length; i < n; i++) {
+      const c = api.make("div", "cell");
       c.setAttribute("aria-hidden", "true");
-      cells.push(c);
-      a.grid.insertBefore(c, a.grid.firstChild);
+      list.push(c);
+      into.insertBefore(c, into.firstChild);
     }
-    cells.forEach((c, i) => {
-      c.style.gridColumn = String((i % a.columns) + 1);
-      c.style.gridRow = String(Math.floor(i / a.columns) + 1);
+    list.forEach((c, i) => {
+      c.style.gridColumn = String((i % cols) + 1);
+      c.style.gridRow = String(Math.floor(i / cols) + 1);
     });
+  }
+
+  function tileButton(co, words, onClick) {
+    const b = api.make("button", "addTile");
+    b.type = "button";
+    b.dataset.co = co;
+    b.append(W.icon(api.doc, "plus"), api.make("span", "", words));
+    b.addEventListener("click", CO.guard(onClick, "widget add tile"));
+    return b;
+  }
+
+  // The soft dashed tiles, the Add widget tiles and the first widget card.
+  // They are only in the page while editing.
+  function afterLayout(a, layout, rows, rlayout, rrows) {
+    if (api !== a) return;
+    fillCells(cells, a.grid, a.columns, editing ? Math.min(MAX_CELLS, a.columns * rows) : 0);
+    fillCells(railCells, a.railGrid, 1, editing && a.railOn ? rrows || 0 : 0);
+    const rused = G.bottom(rlayout || []);
+    const showRail = editing && a.railOn;
+    if (showRail && !railTile) {
+      railTile = tileButton("railTile", "Add widget", () => { if (!palette) togglePalette("rail"); });
+      railTile.setAttribute("aria-label", "Add widget to the rail");
+    }
+    if (railTile) {
+      if (showRail) {
+        // An empty rail gets a taller tile that says a widget can be dropped there.
+        railTile.style.gridRow = rused + 1 + " / span " + (rused ? 1 : 2);
+        railTile.classList.toggle("railEmpty", !rused);
+        if (!railTile.isConnected) a.railGrid.appendChild(railTile);
+      } else railTile.remove();
+    }
     const used = G.bottom(layout);
     const showAdd = editing && used > 0;
-    if (showAdd && !addTile) {
-      addTile = a.make("button", "addTile");
-      addTile.type = "button";
-      addTile.dataset.co = "addTile";
-      addTile.append(W.icon(a.doc, "plus"), a.make("span", "", "Add widget"));
-      addTile.addEventListener("click", CO.guard(() => {
-        if (!palette) togglePalette();
-      }, "widget add tile"));
-    }
+    if (showAdd && !addTile) addTile = tileButton("addTile", "Add widget", () => { if (!palette) togglePalette("band"); });
     if (addTile) {
       if (showAdd) {
         addTile.style.gridRow = String(used + 1);
@@ -634,19 +800,18 @@
       const art = a.make("div", "emptyArt");
       art.appendChild(W.icon(a.doc, "sparkle"));
       const h = a.make("p", "emptyTitle", "Add your first widget");
-      const p = a.make("p", "muted", "Widgets sit above your dashboard and the page grows as you add more. Start with a ready made layout or pick your own.");
+      const p = a.make("p", "muted", "Widgets sit above your dashboard or in a column on the right, and the page grows as you add more. Start with a ready made layout or pick your own.");
       const row = a.make("div", "emptyActions");
-      const starter = a.make("button", "btn primary", "Starter layout");
-      starter.type = "button";
-      starter.dataset.co = "emptyStarter";
-      starter.addEventListener("click", CO.guard(addStarter, "widget starter"));
-      const pick = a.make("button", "btn", "Add widget");
-      pick.type = "button";
-      pick.dataset.co = "emptyAdd";
-      pick.addEventListener("click", CO.guard(() => {
-        if (!palette) togglePalette();
-      }, "widget add"));
-      row.append(starter, pick);
+      const btn = (cls, words, co, fn) => {
+        const b = a.make("button", cls, words);
+        b.type = "button";
+        b.dataset.co = co;
+        b.addEventListener("click", CO.guard(fn, "widget starter"));
+        row.appendChild(b);
+      };
+      btn("btn primary", "Top band", "emptyStarter", () => addStarter("band"));
+      btn("btn primary", "Right rail", "emptyRail", () => addStarter("rail"));
+      btn("btn", "Add widget", "emptyAdd", () => { if (!palette) togglePalette("band"); });
       empty.append(art, h, p, row);
     }
     if (empty) {
@@ -669,6 +834,7 @@
     dock.note.hidden = !privacyOn;
     const onDash = routeId === "dashboard";
     dock.starter.hidden = editing || !onDash || s.widgets.items.length > 0;
+    for (const rec of a.boxes.values()) if (rec.railBtn) railLabel(rec);
     if (!editing) {
       closePalette();
       for (const rec of a.boxes.values()) closeForm(rec);
@@ -679,7 +845,9 @@
     api = a;
     editing = false;
     cells = [];
+    railCells = [];
     addTile = null;
+    railTile = null;
     empty = null;
     ghost = null;
     gesture = null;

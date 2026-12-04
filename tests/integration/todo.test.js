@@ -36,12 +36,12 @@ async function todoPage(config = {}) {
   return opened;
 }
 
-test("planner rows are grouped with overdue first and urgency badges", async () => {
+test("planner rows are grouped overdue, today, tomorrow, this week and later, with counts and urgency badges", async () => {
   const { page, box, errors } = await todoPage();
-  const headings = await box.locator("h3").allTextContents();
-  assert.equal(headings[0], "Overdue");
-  assert.ok(headings.includes("Today"), headings.join());
-  assert.ok(headings.includes("Tomorrow"), headings.join());
+  const headings = await box.locator("h3 .groupName").allTextContents();
+  assert.deepEqual(headings, ["Overdue", "Today", "Tomorrow", "This week", "Later"]);
+  const counts = await box.locator("h3").evaluateAll((hs) => hs.map((h) => (h.querySelector(".chip") || {}).textContent));
+  assert.deepEqual(counts, ["1", "1", "1", "2", "1"]);
   const rows = await box.locator(".todoRow").evaluateAll((els) => els.map((li) => ({
     title: li.querySelector(".todoTitle").textContent,
     cls: li.className,
@@ -84,7 +84,8 @@ test("ticking a planner row hides it, and it stays hidden after a reload", async
   assert.equal(await box.locator(".todoTitle", { hasText: "Cell diagram" }).count(), 0);
   const paths = (await servers.log()).requests.map((q) => q.path);
   assert.ok(paths.length >= 1);
-  assert.deepEqual([...new Set(paths)], ["/api/v1/users/self", "/api/v1/planner/items"]);
+  // Only these two, in any order: the preview card and the course dots ask for nothing more.
+  assert.deepEqual([...new Set(paths)].sort(), ["/api/v1/planner/items", "/api/v1/users/self"]);
   await page.close();
 });
 
@@ -106,6 +107,92 @@ test("a custom task can be added, ticked and removed", async () => {
   assert.equal(await box.locator(".todoTitle", { hasText: "Pack my bag" }).count(), 0);
   assert.equal(await until(async () => (await getLocal(env.sw, "widgetData"))[todo.id].tasks.length === 0), true);
   const paths = (await servers.log()).requests.map((q) => q.path);
-  assert.deepEqual([...new Set(paths)], ["/api/v1/users/self", "/api/v1/planner/items"]);
+  // Only these two, in any order: the preview card and the course dots ask for nothing more.
+  assert.deepEqual([...new Set(paths)].sort(), ["/api/v1/planner/items", "/api/v1/users/self"]);
+  await page.close();
+});
+
+// Stage 9C: the richer to do list.
+test("each row has a course dot, a kind icon, points when known and a due chip", async () => {
+  const { page, box, errors } = await todoPage();
+  const rows = await box.locator(".todoRow").evaluateAll((els) => els.map((li) => ({
+    title: li.querySelector(".todoTitle").textContent,
+    dot: getComputedStyle(li).getPropertyValue("--dot").trim(),
+    hasDot: Boolean(li.querySelector(".todoMeta .todoDot")),
+    kind: li.querySelector(".todoKind") ? li.querySelector(".todoKind").title : "",
+    pts: li.querySelector(".todoPts") ? li.querySelector(".todoPts").textContent : "",
+    badge: li.querySelector(".badge") ? li.querySelector(".badge").textContent : "",
+  })));
+  const cell = rows.find((r) => r.title === "Cell diagram");
+  assert.deepEqual([cell.kind, cell.pts, cell.badge, cell.hasDot], ["Assignment", "10 pts", "Overdue", true]);
+  assert.match(cell.dot, /^#[0-9a-f]{6}$/i);
+  assert.equal(rows.find((r) => r.title === "Atoms quiz").kind, "Quiz");
+  assert.equal(rows.find((r) => r.title === "Atoms quiz").pts, "20 pts");
+  assert.equal(rows.find((r) => r.title === "Lab safety talk").kind, "Discussion");
+  assert.equal(rows.find((r) => r.title === "Lab safety talk").pts, "");
+  // Two rows of one course share a colour; another course has its own.
+  const field = rows.find((r) => r.title === "Field trip form");
+  assert.equal(field.dot, cell.dot);
+  assert.deepEqual(errors, []);
+  await page.close();
+});
+
+test("hovering or focusing a row shows a preview card from data the widget holds", async () => {
+  const { page, box, errors } = await todoPage();
+  const before = (await servers.log()).requests.length;
+  const peek = box.locator("[data-co=peek]");
+  await box.locator(".todoRow", { hasText: "Atoms quiz" }).hover();
+  await until(() => peek.isVisible());
+  const text = await peek.textContent();
+  for (const want of ["Quiz", "Atoms quiz", "Chemistry 2", "Due ", "20 pts", "Tomorrow"]) assert.ok(text.includes(want), want + " in " + text);
+  // Beside the widget, not on top of the rows.
+  const p = await peek.boundingBox();
+  const b = await box.boundingBox();
+  assert.ok(p.x >= b.x + b.width || p.x + p.width <= b.x, JSON.stringify([p, b]));
+  await page.mouse.move(5, 790);
+  await until(async () => !(await peek.isVisible()));
+  assert.equal(await peek.isVisible(), false);
+  // The keyboard gets the same card, and Escape puts it away.
+  await box.locator("a.todoTitle", { hasText: "Cell diagram" }).focus();
+  await until(() => peek.isVisible());
+  assert.ok((await peek.textContent()).includes("10 pts"));
+  await page.keyboard.press("Escape");
+  assert.equal(await until(async () => !(await peek.isVisible())), true);
+  assert.equal((await servers.log()).requests.length, before, "no request for the preview");
+  assert.deepEqual(errors, []);
+  await page.close();
+});
+
+test("rows can be a list, cards or chips, and the check box can be three shapes", async () => {
+  const { page, box, todo, errors } = await todoPage({ view: "cards", check: "square" });
+  const look = () => box.locator(".todo").evaluate((t) => {
+    const row = t.querySelector(".todoRow[data-key]");
+    const cb = t.querySelector(".cb input");
+    const rs = getComputedStyle(row);
+    return { view: t.dataset.view, rowRadius: rs.borderTopLeftRadius, rowBorder: rs.borderLeftWidth, display: getComputedStyle(row.parentNode).display, cb: getComputedStyle(cb).borderTopLeftRadius, w: cb.getBoundingClientRect().width };
+  });
+  const cards = await look();
+  assert.equal(cards.view, "cards");
+  assert.equal(cards.rowBorder, "3px");
+  assert.equal(cards.rowRadius, "12px");
+  assert.equal(cards.cb, "2px");
+  const set = async (config) => {
+    await setSettings(env.sw, { widgets: { items: [{ ...todo, config }] } });
+    await until(async () => (await look()).view === config.view);
+  };
+  await set({ view: "chips", check: "rounded" });
+  const chips = await look();
+  assert.equal(chips.display, "flex");
+  assert.equal(chips.rowRadius, "999px");
+  assert.equal(chips.cb, "6px");
+  await set({ view: "list", check: "circle" });
+  const list = await look();
+  assert.equal(list.rowBorder, "0px");
+  assert.equal(list.cb, "50%");
+  // Pill corners keep the check box round whatever was picked.
+  await setSettings(env.sw, { widgets: { radius: "pill", items: [{ ...todo, config: { view: "list", check: "square" } }] } });
+  await until(async () => (await look()).cb === "50%");
+  assert.equal((await look()).cb, "50%");
+  assert.deepEqual(errors, []);
   await page.close();
 });
