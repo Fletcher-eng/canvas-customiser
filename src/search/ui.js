@@ -246,8 +246,10 @@
         return li;
       }));
       input.setAttribute("aria-expanded", String(shown.length > 0));
+      // The count tells a screen reader user the list changed. A course
+      // search still running keeps its own message.
       if (!shown.length) status.textContent = q ? "Nothing found" : "";
-      else if (status.textContent === "Nothing found") status.textContent = "";
+      else if (!busy) status.textContent = shown.length + (shown.length === 1 ? " result" : " results");
       setActive(0);
     }
 

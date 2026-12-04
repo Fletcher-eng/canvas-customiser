@@ -259,3 +259,18 @@ test("course results for a shorter word vanish when they stop matching", async (
   assert.deepEqual(errors, []);
   await page.close();
 });
+
+// Accessibility finding 14: the status says how many results there are.
+test("the status line says how many results the list holds", async () => {
+  const { page, errors } = await open();
+  await openDialog(page);
+  await input(page).fill("gra");
+  await until(async () => (await titles(page)).length > 0);
+  const status = page.locator("#coSearchHost [role=status]");
+  const n = (await titles(page)).length;
+  assert.equal(await until(async () => (await status.textContent()) === n + (n === 1 ? " result" : " results"), 4000), true, await status.textContent());
+  await input(page).fill("zzzzqqq");
+  assert.equal(await until(async () => (await status.textContent()) === "Nothing found", 4000), true);
+  assert.deepEqual(errors, []);
+  await page.close();
+});
