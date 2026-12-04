@@ -77,6 +77,15 @@
     return null;
   }
 
+  function withBag(r) {
+    return { data: r.data, status: r.status, headers: headerBag(r.headers || {}) };
+  }
+
+  async function sha256(text) {
+    const d = await globalThis.crypto.subtle.digest("SHA-256", new TextEncoder().encode(text));
+    return [...new Uint8Array(d)].map((b) => b.toString(16).padStart(2, "0")).join("");
+  }
+
   function memoryCache() {
     const map = new Map();
     return {
@@ -96,6 +105,11 @@
     const defaultTtl = opts.ttlMs === undefined ? 300000 : opts.ttlMs;
     const minGapMs = opts.minGapMs === undefined ? 50 : opts.minGapMs;
     const keys = new Set();
+    // perUser keys the shared cache by who is signed in, so a second student
+    // on the same browser never gets the first one's grades.
+    const perUser = opts.perUser === true;
+    const hash = opts.hash || sha256;
+    let tag = perUser ? undefined : "";
 
     // Every request waits for the one before it: a chain, not a pool.
     let chain = Promise.resolve();
@@ -195,22 +209,64 @@
       }
     }
 
+    async function dropAll() {
+      try {
+        await cache.clear();
+      } catch (_) {
+        // Entries left behind still expire by their TTL.
+      }
+    }
+
+    // Asked once per page, never cached. Only a hash of the id is kept, so
+    // the raw id never sits in a storage key. A changed user drops every
+    // cached answer. null means "unknown user": no cache at all.
+    async function userTag() {
+      if (tag !== undefined) return tag;
+      tag = null;
+      const r = await request(buildUrl(origin, PREFIX + "users/self"));
+      const id = r.data && r.data.id;
+      if ((typeof id !== "string" && typeof id !== "number") || String(id) === "") return null;
+      const t = (await hash(origin + "|" + id)).slice(0, 24) + ":";
+      const mark = CACHE_PREFIX + "user:" + origin;
+      if ((await cacheGet(mark)) !== t) {
+        await dropAll();
+        await cacheSet(mark, t);
+      }
+      tag = t;
+      return t;
+    }
+
     function get(path, params, o = {}) {
       const url = buildUrl(origin, path, params);
       if (!url) return Promise.reject(new ApiError("badRequest", 0, "Only same origin /api/v1/ paths are allowed"));
       const ttl = o.ttlMs === undefined ? defaultTtl : o.ttlMs;
-      const key = CACHE_PREFIX + url.href;
       // The cache is checked inside the queue, so a second identical call
       // waiting behind the first one finds the fresh answer instead of
       // fetching again.
       const run = chain.then(async () => {
-        const hit = await cacheGet(key);
-        if (hit && typeof hit === "object" && typeof hit.ts === "number" && now() - hit.ts <= ttl) {
-          return { data: hit.data, status: hit.status, headers: headerBag(hit.headers || {}) };
+        let t = null;
+        try {
+          t = await userTag();
+        } catch (err) {
+          if (err.kind === "auth") {
+            await dropAll();
+            throw err;
+          }
         }
-        const r = await request(url);
+        if (t === null) return withBag(await request(url));
+        const key = CACHE_PREFIX + t + url.href;
+        const hit = await cacheGet(key);
+        if (hit && typeof hit === "object" && typeof hit.ts === "number" && now() - hit.ts <= ttl) return withBag(hit);
+        let r;
+        try {
+          r = await request(url);
+        } catch (err) {
+          // Signed out: nothing cached may outlive the session.
+          if (err.kind === "auth") await dropAll();
+          throw err;
+        }
         await cacheSet(key, { ts: now(), data: r.data, status: r.status, headers: r.headers });
-        return { data: r.data, status: r.status, headers: headerBag(r.headers) };
+        return withBag(r);
       });
       chain = run.catch(() => {});
       return run;
@@ -302,6 +358,7 @@
         now: () => Date.now(),
         origin: location.origin,
         cache: sessionCache(),
+        perUser: true,
       });
     }
     return singleton;

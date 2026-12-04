@@ -83,7 +83,7 @@ test("ticking a planner row hides it, and it stays hidden after a reload", async
   assert.equal(await box.locator(".todoTitle", { hasText: "Cell diagram" }).count(), 0);
   const paths = (await servers.log()).requests.map((q) => q.path);
   assert.ok(paths.length >= 1);
-  assert.deepEqual([...new Set(paths)], ["/api/v1/planner/items"]);
+  assert.deepEqual([...new Set(paths)], ["/api/v1/users/self", "/api/v1/planner/items"]);
   await page.close();
 });
 
@@ -102,6 +102,6 @@ test("a custom task can be added, ticked and removed", async () => {
   assert.equal(await box.locator(".todoTitle", { hasText: "Pack my bag" }).count(), 0);
   assert.equal(await until(async () => (await getLocal(env.sw, "widgetData"))[todo.id].tasks.length === 0), true);
   const paths = (await servers.log()).requests.map((q) => q.path);
-  assert.deepEqual([...new Set(paths)], ["/api/v1/planner/items"]);
+  assert.deepEqual([...new Set(paths)], ["/api/v1/users/self", "/api/v1/planner/items"]);
   await page.close();
 });

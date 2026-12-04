@@ -3,7 +3,7 @@ const test = require("node:test");
 const assert = require("node:assert/strict");
 const { loadCO, plain } = require("../helpers/load.js");
 
-const CO = loadCO(["core/ns.js", "api/canvasApi.js"], { URL, URLSearchParams });
+const CO = loadCO(["core/ns.js", "api/canvasApi.js"], { URL, URLSearchParams, crypto: globalThis.crypto, TextEncoder });
 const ORIGIN = "https://school.instructure.com";
 
 function headers(map = {}) {
@@ -223,4 +223,71 @@ test("an outside cache is used when given", async () => {
   assert.equal(f.calls.length, 1);
   assert.deepEqual(plain(again.data), [1]);
   assert.equal(again.headers.get("link"), "x");
+});
+
+// Review Part 1 W7: a shared browser profile must never show one student
+// another student's cached grades.
+function userCache() {
+  const store = new Map();
+  return {
+    store,
+    get: async (k) => store.get(k),
+    set: async (k, v) => { if (v === undefined) store.delete(k); else store.set(k, JSON.parse(JSON.stringify(v))); },
+    clear: async () => { for (const k of [...store.keys()]) if (k.startsWith("apiCache:")) store.delete(k); },
+  };
+}
+function asUser(id, body) {
+  return (url) => (url.includes("/api/v1/users/self") ? res({ id, name: "Student " + id }) : res(body));
+}
+
+test("a per user client keys the cache by a hash of the signed in user, never the raw id", async () => {
+  const cache = userCache();
+  const f = fakeFetch([asUser("4242", [{ total_scores: 91 }])]);
+  await client(f, { cache, perUser: true }).get("/api/v1/courses");
+  const keys = [...cache.store.keys()];
+  assert.ok(keys.some((k) => k.endsWith(ORIGIN + "/api/v1/courses")), keys.join());
+  for (const k of keys) assert.ok(!k.includes("4242"), k);
+  assert.ok(!JSON.stringify([...cache.store.values()]).includes("4242"));
+});
+
+test("another user on the same browser never sees the last user's cached answer", async () => {
+  const cache = userCache();
+  const a = fakeFetch([asUser("1", [{ score: "A" }])]);
+  const first = await client(a, { cache, perUser: true }).get("/api/v1/courses");
+  assert.deepEqual(plain(first.data), [{ score: "A" }]);
+  const b = fakeFetch([asUser("2", [{ score: "B" }])]);
+  const second = await client(b, { cache, perUser: true }).get("/api/v1/courses");
+  assert.deepEqual(plain(second.data), [{ score: "B" }]);
+  assert.ok(b.calls.some((c) => c.url.endsWith("/api/v1/courses?")) || b.calls.some((c) => /\/api\/v1\/courses$/.test(c.url)));
+  // The first user's entries are gone, not just hidden.
+  assert.ok(!JSON.stringify([...cache.store.values()]).includes('"A"'));
+});
+
+test("the same user on a new page reuses the cache and asks who they are only once", async () => {
+  const cache = userCache();
+  await client(fakeFetch([asUser("7", [1])]), { cache, perUser: true }).get("/api/v1/x");
+  const f = fakeFetch([asUser("7", [2])]);
+  const c = client(f, { cache, perUser: true });
+  assert.deepEqual(plain((await c.get("/api/v1/x")).data), [1]);
+  await c.get("/api/v1/y");
+  assert.equal(f.calls.filter((q) => q.url.includes("/users/self")).length, 1);
+});
+
+test("when the user cannot be found, nothing is cached or read from the cache", async () => {
+  const cache = userCache();
+  await cache.set("apiCache:" + ORIGIN + "/api/v1/x", { ts: 1000, data: ["old"], status: 200, headers: {} });
+  const f = fakeFetch([(url) => (url.includes("/users/self") ? res("{}", { status: 404 }) : res(["new"]))]);
+  const r = await client(f, { cache, perUser: true }).get("/api/v1/x");
+  assert.deepEqual(plain(r.data), ["new"]);
+  assert.equal([...cache.store.keys()].length, 1);
+});
+
+test("a signed out answer drops the whole cache", async () => {
+  const cache = userCache();
+  const c = client(fakeFetch([asUser("9", [1])]), { cache, perUser: true });
+  await c.get("/api/v1/x");
+  assert.ok(cache.store.size > 0);
+  const out = client(fakeFetch([(url) => (url.includes("/users/self") ? res({ id: "9" }) : res("{}", { status: 401 }))]), { cache, perUser: true });
+  assert.equal(await kindOf(out.get("/api/v1/z")), "auth");
+  assert.equal([...cache.store.keys()].filter((k) => k.includes("/api/v1/")).length, 0);
 });

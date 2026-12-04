@@ -75,8 +75,9 @@ test("courseRows keeps student courses and marks hidden or missing grades", () =
 test("assignmentGroups asks for one course with assignments and submissions", async () => {
   calls.length = 0;
   await CO.api.assignmentGroups("123");
-  assert.equal(calls.length, 1);
-  const u = new URL(calls[0]);
+  // The first request asks who is signed in, for the cache key.
+  assert.deepEqual(calls.map((c) => new URL(c).pathname), ["/api/v1/users/self", "/api/v1/courses/123/assignment_groups"]);
+  const u = new URL(calls[1]);
   assert.equal(u.origin, "https://canvas.school.edu");
   assert.equal(u.pathname, "/api/v1/courses/123/assignment_groups");
   assert.deepEqual(u.searchParams.getAll("include[]"), ["assignments", "submission"]);
@@ -84,5 +85,5 @@ test("assignmentGroups asks for one course with assignments and submissions", as
   for (const bad of ["12/../x", "abc", "", "1?x=1", 5.5]) {
     await assert.rejects(() => CO.api.assignmentGroups(bad), (e) => e.kind === "badRequest");
   }
-  assert.equal(calls.length, 1);
+  assert.equal(calls.length, 2);
 });

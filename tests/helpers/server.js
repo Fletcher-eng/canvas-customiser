@@ -16,7 +16,7 @@ const SPLIT = "<!-- split -->";
 const LOGIN_PAGE = "<!doctype html><html><head><title>Log In to Canvas</title></head><body><form>Log in</form></body></html>";
 
 function defaultState() {
-  return { coursePages: 1, rateLimitNext: 0, loginPage: false, hideGrades: false, delayMs: 0, fontMode: "ok", coursesFixture: "courses", feedMode: "ok", plannerFixture: "planner", nowMs: 0 };
+  return { coursePages: 1, rateLimitNext: 0, loginPage: false, hideGrades: false, delayMs: 0, fontMode: "ok", coursesFixture: "courses", feedMode: "ok", plannerFixture: "planner", nowMs: 0, userId: "1" };
 }
 
 // Planner fixtures hold "@day:N@HH:MM" and "@today" so due dates stay
@@ -72,6 +72,8 @@ function apiAnswer(url, state, origin) {
     const list = JSON.parse(fs.readFileSync(file, "utf8").replace(/@origin/g, origin));
     return { body: list.filter((x) => String(x.name || x.title).toLowerCase().includes(term)), headers: {} };
   }
+  // Who is signed in; a test changes userId to play a second student.
+  if (url.pathname === "/api/v1/users/self") return { body: { id: String(state.userId), name: "Student" }, headers: {} };
   if (url.pathname === "/api/v1/users/self/colors") return { body: readJson("colors.json"), headers: {} };
   if (url.pathname === "/api/v1/planner/items") {
     const fixture = /^[A-Za-z]{1,40}$/.test(String(state.plannerFixture)) ? state.plannerFixture : "planner";
@@ -241,7 +243,9 @@ function apiRequest(req, res, url, ctl) {
       res.end(body);
     }, Number(state.delayMs) || 0);
   };
-  if (state.rateLimitNext > 0) {
+  // The "who is signed in" lookup is never the request a rate limit test
+  // means to slow down.
+  if (state.rateLimitNext > 0 && url.pathname !== "/api/v1/users/self") {
     state.rateLimitNext--;
     finish(403, { "Content-Type": "text/plain", "X-Rate-Limit-Remaining": "0" }, "403 Forbidden (Rate Limit Exceeded)");
     return;

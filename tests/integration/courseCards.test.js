@@ -84,6 +84,23 @@ test("a rate limit is retried once and the cards still appear", async () => {
   await page.close();
 });
 
+test("a second student on the same browser never sees the first one's cached courses", async () => {
+  const first = await cardsPage();
+  assert.ok(await until(() => first.box.locator(".card").count()));
+  await first.page.close();
+  // Within the cache time a different student signs in.
+  const second = await cardsPage({ userId: "2", coursesFixture: "gradeCourses" });
+  assert.ok(await until(async () => /Algebra/.test(await second.box.textContent())), "the new student's courses show");
+  assert.doesNotMatch(await second.box.textContent(), /Biology|Chem/);
+  const keys = await env.sw.evaluate(() => chrome.storage.session.get(null).then((all) => Object.keys(all)));
+  assert.ok(keys.length > 0);
+  // Keys carry a hash of the user, never the id itself.
+  for (const k of keys) assert.doesNotMatch(k, /\/api\/v1\/users\/self$/, k);
+  assert.ok(!(await env.sw.evaluate(() => chrome.storage.session.get(null).then((all) => JSON.stringify(all)))).includes("Biology"));
+  assert.deepEqual(second.errors, []);
+  await second.page.close();
+});
+
 test("a login page asks the student to sign in and does not keep asking", async () => {
   const { page, box, errors } = await cardsPage({ loginPage: true });
   assert.ok(await until(async () => /Sign in to Canvas/.test(await box.textContent())));

@@ -103,7 +103,7 @@ test("the trend widget draws one point per day for a course or the average", asy
   await page.reload();
   assert.equal(await waitFor(() => polyCount(box), 3, 4000), 3);
   // The widget itself never asks for grades, only for course names.
-  assert.deepEqual([...new Set((await servers.log()).requests.map((r) => r.path))], ["/api/v1/courses"]);
+  assert.deepEqual([...new Set((await servers.log()).requests.map((r) => r.path))], ["/api/v1/users/self", "/api/v1/courses"]);
   assert.deepEqual(errors, []);
   await page.close();
 });

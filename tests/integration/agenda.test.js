@@ -75,7 +75,7 @@ test("feed events show under the right day with local times, all day and weekly 
   const { page, box, errors } = await agendaPage(env, { days: 14 });
   const rows = await until(async () => {
     const r = await rowsOf(box);
-    return r.some((x) => x.title === "Field trip") ? r : null;
+    return r.some((x) => x.title === "Field trip") && r.some((x) => x.source === "Canvas") ? r : null;
   }, 8000);
   assert.ok(rows, "feed rows arrived");
   const lab = rows.find((r) => r.title === "Lab report: cells, part 2");
@@ -108,7 +108,10 @@ test("feed events show under the right day with local times, all day and weekly 
 test("turning showFeeds or showCanvas off removes those rows", async (t) => {
   if (!servers.httpsPort) return t.skip("no openssl");
   const { page, box, w } = await agendaPage(env, {});
-  await until(async () => (await rowsOf(box)).some((r) => r.source === "Biology class"), 8000);
+  await until(async () => {
+    const r = await rowsOf(box);
+    return r.some((x) => x.source === "Biology class") && r.some((x) => x.source === "Canvas");
+  }, 8000);
   const settings = await getLocal(env.sw, "settings");
   settings.widgets.items[0].config = { ...w.config, showFeeds: false };
   await setLocal(env.sw, { settings });
@@ -149,7 +152,7 @@ test("the to do widget lists feed events tagged Calendar and ticks survive a rel
   const quiz = box.locator(".todoRow", { hasText: "Quiz on <b>atoms</b>" });
   assert.ok(await until(() => quiz.count(), 8000));
   assert.equal(await quiz.locator(".tagCalendar").textContent(), "Calendar");
-  assert.ok(await box.locator(".todoRow", { hasText: "Atoms quiz" }).count(), "Canvas rows stay");
+  assert.ok(await until(() => box.locator(".todoRow", { hasText: "Atoms quiz" }).count(), 8000), "Canvas rows stay");
   await box.getByRole("checkbox", { name: "Done: Quiz on <b>atoms</b>" }).click();
   assert.equal(await quiz.count(), 0);
   const stored = await until(async () => {

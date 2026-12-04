@@ -48,11 +48,11 @@ const paths = async () => (await servers.log()).requests.map((r) => r.path);
 
 test("choosing a course loads only that course and typing a score moves the projection", async () => {
   const { page, box, errors } = await whatIfPage();
-  assert.deepEqual([...new Set(await paths())], ["/api/v1/courses"]);
+  assert.deepEqual([...new Set(await paths())], ["/api/v1/users/self", "/api/v1/courses"]);
   await pick(box, "201");
   const after = await paths();
   assert.equal(after.filter((p) => p.includes("assignment_groups")).length, 1);
-  assert.deepEqual([...new Set(after)], ["/api/v1/courses", "/api/v1/courses/201/assignment_groups"]);
+  assert.deepEqual([...new Set(after)], ["/api/v1/users/self", "/api/v1/courses", "/api/v1/courses/201/assignment_groups"]);
   // Homework 19 / 20 = 95 at 40, Tests 95 / 100 = 95 at 60: 95.0
   assert.match(await text(box.locator(".wiNow")), /95\.0%/);
   assert.match(await text(box.locator(".wiNow")), /Canvas says 95\.0%/);
@@ -119,7 +119,7 @@ test("what ifs survive a reload, stay on this device, and Reset clears them", as
   assert.match(await text(box.locator(".wiProjected")), /95\.0%/);
   assert.equal(await waitFor(async () => JSON.stringify(((await getLocal(env.sw, "widgetData")) || {})[w.id].scores), "{}", 3000), "{}");
   const all = await paths();
-  assert.deepEqual([...new Set(all)].sort(), ["/api/v1/courses", "/api/v1/courses/201/assignment_groups"]);
+  assert.deepEqual([...new Set(all)].sort(), ["/api/v1/courses", "/api/v1/courses/201/assignment_groups", "/api/v1/users/self"]);
   assert.ok((await servers.log()).requests.every((r) => r.method === "GET"));
   assert.equal((await servers.log()).maxInFlight, 1);
   await page.close();

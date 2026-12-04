@@ -53,7 +53,7 @@ test("the GPA uses Canvas scores, skips hidden and missing grades, and makes one
   ]);
   assert.match(await box.locator(".gpaCredits").textContent(), /^3 credits, 4\.0 scale$/);
   const log = await servers.log();
-  assert.deepEqual([...new Set(log.requests.map((r) => r.path))], ["/api/v1/courses"]);
+  assert.deepEqual([...new Set(log.requests.map((r) => r.path))], ["/api/v1/users/self", "/api/v1/courses"]);
   assert.equal(log.maxInFlight, 1);
   assert.ok(log.requests.every((r) => r.method === "GET"));
   assert.equal(await page.evaluate(() => document.getElementById("coWidgetsHost").shadowRoot.querySelectorAll("b").length), 0);
