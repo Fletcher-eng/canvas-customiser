@@ -258,8 +258,11 @@
     ".todo a.todoTitle:hover{text-decoration:underline}",
     ".todoCourse{font-size:12px;color:" + MUTED + "}",
     // One line: the course gives way first, the time always shows.
-    ".todoMeta{display:flex;align-items:center;gap:5px;margin-top:1px;font-size:12px;color:" + MUTED + ";font-variant-numeric:tabular-nums;white-space:nowrap;min-width:0}",
-    ".todoMeta .todoCourse{flex:0 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis}",
+    // The meta line wraps the time under the course in a narrow widget, so the
+    // course name is never cut to "Bi...". The separator dot is part of the
+    // time text, so a wrapped line never starts or ends with a lone dot.
+    ".todoMeta{display:flex;flex-wrap:wrap;align-items:center;column-gap:5px;margin-top:1px;font-size:12px;color:" + MUTED + ";font-variant-numeric:tabular-nums;white-space:nowrap;min-width:0}",
+    ".todoMeta .todoCourse{flex:0 1 auto;min-width:0;max-width:calc(100% - 12px);overflow:hidden;text-overflow:ellipsis}",
     ".todoWhen{flex:none}",
     ".todoDot{flex:none;width:8px;height:8px;border-radius:50%;background:var(--dot," + ACCENT + ")}",
     ".todoKind{flex:none;display:inline-grid;place-items:center;width:22px;height:22px;margin-top:-1px;border-radius:var(--ri,8px);color:var(--dot," + ACCENT + ");background:color-mix(in srgb,var(--dot," + ACCENT + ") 13%,transparent)}",
