@@ -30,6 +30,17 @@
   }
   W.countdownText = countdownText;
 
+  // The words a screen reader says for the short badge text.
+  function spokenText(dueMs, nowMs) {
+    if (dueMs <= nowMs) return "Overdue";
+    const p = CO.wutil.countdownParts(dueMs, nowMs);
+    const n = (v, w) => v + " " + w + (v === 1 ? "" : "s");
+    if (p.days > 0) return "Due in " + n(p.days, "day") + " " + n(p.hours, "hour");
+    if (p.hours > 0) return "Due in " + n(p.hours, "hour") + " " + n(p.minutes, "minute");
+    return "Due in " + n(p.minutes, "minute");
+  }
+  W.spokenDueText = spokenText;
+
   W.register("nextDue", {
     label: "Next due",
     size: { w: 280, h: 200 },
@@ -96,9 +107,11 @@
           if (it.calendar) li.append(main, make("span", "badge tagCalendar", "Calendar"));
           else li.append(main);
           // The text says the urgency too, so it never rests on colour alone.
+          // aria-label on a span is not read, so the badge is hidden from
+          // screen readers and the full words sit next to it, out of sight.
           const left = make("span", "badge dueLeft", countdownText(it.due, now));
-          left.setAttribute("aria-label", (it.due <= now ? "Overdue" : "Due in " + left.textContent));
-          li.appendChild(left);
+          left.setAttribute("aria-hidden", "true");
+          li.append(left, make("span", "visuallyHidden", spokenText(it.due, now)));
           ul.appendChild(li);
         }
         el.replaceChildren(ul);

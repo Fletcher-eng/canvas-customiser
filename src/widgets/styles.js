@@ -60,6 +60,7 @@
     ".notes ul,.notes ol{padding-left:1.3em}",
     ".notes pre{background:" + RAISED + ";padding:6px;border-radius:4px;overflow:auto}",
     ".notes a,.todo a,.dueList a{color:" + LINK + "}",
+    ".visuallyHidden{position:absolute!important;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0}",
     ".notes textarea{width:100%;height:calc(100% - 30px);min-height:60px;resize:none}",
     ".row{display:flex;align-items:center;gap:6px;justify-content:space-between}",
 
