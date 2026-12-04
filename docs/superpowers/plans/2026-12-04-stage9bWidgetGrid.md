@@ -1,6 +1,6 @@
 # Stage 9B: widgets on a real grid, in the page, alive and good looking
 
-Author: planner. Builder: Opus. Starts after Stage 9A has landed (9A bumps the settings schema to 8; this stage bumps it again, so read the real current version first). Work on branch `claude/upbeat-fermat-3rie3e`, push when done, no pull request.
+Author: planner. Builder: Opus. Starts after Stage 9A, which has landed (settings schema is now 8; this stage bumps it to 9, but read the real current version first). Known flaky test from 9A: "the trend widget draws one point per day" failed once on a course name not loaded yet; if you touch the trend widget, make that test wait for its data. Work on branch `claude/upbeat-fermat-3rie3e`, push when done, no pull request.
 
 ## Why
 
@@ -61,7 +61,7 @@ Quality bar: it should look like a polished product, not a form. Keep every colo
 
 ## Budgets and limits
 
-* Core scripts are 146.7 KB of 150 KB and 9A spends a little more. This stage adds nothing to core. If you think core must grow, stop and say why instead of doing it.
+* Core scripts are 147.9 KB of 150 KB after 9A, so only about 2 KB is free. `src/config/schema.js` IS core, so the schema change (new item fields, density, motion, pushPage, the migration) must be written very compactly and should net out near zero by deleting what it replaces (the old `x`, `y`, `w`, `h` and `grid` rules). Keep the migration in core to plain integer coordinate mapping only (reference window 1280 by 800, no collision logic). Overlap resolution and compaction live in lazy `gridMath.js` and run when the widget module first renders, which then saves the cleaned layout. Everything else is lazy. If core would still go over 149.5 KB, find savings in core first (dead code, shared helpers) and say what you did. Do not raise the 150 KB limit.
 * All new code is lazy (widgets). Lazy total is 232.4 KB of 300 KB now. If you really need more, raise `LAZY_LIMIT` in `tools/build.mjs` to at most 340 KB, update the docs that quote the number, and say so in the report. The whole package must stay well under 1 MB (now 615.7 KB).
 * Hard rules, unchanged: vanilla JS and CSS only, no libraries, no network calls, camelCase file names, comments say why, no em dashes or en dashes anywhere (code comments, docs, UI text, test names), quiz and tool pages never touched except through `CO.integrity.pageState`, no accounts or tracking, grades stay on device and still blur in privacy mode.
 
