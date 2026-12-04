@@ -88,6 +88,7 @@
           subscribe: (fn) => data.subscribe((ids) => { if (ids.has(item.id)) fn(); }),
         },
         api: CO.api,
+        label: rec.label,
         requestRender: () => render(),
       };
       try {
@@ -104,7 +105,12 @@
 
     function buildBox(item) {
       const def = W.get(item.type);
-      const label = def ? def.label : "Unknown widget";
+      // Two widgets of one type need names a screen reader can tell apart:
+      // the widget's own title when it has one, else a number.
+      const base = def ? def.label : "Unknown widget";
+      const own = item.config && typeof item.config.label === "string" ? item.config.label.trim().slice(0, 40) : "";
+      const same = [...boxes.values()].filter((r) => r.type === item.type).length;
+      const label = own ? base + ": " + own : same ? base + " " + (same + 1) : base;
       const el = make(doc, "section", "box");
       el.dataset.co = "widget";
       el.dataset.id = item.id;

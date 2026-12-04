@@ -31,7 +31,7 @@
       const view = doc.createElement("div");
       view.tabIndex = 0;
       view.setAttribute("role", "region");
-      view.setAttribute("aria-label", "Note");
+      view.setAttribute("aria-label", String(ctx.label || "Notes").replace(/^Notes/, "Note"));
       el.append(row, view);
       let area = null;
 
