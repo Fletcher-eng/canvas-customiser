@@ -301,8 +301,20 @@ function inPage(cfg, colour) {
     const parent = el.parentElement;
     return Boolean(parent && clean(parent.textContent).length > clean(el.textContent).length);
   }
+  // A target scrolled out of sight inside a scrolling box (a widget body,
+  // say) cannot be pointed at, so it is not measured against what is
+  // drawn over that spot.
+  function clippedAway(el, r) {
+    for (let n = el.parentNode; n; n = n.parentNode || n.host) {
+      if (n.nodeType !== 1) continue;
+      if (getComputedStyle(n).overflowY === "visible") continue;
+      const c = n.getBoundingClientRect();
+      if (r.bottom <= c.top || r.top >= c.bottom || r.right <= c.left || r.left >= c.right) return true;
+    }
+    return false;
+  }
   const boxes = targets.map((el) => ({ el, r: targetBox(el) }))
-    .filter((b) => b.r.width > 0 && b.r.height > 0);
+    .filter((b) => b.r.width > 0 && b.r.height > 0 && !clippedAway(b.el, b.r));
   const distToRect = (x, y, r) => Math.hypot(Math.max(r.left - x, 0, x - r.right), Math.max(r.top - y, 0, y - r.bottom));
   for (const b of boxes) {
     const { el, r } = b;

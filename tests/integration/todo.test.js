@@ -196,3 +196,80 @@ test("rows can be a list, cards or chips, and the check box can be three shapes"
   assert.deepEqual(errors, []);
   await page.close();
 });
+
+// Sets the widget box to an exact width, the way a narrow grid column or the
+// rail would make it, and waits for the container queries to apply.
+async function atWidth(page, box, px) {
+  await box.evaluate((b, w) => { b.style.width = w + "px"; }, px);
+  await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
+  return box.evaluate((b) => Math.round(b.getBoundingClientRect().width));
+}
+
+// For every row: is a word split over two lines although it would fit on
+// one, does the title run past two lines, is anything wider than its box,
+// and is the due chip under the title or beside it.
+function measureRows(box) {
+  return box.locator(".todo").evaluate((t) => {
+    const out = { split: [], tall: [], wide: [], under: 0, beside: 0, rows: 0 };
+    const body = t.closest(".body");
+    if (body.scrollWidth > body.clientWidth + 1) out.wide.push("body");
+    for (const li of t.querySelectorAll(".todoRow[data-key]")) {
+      out.rows++;
+      const title = li.querySelector(".todoTitle");
+      const text = title.querySelector(".todoText").firstChild;
+      if (title.scrollWidth > title.clientWidth + 1) out.wide.push(text.data);
+      const lineHeight = parseFloat(getComputedStyle(title).lineHeight);
+      if (title.getBoundingClientRect().height > lineHeight * 2 + 1) out.tall.push(text.data);
+      const range = document.createRange();
+      const re = /\S+/g;
+      let m;
+      while ((m = re.exec(text.data))) {
+        range.setStart(text, m.index);
+        range.setEnd(text, m.index + m[0].length);
+        const rects = [...range.getClientRects()].filter((r) => r.width > 0);
+        const width = rects.reduce((sum, r) => sum + r.width, 0);
+        // A word longer than the whole line may break; any other may not.
+        if (rects.length > 1 && width <= title.clientWidth) out.split.push(m[0]);
+      }
+      const chip = li.querySelector(".todoSide .badge");
+      if (!chip) continue;
+      const c = chip.getBoundingClientRect();
+      const tr = title.getBoundingClientRect();
+      if (c.top >= tr.bottom - 1) out.under++;
+      else if (c.left >= tr.right - 1) out.beside++;
+    }
+    return out;
+  });
+}
+
+test("at 225 pixels titles break only between words and the due chip moves under the title", async () => {
+  const { page, box, todo, errors } = await todoPage();
+  for (const view of ["list", "cards"]) {
+    await setSettings(env.sw, { widgets: { items: [{ ...todo, config: { view } }] } });
+    await until(() => box.locator('.todo[data-view="' + view + '"] .todoRow[data-key]').count());
+    assert.equal(await atWidth(page, box, 225), 225);
+    const narrow = await measureRows(box);
+    assert.equal(narrow.rows, 6, view);
+    assert.deepEqual(narrow.split, [], view + ": no word broken in the middle");
+    assert.deepEqual(narrow.tall, [], view + ": titles clamp to two lines");
+    assert.deepEqual(narrow.wide, [], view + ": nothing wider than its box");
+    assert.equal(narrow.under, narrow.rows, view + ": every due chip sits under its title");
+    // With room to spare the chip goes back beside the title.
+    assert.equal(await atWidth(page, box, 420), 420);
+    const wide = await measureRows(box);
+    assert.deepEqual(wide.split, [], view);
+    assert.equal(wide.beside, wide.rows, view + ": chips beside the titles when wide");
+  }
+  // Chips stay one line and never push the widget wider.
+  await setSettings(env.sw, { widgets: { items: [{ ...todo, config: { view: "chips" } }] } });
+  await until(() => box.locator('.todo[data-view="chips"] .todoRow[data-key]').count());
+  assert.equal(await atWidth(page, box, 225), 225);
+  const chips = await box.locator(".todo").evaluate((t) => {
+    const body = t.closest(".body");
+    return { wide: body.scrollWidth > body.clientWidth + 1, rows: [...t.querySelectorAll(".todoRow[data-key]")].map((li) => li.getBoundingClientRect().height) };
+  });
+  assert.equal(chips.wide, false);
+  assert.ok(chips.rows.every((h) => h < 34), "each chip is one line: " + chips.rows.join(","));
+  assert.deepEqual(errors, []);
+  await page.close();
+});

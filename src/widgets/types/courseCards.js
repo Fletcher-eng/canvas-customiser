@@ -143,7 +143,10 @@
         }
         const grid = doc.createElement("div");
         grid.className = "cards" + (config.condensed ? " condensed" : "");
-        grid.style.gridTemplateColumns = "repeat(" + config.columns + ", minmax(0, 1fr))";
+        // A variable and not an inline grid template, so a narrow widget can
+        // still step down to two columns in CSS.
+        grid.style.setProperty("--cols", String(config.columns));
+        grid.dataset.cols = String(config.columns);
         for (const c of list) grid.appendChild(card(c, colours));
         el.replaceChildren(grid);
       }

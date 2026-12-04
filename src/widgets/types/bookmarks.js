@@ -57,7 +57,10 @@
           const a = doc.createElement("a");
           a.className = "quickLink";
           a.href = b.url;
-          a.append(W.icon(doc, "bookmarks"), doc.createTextNode(b.title));
+          // The title is in a span so it can shrink and wrap inside the chip.
+          const words = doc.createElement("span");
+          words.textContent = b.title;
+          a.append(W.icon(doc, "bookmarks"), words);
           li.appendChild(a);
           return li;
         }));

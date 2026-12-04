@@ -135,7 +135,11 @@
         for (const t of d.tasks) {
           const li = make("li", "todoRow" + (t.done ? " done" : ""));
           const main = make("div", "todoMain");
-          main.appendChild(make("span", "todoTitle", t.text));
+          // The words sit in their own inline span so the strike line
+          // follows each wrapped line while the title box clamps to two.
+          const words = make("span", "todoTitle");
+          words.appendChild(make("span", "todoText", t.text));
+          main.appendChild(words);
           const remove = make("button", "btn", "Remove");
           remove.type = "button";
           remove.setAttribute("aria-label", "Remove " + t.text);
@@ -267,7 +271,8 @@
         li.dataset.key = item.key;
         li.style.setProperty("--dot", item.courseId ? W.colourFor(item.courseId) : "var(--co-accent, #0374b5)");
         const main = make("div", "todoMain");
-        const title = make(item.path ? "a" : "span", "todoTitle", item.title);
+        const title = make(item.path ? "a" : "span", "todoTitle");
+        title.appendChild(make("span", "todoText", item.title));
         if (item.path) title.href = item.path;
         const kind = make("span", "todoKind");
         kind.appendChild(W.icon(doc, KIND_ICON[item.kind] || "todo"));

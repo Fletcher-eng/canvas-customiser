@@ -216,6 +216,9 @@
     ".urgency-overdue .ringArc{stroke:" + DANGER + "}",
     ".urgency-today .ringArc{stroke:#b45f06}",
     ".dueLeft{white-space:nowrap;font-variant-numeric:tabular-nums}",
+    // In a very narrow Next due the time left wraps under the title, so the
+    // title and course keep the width instead of one word a line.
+    "@container (max-width:190px){.dueRow{flex-wrap:wrap;row-gap:4px}.dueRow .todoMain{flex-basis:calc(100% - 38px)}.dueRow .todoMain+.badge{margin-left:38px}}",
     ".pulseDot{flex:none;width:8px;height:8px;border-radius:50%;background:#b45f06;box-shadow:0 0 0 0 " + tint("#b45f06", 50) + "}",
     ".urgency-overdue .pulseDot{background:" + DANGER + "}",
 
@@ -233,17 +236,21 @@
     ".notes .row{margin-bottom:4px}",
 
     // Course cards.
-    ".cards{display:grid;gap:10px}",
+    ".cards{display:grid;gap:10px;grid-template-columns:repeat(var(--cols,2),minmax(0,1fr))}",
     ".card{position:relative;display:flex;flex-direction:column;text-decoration:none;color:" + TEXT + ";border:1px solid " + tint(BORDER, 70) + ";border-radius:var(--ri,12px);overflow:hidden;background:" + SURFACE + ";box-shadow:0 1px 2px rgba(16,24,40,.06)}",
     ".card:hover{border-color:" + tint(ACCENT, 60) + ";box-shadow:" + SHADOW_UP + "}",
     ".swatch{position:relative;height:44px;background-image:linear-gradient(135deg,rgba(255,255,255,.22),rgba(255,255,255,0) 55%),linear-gradient(0deg,rgba(0,0,0,.16),rgba(0,0,0,0))}",
     ".swatch::after{content:\"\";position:absolute;right:-14px;top:-18px;width:64px;height:64px;border-radius:50%;background:rgba(255,255,255,.14)}",
     ".condensed .swatch{height:10px}",
     ".condensed .swatch::after{display:none}",
-    ".cardText{padding:8px 10px 10px;display:grid;gap:2px}",
+    ".cardText{padding:8px 10px 10px;display:grid;grid-template-columns:minmax(0,1fr);gap:2px}",
     ".cardName{font-weight:650;line-height:1.3;overflow:hidden;text-overflow:ellipsis;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}",
     ".cardCode{font-size:12px;color:" + MUTED + ";white-space:nowrap;overflow:hidden;text-overflow:ellipsis}",
-    ".card .badge{justify-self:start;margin-top:4px;font-weight:650}",
+    ".card .badge{justify-self:start;max-width:100%;overflow:hidden;text-overflow:ellipsis;margin-top:4px;font-weight:650}",
+    // A narrow Courses widget keeps at most two cards a row, and the
+    // narrowest one card, so a grade chip is never cut off at the card edge.
+    "@container (max-width:240px){.cards:not([data-cols='1']){grid-template-columns:repeat(2,minmax(0,1fr))}.cards{gap:8px}.cardText{padding:7px 8px 8px}.card .badge{padding:0 6px}}",
+    "@container (max-width:190px){.cards[data-cols]{grid-template-columns:minmax(0,1fr)}}",
     ".unread{position:absolute;top:8px;right:8px;width:9px;height:9px;border-radius:50%;background:" + ON_ACCENT + ";box-shadow:0 0 0 2px rgba(0,0,0,.18)}",
 
     // To do.
@@ -254,7 +261,11 @@
     ".todoRow:last-child{border-bottom:0}",
     ".todoMain{flex:1;min-width:0}",
     ".todoTitle{position:relative;background:linear-gradient(currentColor,currentColor) 0 55%/0 1.5px no-repeat}",
-    ".todo .todoTitle{font-weight:600;text-decoration:none;overflow-wrap:anywhere}",
+    // Titles wrap between words and clamp to two lines; a word breaks only
+    // when it alone is wider than the line. The hover preview has the rest.
+    ".todo .todoTitle{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;font-weight:600;line-height:1.35;text-decoration:none;overflow-wrap:break-word;background:none}",
+    // The strike line is on the inline words, so it crosses every line.
+    ".todoText{background:linear-gradient(currentColor,currentColor) 0 55%/0 1.5px no-repeat;-webkit-box-decoration-break:clone;box-decoration-break:clone}",
     ".todo a.todoTitle:hover{text-decoration:underline}",
     ".todoCourse{font-size:12px;color:" + MUTED + "}",
     // One line: the course gives way first, the time always shows.
@@ -291,9 +302,23 @@
     ".todo[data-view=chips] .todoRow:last-child{border-bottom:1px solid " + tint(BORDER, 70) + "}",
     ".todo[data-view=chips] .todoMeta,.todo[data-view=chips] .todoKind,.todo[data-view=chips] .todoPts{display:none}",
     ".todo[data-view=chips] .todoMain{display:flex;align-items:center;gap:6px;min-width:0}",
-    ".todo[data-view=chips] .todoTitle{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:13px}",
+    ".todo[data-view=chips] .todoTitle{display:block;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:13px}",
     ".todo[data-view=chips] .todoSide{flex-direction:row}",
     ".todo[data-view=chips] .cb,.todo[data-view=chips] .cb input,.todo[data-view=chips] .cb svg{width:18px;height:18px;margin:0}",
+    // A narrow To do: beside the title there is only room for a few letters,
+    // so the due chip and points move to their own line under it, the kind
+    // icon steps under the tick box, and the title gets the whole width.
+    // Chips go full width and keep their words; the group heading already
+    // says how soon, so the due chip is kept for screen readers only.
+    "@container (max-width:270px){"
+      + ".todo:not([data-view=chips]) li[data-key]{display:grid;grid-template-columns:22px minmax(0,1fr);gap:5px 8px;align-items:center;justify-items:center}"
+      + ".todo:not([data-view=chips]) li[data-key]>.cb{align-self:start}"
+      + ".todo:not([data-view=chips]) li[data-key]>.todoMain{grid-area:1/2;justify-self:stretch}"
+      + ".todo:not([data-view=chips]) li[data-key]>.todoKind{grid-area:2/1;margin:0}"
+      + ".todo:not([data-view=chips]) li[data-key]>.todoSide{grid-area:2/2;justify-self:start;flex-direction:row;flex-wrap:wrap;align-items:center;gap:4px 6px}"
+      + ".todo[data-view=chips] .todoRow{flex:1 1 100%}"
+      + ".todo[data-view=chips] .todoSide{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}"
+      + "}",
     // The preview card on hover or focus, beside the widget.
     ".peek{position:absolute;z-index:20;width:240px;padding:12px 14px;display:grid;gap:4px;pointer-events:none;color:" + TEXT + ";background:" + SURFACE + ";border:1px solid " + tint(BORDER, 80) + ";border-radius:var(--ri,12px);box-shadow:" + SHADOW_LIFT + ";font-size:13px}",
     ".peek[hidden]{display:none}",
@@ -308,7 +333,8 @@
     ".urgency-overdue .badge{background:" + DANGER + ";color:var(--co-bg, #ffffff);border-color:" + DANGER + "}",
     ".urgency-today .badge{background:#b45f06;color:#ffffff;border-color:#b45f06}",
     ".urgency-soon .badge{border-color:" + ACCENT + "}",
-    ".done .todoTitle{color:" + MUTED + ";background-size:100% 1.5px}",
+    ".done .todoTitle{color:" + MUTED + "}",
+    ".done .todoText{background-size:100% 1.5px}",
     ".allClear{display:flex;flex-direction:column;align-items:center;text-align:center;gap:4px;padding:10px 0;color:" + MUTED + "}",
     ".allClear svg{width:56px;height:56px}",
     ".allClear .acBack{fill:" + tint(SUCCESS, 14) + "}",
@@ -354,7 +380,10 @@
     ".agendaRow::before{content:\"\";position:absolute;left:-14px;top:10px;width:10px;height:10px;border-radius:50%;background:" + SURFACE + ";border:2px solid var(--dot," + ACCENT + ")}",
     ".agendaRow.past{opacity:.6}",
     ".agendaTime{min-width:5.2em;font-variant-numeric:tabular-nums;color:" + MUTED + ";font-size:13px}",
-    ".agendaMain{flex:1;min-width:0}",
+    ".agendaMain{flex:1;min-width:0;overflow-wrap:break-word}",
+    // A narrow Agenda puts the time and source on one line and the title
+    // on the next, so the title is not squeezed to a letter or two.
+    "@container (max-width:260px){.agendaRow{display:grid;grid-template-columns:auto minmax(0,1fr);gap:2px 8px;align-items:center}.agendaRow>.agendaMain{grid-column:1/-1;grid-row:2}.agendaSource{justify-self:start;max-width:100%;overflow:hidden;text-overflow:ellipsis}}",
     ".nowMark{position:relative;display:flex;align-items:center;gap:6px;margin:2px 0;font-size:11px;font-weight:700;letter-spacing:.05em;text-transform:uppercase;color:" + DANGER + "}",
     ".nowMark::before{content:\"\";position:absolute;left:-14px;width:10px;height:10px;border-radius:50%;background:" + DANGER + "}",
     ".nowMark::after{content:\"\";flex:1;height:2px;border-radius:2px;background:" + tint(DANGER, 55) + "}",
@@ -366,6 +395,10 @@
     ".quickLink{display:inline-flex;align-items:center;gap:6px;padding:6px 12px;border-radius:var(--rc,999px);border:1px solid " + tint(BORDER, 80) + ";background:" + RAISED + ";text-decoration:none;font-weight:550}",
     ".quickLink:hover{border-color:" + ACCENT + ";background:" + tint(ACCENT, 9) + "}",
     ".quickLink .icon{width:14px;height:14px;color:" + ACCENT + "}",
+    // A long link title wraps between words; one word wider than the widget
+    // breaks rather than making the widget scroll sideways.
+    ".linkList li{max-width:100%}",
+    ".quickLink{max-width:100%}.quickLink span{min-width:0;overflow-wrap:break-word}",
     ".addLink{display:none;gap:6px;margin-top:10px;flex-wrap:wrap}",
     ".editing .addLink{display:flex}",
     ".addLink input{flex:1 1 8em;min-width:0}",
@@ -404,7 +437,7 @@
       + ON + ".quickLink:hover{transform:translateY(-1px)}"
       + ON + ".roll{animation:coRoll .34s " + EASE + "}"
       + ON + ".ringArc{transition:stroke-dasharray .8s " + EASE + "}"
-      + ON + ".todoTitle{transition:background-size .3s " + EASE + ",color .3s}"
+      + ON + ".todoTitle,.todoText{transition:background-size .3s " + EASE + ",color .3s}"
       + ON + ".todoRow input[type=checkbox]:checked{animation:coPop .32s " + EASE + "}"
       + ON + ".peek{animation:coRise .18s " + EASE + "}"
       + ON + ".todo[data-view=cards] .todoRow,.todo[data-view=chips] .todoRow{transition:transform .15s " + EASE + ",border-color .15s}"
