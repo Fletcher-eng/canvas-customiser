@@ -6,7 +6,7 @@
 (function () {
   const CO = (globalThis.CO = globalThis.CO || {});
 
-  const VERSION = 9;
+  const VERSION = 10;
   const MAX_DOMAINS = 20;
   const MAX_WIDGETS = 30;
   const MAX_CONFIG = 4000;
@@ -16,6 +16,8 @@
   const SHOW_ON = ["dashboard", "everywhere"];
   const DENSITIES = ["cosy", "comfortable", "roomy"];
   const MOTIONS = ["full", "calm", "off"];
+  const RADII = ["sharp", "soft", "round", "pill"];
+  const STYLES = ["flat", "outlined", "raised", "glass", "gradient"];
   const MODES = ["off", "on", "schedule"];
   const PRESETS = ["dark", "dim", "amoled", "pastel"];
   const KINDS = ["device", "hours", "sunset"];
@@ -100,7 +102,7 @@
         keepSchoolColours: true,
       },
       domains: [],
-      widgets: { enabled: true, density: "comfortable", motion: "full", pushPage: true, items: [] },
+      widgets: { enabled: true, density: "comfortable", motion: "full", pushPage: true, railWidth: 320, railSticky: true, radius: "round", style: "raised", items: [] },
       pet: { enabled: false, kind: "cat", name: "Pip", size: 64, speed: 1, followCursor: false, showOn: "everywhere" },
       activeThemeId: null,
       look: {
@@ -187,6 +189,7 @@
       }
     }
     item.col = Math.min(item.col, 12 - item.cols);
+    item.rail = raw.rail === true;
     item.showOn = "dashboard";
     if (own(raw, "showOn")) {
       if (SHOW_ON.includes(raw.showOn)) item.showOn = raw.showOn;
@@ -205,9 +208,9 @@
       errors.push("widgets");
       return;
     }
-    for (const [key, ok] of [["enabled"], ["pushPage"], ["density", DENSITIES], ["motion", MOTIONS]]) {
+    for (const [key, ok] of [["enabled"], ["pushPage"], ["railSticky"], ["density", DENSITIES], ["motion", MOTIONS], ["radius", RADII], ["style", STYLES], ["railWidth", 1]]) {
       if (!own(raw, key)) continue;
-      if (ok ? ok.includes(raw[key]) : typeof raw[key] === "boolean") value[key] = raw[key];
+      if (ok === 1 ? isNumber(raw[key]) : ok ? ok.includes(raw[key]) : typeof raw[key] === "boolean") value[key] = ok === 1 ? clamp(Math.round(raw[key]), 240, 420) : raw[key];
       else errors.push("widgets." + key);
     }
     if (!own(raw, "items")) return;
@@ -774,6 +777,8 @@
       if (Array.isArray(w.items)) w.items = w.items.map((i) => (isPlainObject(i) ? { ...i, col: c(i.x * 1280, u, 11), row: c(i.y * 800, 80, 999), cols: c(i.w, u, 12), rows: c(i.h, 80, 24) } : i));
       return out;
     },
+    // Adds the right rail and widget shapes; items get rail false.
+    10: (raw) => ({ ...mergeOver(defaults(), raw), schemaVersion: 10 }),
   });
 
   function migrate(raw, migrations = MIGRATIONS, target = VERSION) {
@@ -810,7 +815,7 @@
   }
 
   CO.schema = {
-    VERSION, MAX_DOMAINS, MAX_WIDGETS, MAX_DATA_VALUE, ID_RE, TYPE_RE, MIGRATIONS,
+    VERSION, RADII, STYLES, MAX_DOMAINS, MAX_WIDGETS, MAX_DATA_VALUE, ID_RE, TYPE_RE, MIGRATIONS,
     PRESETS, FAMILY_RE, THEME_ID_RE, SCALES, LETTERS, DEFAULT_CUTOFFS, COURSE_KINDS, MAX_FEEDS, MAX_OVERRIDES, FEED_ID_RE, PRIVATE_KEYS,
     LAYOUT_FLAGS, SHORTCUT_DEFAULTS, MAX_BOOKMARKS, BOOKMARK_ID_RE, MAX_BOOKMARK_URL, PROFILE_ID_RE, MAX_COURSE_MAP,
     validBookmarkUrl, bookmarkTitle, layoutDefaults,

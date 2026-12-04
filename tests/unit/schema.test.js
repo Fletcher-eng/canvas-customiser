@@ -18,8 +18,8 @@ test("defaults are fresh, complete and valid", () => {
   const a = schema.defaults();
   const b = schema.defaults();
   assert.notEqual(a, b);
-  assert.equal(a.schemaVersion, 9);
-  assert.equal(schema.VERSION, 9);
+  assert.equal(a.schemaVersion, 10);
+  assert.equal(schema.VERSION, 10);
   assert.equal(a.enabled, true);
   assert.equal(a.theme.useBrandSeed, true);
   assert.deepEqual(plain(a.domains), []);
@@ -163,7 +163,7 @@ test("isDefaultHost only accepts real instructure hosts", () => {
 });
 
 function item(over = {}) {
-  return { id: "abcd1234", type: "clock", col: 6, row: 2, cols: 3, rows: 2, showOn: "dashboard", opacity: 1, config: {}, ...over };
+  return { id: "abcd1234", type: "clock", col: 6, row: 2, cols: 3, rows: 2, rail: false, showOn: "dashboard", opacity: 1, config: {}, ...over };
 }
 
 function withItems(items) {
@@ -174,7 +174,7 @@ function withItems(items) {
 
 test("version 2 defaults have widgets and a pet", () => {
   const d = schema.defaults();
-  assert.deepEqual(plain(d.widgets), { enabled: true, density: "comfortable", motion: "full", pushPage: true, items: [] });
+  assert.deepEqual(plain(d.widgets), { enabled: true, density: "comfortable", motion: "full", pushPage: true, railWidth: 320, railSticky: true, radius: "round", style: "raised", items: [] });
   assert.deepEqual(plain(d.pet), { enabled: false, kind: "cat", name: "Pip", size: 64, speed: 1, followCursor: false, showOn: "everywhere" });
 });
 
@@ -218,7 +218,7 @@ test("validate drops the old pixel fields of an item", () => {
   const r = schema.validate(withItems([item({ x: 0.5, y: 0.5, w: 300, h: 200 })]));
   const it = r.value.widgets.items[0];
   for (const k of ["x", "y", "w", "h"]) assert.ok(!(k in it), k);
-  assert.deepEqual(Object.keys(it).sort(), ["col", "cols", "config", "id", "opacity", "row", "rows", "showOn", "type"]);
+  assert.deepEqual(Object.keys(it).sort(), ["col", "cols", "config", "id", "opacity", "rail", "row", "rows", "showOn", "type"]);
 });
 
 test("validate drops bad and duplicate items", () => {
@@ -885,14 +885,14 @@ test("a version 8 object migrates to grid cells and keeps everything else", () =
   const m = schema.migrate(raw);
   assert.equal(m.changed, true);
   assert.equal(m.from, 8);
-  assert.equal(m.value.schemaVersion, 9);
+  assert.equal(m.value.schemaVersion, 10);
   assert.equal(raw.widgets.grid, 8, "the stored object is not changed in place");
   assert.equal(raw.widgets.items[0].x, 0.5);
   const v = schema.validate(m.value);
   assert.equal(v.ok, true, v.errors.join());
   assert.equal(v.value.theme.colours.bg, "#223344");
   const [a, b] = plain(v.value.widgets.items);
-  assert.deepEqual(a, { id: "abcd1234", type: "clock", col: 6, row: 2, cols: 3, rows: 2, showOn: "everywhere", opacity: 0.8, config: { hour12: false } });
+  assert.deepEqual(a, { id: "abcd1234", type: "clock", col: 6, row: 2, cols: 3, rows: 2, rail: false, showOn: "everywhere", opacity: 0.8, config: { hour12: false } });
   assert.deepEqual([b.col, b.row, b.cols, b.rows], [0, 0, 1, 1]);
   assert.deepEqual(plain(v.value.widgets), { ...plain(v.value.widgets), density: "comfortable", motion: "full", pushPage: true });
   assert.ok(!("grid" in v.value.widgets));
@@ -941,4 +941,37 @@ test("widget density, motion and pushPage reset on their own and round trip thro
   assert.equal(p.widgets.pushPage, true);
   assert.equal(p.widgets.density, "roomy");
   assert.throws(() => schema.resetPath(s, "widgets.grid"), /Unknown setting/);
+});
+
+// Stage 9C: the right rail and widget shapes.
+test("a version 9 object migrates to 10 with rail false and the shape defaults", () => {
+  const s = schema.defaults();
+  s.schemaVersion = 9;
+  s.widgets = { enabled: true, density: "roomy", motion: "calm", pushPage: false, items: [item(), item({ id: "abcd1235", rail: "yes" })] };
+  const m = schema.migrate(JSON.parse(JSON.stringify(s)));
+  assert.equal(m.from, 9);
+  assert.equal(m.value.schemaVersion, 10);
+  const v = schema.validate(m.value);
+  assert.equal(v.ok, true, v.errors.join());
+  const w = plain(v.value.widgets);
+  assert.deepEqual([w.density, w.motion, w.pushPage, w.railWidth, w.railSticky, w.radius, w.style], ["roomy", "calm", false, 320, true, "round", "raised"]);
+  assert.deepEqual(w.items.map((i) => i.rail), [false, false]);
+});
+
+test("validate checks the rail and shape settings", () => {
+  const s = schema.defaults();
+  Object.assign(s.widgets, { railWidth: 9999, railSticky: false, radius: "pill", style: "glass", items: [item({ rail: true })] });
+  const good = schema.validate(s);
+  assert.equal(good.ok, true, good.errors.join());
+  assert.deepEqual([good.value.widgets.railWidth, good.value.widgets.railSticky, good.value.widgets.radius, good.value.widgets.style], [420, false, "pill", "glass"]);
+  assert.equal(good.value.widgets.items[0].rail, true);
+  assert.equal(schema.validate({ ...s, widgets: { ...s.widgets, railWidth: 12.4 } }).value.widgets.railWidth, 240);
+  for (const radius of schema.RADII) for (const style of schema.STYLES) {
+    assert.equal(schema.validate({ ...s, widgets: { ...s.widgets, radius, style } }).ok, true, radius + " " + style);
+  }
+  const bad = schema.validate({ ...s, widgets: { ...s.widgets, railWidth: "wide", railSticky: 1, radius: "blob", style: "neon" } });
+  for (const e of ["widgets.railWidth", "widgets.railSticky", "widgets.radius", "widgets.style"]) assert.ok(bad.errors.includes(e), e);
+  assert.deepEqual([bad.value.widgets.railWidth, bad.value.widgets.railSticky, bad.value.widgets.radius, bad.value.widgets.style], [320, true, "round", "raised"]);
+  assert.equal(schema.resetPath(good.value, "widgets.railWidth").widgets.railWidth, 320);
+  assert.equal(schema.resetPath(good.value, "widgets.style").widgets.radius, "pill");
 });
