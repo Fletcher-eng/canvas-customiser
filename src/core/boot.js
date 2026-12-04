@@ -26,7 +26,7 @@
     if (!w || !w.enabled) return false;
     if (routeId === "dashboard") return true;
     if (w.items.some((item) => item.showOn === "everywhere")) return true;
-    return Boolean(settings.pet && settings.pet.enabled);
+    return Boolean(settings.pet && settings.pet.enabled && settings.pet.showOn !== "dashboard");
   }
 
   function readSettings(raw) {

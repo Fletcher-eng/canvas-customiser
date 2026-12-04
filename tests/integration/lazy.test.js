@@ -53,6 +53,17 @@ test("a page with widgets off never asks for the module", async () => {
   await page.close();
 });
 
+// Review Part 1 M10: a dashboard only pet must not pull the widget module
+// into every page.
+test("a pet shown on the dashboard only does not load widgets on other pages", async () => {
+  await setSettings(env.sw, { widgets: { items: [item()] }, pet: { enabled: true, showOn: "dashboard" } });
+  const { page } = await openPage(env, base + "/courses/1/grades");
+  await sleep(1500);
+  assert.equal(await env.sw.evaluate(() => self.__lazyAsks), 0);
+  assert.equal(await hasHost(page), false);
+  await page.close();
+});
+
 test("a page with nothing to show away from the dashboard never asks", async () => {
   await setSettings(env.sw, { widgets: { items: [item()] } });
   const { page } = await openPage(env, base + "/courses/1/grades");
