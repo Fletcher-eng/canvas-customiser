@@ -240,7 +240,8 @@
       if (mirrorDecision(mirror, loc.hostname, loc.pathname).apply && first) {
         sheet.set(first);
         applied = first;
-        if (mirror.custom && mirror.customRoute === route.id) customSheet.set(mirror.custom);
+        // A course page may hold a quiz, so user CSS waits for the gate there.
+        if (mirror.custom && mirror.customRoute === route.id && !/^\/courses\//.test(loc.pathname)) customSheet.set(mirror.custom);
         lastMirror = JSON.stringify(mirror);
         markApplied();
       }

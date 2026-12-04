@@ -190,6 +190,20 @@ test("the mirror paints custom CSS at first paint only on the route it was built
   };
   assert.deepEqual(await run("/"), ["t{}", "c{}"]);
   assert.deepEqual(await run("/courses/1/grades"), ["t{}"]);
+  // Review Part 3 M2: a course page may turn out to hold a quiz, so user CSS
+  // waits there until the gate has looked, even for its own route.
+  const own = async (pathname, route) => {
+    const storage = memoryStorage({ easelBoot: JSON.stringify(goodMirror({ css: "t{}", custom: "c{}", customRoute: route })) });
+    const sets = [];
+    const ext = { storage: { local: { get: () => new Promise(() => {}), set: async () => {} }, onChanged: { addListener() {} } } };
+    const doc = { readyState: "complete", documentElement: { dataset: {} }, adoptedStyleSheets: [], addEventListener() {}, querySelector: () => null };
+    CO.injector.start({ ext, doc, loc: { hostname: "school.instructure.com", pathname, search: "" }, storage,
+      createSheet: () => ({ set: (css) => sets.push(css), clear() {} }) });
+    await new Promise((r) => setTimeout(r, 0));
+    return sets;
+  };
+  assert.deepEqual(await own("/courses/1/assignments/2", "assignment"), ["t{}"]);
+  assert.deepEqual(await own("/courses/1", "courseHome"), ["t{}"]);
   const bad = CO.injector.readMirror(memoryStorage({ easelBoot: JSON.stringify(goodMirror({ custom: 5, customRoute: "dashboard" })) }));
   assert.equal(bad.custom, undefined);
 });
