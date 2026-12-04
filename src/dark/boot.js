@@ -30,11 +30,24 @@
       return !CO.integrity.current(doc).suspended;
     }
 
+    // The selector list the remap must leave alone. It changes with the
+    // keep school colours switch, which restarts the remap below.
+    function keepSelector() {
+      if (!CO.themes.keepsSchool(settings)) return "";
+      const els = CO.selectors.elements;
+      return ["globalNav", "mobileHeader", "primaryButtons"].map((k) => els[k] && els[k].status !== "missing" ? els[k].css : "").filter(Boolean).join(", ");
+    }
+
     function sync() {
       const on = darkOn();
       const wantRemap = on && settings.appearance.remap !== false;
+      const keep = keepSelector();
+      if (remap && remap.keep !== keep) {
+        remap.stop();
+        remap = null;
+      }
       if (wantRemap && !remap) {
-        remap = CO.dark.createRemap({ doc, win });
+        remap = CO.dark.createRemap({ doc, win, keep });
         remap.start();
       } else if (!wantRemap && remap) {
         remap.stop();

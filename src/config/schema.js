@@ -6,7 +6,7 @@
 (function () {
   const CO = (globalThis.CO = globalThis.CO || {});
 
-  const VERSION = 7;
+  const VERSION = 8;
   const MAX_DOMAINS = 20;
   const MAX_WIDGETS = 30;
   const MAX_CONFIG = 4000;
@@ -96,6 +96,7 @@
         schedule: { kind: "device", from: "19:00", to: "07:00", lat: null, lon: null },
         remap: true,
         darkenTools: true,
+        keepSchoolColours: true,
       },
       domains: [],
       widgets: { enabled: true, grid: 8, items: [] },
@@ -293,7 +294,7 @@
     }
     pick(raw, value, "mode", MODES, "appearance", errors);
     pick(raw, value, "preset", PRESETS, "appearance", errors);
-    for (const key of ["remap", "darkenTools"]) {
+    for (const key of ["remap", "darkenTools", "keepSchoolColours"]) {
       if (!own(raw, key)) continue;
       if (typeof raw[key] === "boolean") value[key] = raw[key];
       else errors.push("appearance." + key);
@@ -753,6 +754,14 @@
     // Adds custom (code switches) and profile. Custom code and profiles
     // themselves live in their own storage keys.
     7: (raw) => ({ ...mergeOver(defaults(), raw), schemaVersion: 7 }),
+    // Adds appearance.keepSchoolColours. It is on for everyone who had dark
+    // mode before, because that is the fix for the menu no longer matching
+    // the school's logo.
+    8: (raw) => {
+      const out = { ...mergeOver(defaults(), raw), schemaVersion: 8 };
+      if (isPlainObject(out.appearance)) out.appearance.keepSchoolColours = true;
+      return out;
+    },
   });
 
   function migrate(raw, migrations = MIGRATIONS, target = VERSION) {

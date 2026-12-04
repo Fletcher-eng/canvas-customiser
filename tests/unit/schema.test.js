@@ -18,8 +18,8 @@ test("defaults are fresh, complete and valid", () => {
   const a = schema.defaults();
   const b = schema.defaults();
   assert.notEqual(a, b);
-  assert.equal(a.schemaVersion, 7);
-  assert.equal(schema.VERSION, 7);
+  assert.equal(a.schemaVersion, 8);
+  assert.equal(schema.VERSION, 8);
   assert.equal(a.enabled, true);
   assert.equal(a.theme.useBrandSeed, true);
   assert.deepEqual(plain(a.domains), []);
@@ -102,7 +102,7 @@ test("migrate treats non objects as invalid and gives defaults", () => {
 test("the real migration fills a legacy object", () => {
   const m = schema.migrate({ theme: { colours: { bg: "#fff" } } });
   assert.equal(m.changed, true);
-  assert.equal(m.value.schemaVersion, 7);
+  assert.equal(m.value.schemaVersion, schema.VERSION);
   const v = schema.validate(m.value);
   assert.equal(v.ok, true, v.errors.join());
   assert.equal(v.value.theme.colours.bg, "#ffffff");
@@ -183,7 +183,7 @@ test("a version 1 object migrates to the current version and keeps its colours",
   const m = schema.migrate(v1);
   assert.equal(m.changed, true);
   assert.equal(m.from, 1);
-  assert.equal(m.value.schemaVersion, 7);
+  assert.equal(m.value.schemaVersion, schema.VERSION);
   const v = schema.validate(m.value);
   assert.equal(v.ok, true, v.errors.join());
   assert.equal(v.value.theme.colours.bg, "#112233");
@@ -317,7 +317,7 @@ test("a version 2 object migrates to the current version, keeps its colours and 
   const m = schema.migrate(v2Object());
   assert.equal(m.changed, true);
   assert.equal(m.from, 2);
-  assert.equal(m.value.schemaVersion, 7);
+  assert.equal(m.value.schemaVersion, schema.VERSION);
   const v = schema.validate(m.value);
   assert.equal(v.ok, true, v.errors.join());
   assert.equal(v.value.theme.colours.bg, "#112233");
@@ -326,7 +326,7 @@ test("a version 2 object migrates to the current version, keeps its colours and 
   assert.deepEqual(plain(v.value.appearance), {
     mode: "off", preset: "dark",
     schedule: { kind: "device", from: "19:00", to: "07:00", lat: null, lon: null },
-    remap: true, darkenTools: true,
+    remap: true, darkenTools: true, keepSchoolColours: true,
   });
   for (const r of CO.tokens.ROLES) assert.equal(v.value.theme.darkColours[r], null, r);
 });
@@ -339,15 +339,16 @@ function withAppearance(appearance, darkColours) {
 }
 
 test("appearance fields are checked one by one", () => {
-  const bad = schema.validate(withAppearance({ mode: "sometimes", preset: "neon", remap: "yes", darkenTools: 1 }));
+  const bad = schema.validate(withAppearance({ mode: "sometimes", preset: "neon", remap: "yes", darkenTools: 1, keepSchoolColours: "no" }));
   assert.equal(bad.ok, false);
-  for (const e of ["appearance.mode", "appearance.preset", "appearance.remap", "appearance.darkenTools"]) {
+  for (const e of ["appearance.mode", "appearance.preset", "appearance.remap", "appearance.darkenTools", "appearance.keepSchoolColours"]) {
     assert.ok(bad.errors.includes(e), e);
   }
   assert.equal(bad.value.appearance.mode, "off");
   assert.equal(bad.value.appearance.preset, "dark");
   assert.equal(bad.value.appearance.remap, true);
   assert.equal(bad.value.appearance.darkenTools, true);
+  assert.equal(bad.value.appearance.keepSchoolColours, true);
 
   const good = schema.validate(withAppearance({ mode: "schedule", preset: "amoled", remap: false, darkenTools: false,
     schedule: { kind: "sunset", from: "6:30", to: "22:15", lat: -33.9, lon: 151.2 } }));
@@ -401,7 +402,7 @@ test("a version 3 object migrates to the current version, keeps colours and appe
   const m = schema.migrate(v3Object());
   assert.equal(m.changed, true);
   assert.equal(m.from, 3);
-  assert.equal(m.value.schemaVersion, 7);
+  assert.equal(m.value.schemaVersion, schema.VERSION);
   const v = schema.validate(m.value);
   assert.equal(v.ok, true, v.errors.join());
   assert.equal(v.value.theme.colours.bg, "#112233");
@@ -630,7 +631,7 @@ test("a version 5 object migrates to version 6, keeps everything, gains layout, 
   const m = schema.migrate(v5Object());
   assert.equal(m.changed, true);
   assert.equal(m.from, 5);
-  assert.equal(m.value.schemaVersion, 7);
+  assert.equal(m.value.schemaVersion, schema.VERSION);
   const v = schema.validate(m.value);
   assert.equal(v.ok, true, v.errors.join());
   assert.equal(v.value.theme.colours.bg, "#223344");
@@ -748,11 +749,11 @@ function v6Object() {
   return s;
 }
 
-test("a version 6 object migrates to version 7, keeps everything, gains custom and profile", () => {
+test("a version 6 object migrates to the current version, keeps everything, gains custom and profile", () => {
   const m = schema.migrate(v6Object());
   assert.equal(m.changed, true);
   assert.equal(m.from, 6);
-  assert.equal(m.value.schemaVersion, 7);
+  assert.equal(m.value.schemaVersion, schema.VERSION);
   const v = schema.validate(m.value);
   assert.equal(v.ok, true, v.errors.join());
   assert.equal(v.value.theme.colours.bg, "#334455");
@@ -760,6 +761,53 @@ test("a version 6 object migrates to version 7, keeps everything, gains custom a
   assert.equal(v.value.bookmarks.length, 1);
   assert.deepEqual(plain(v.value.custom), { cssEnabled: true, jsEnabled: false });
   assert.deepEqual(plain(v.value.profile), { activeId: null, courseMap: {} });
+});
+
+// Stage 9A: keep the school's colours in dark mode.
+function v7Object() {
+  const s = schema.defaults();
+  delete s.appearance.keepSchoolColours;
+  s.schemaVersion = 7;
+  s.theme.colours.bg = "#334455";
+  s.appearance.mode = "on";
+  s.appearance.preset = "amoled";
+  s.custom.jsEnabled = true;
+  return s;
+}
+
+test("a version 7 object migrates to version 8, keeps everything, gains keepSchoolColours on", () => {
+  const raw = v7Object();
+  const m = schema.migrate(raw);
+  assert.equal(m.changed, true);
+  assert.equal(m.from, 7);
+  assert.equal(m.value.schemaVersion, 8);
+  assert.equal(m.value.appearance.keepSchoolColours, true);
+  assert.ok(!("keepSchoolColours" in raw.appearance), "the stored object is not changed in place");
+  const v = schema.validate(m.value);
+  assert.equal(v.ok, true, v.errors.join());
+  assert.equal(v.value.theme.colours.bg, "#334455");
+  assert.equal(v.value.appearance.mode, "on");
+  assert.equal(v.value.appearance.preset, "amoled");
+  assert.equal(v.value.custom.jsEnabled, true);
+  // The step itself, run alone, and on an odd appearance value.
+  assert.equal(schema.MIGRATIONS[8](v7Object()).appearance.keepSchoolColours, true);
+  assert.equal(schema.MIGRATIONS[8]({ ...v7Object(), appearance: "odd" }).appearance, "odd");
+});
+
+test("keepSchoolColours is checked, kept when off and reset on its own", () => {
+  const off = schema.validate(withAppearance({ keepSchoolColours: false }));
+  assert.equal(off.ok, true, off.errors.join());
+  assert.equal(off.value.appearance.keepSchoolColours, false);
+  const bad = schema.validate(withAppearance({ keepSchoolColours: null }));
+  assert.ok(bad.errors.includes("appearance.keepSchoolColours"));
+  assert.equal(bad.value.appearance.keepSchoolColours, true);
+  const reset = schema.resetPath(off.value, "appearance.keepSchoolColours");
+  assert.equal(reset.appearance.keepSchoolColours, true);
+  assert.equal(reset.appearance.mode, off.value.appearance.mode);
+  // A version 8 object stays as it is.
+  const same = schema.migrate(off.value);
+  assert.equal(same.changed, false);
+  assert.equal(same.value.appearance.keepSchoolColours, false);
 });
 
 test("custom and profile are validated", () => {

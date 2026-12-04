@@ -17,6 +17,7 @@ Dark mode
 
 * Four styles (Dark, Dim, AMOLED black, Pastel dark), always on or on a schedule
 * Darkens hard coded white areas and same site frames while the page runs
+* Keeps the school's colours on the main menu, its logo and primary buttons (a switch in Settings, on by default)
 
 Dashboard widgets
 
@@ -68,7 +69,7 @@ If your Canvas address does not end in `instructure.com`, open Easel's settings,
 
 ## Firefox
 
-`node tools/build.mjs --firefox` writes `dist/firefox`, and `--zip` also writes `dist/easelFirefox.zip`. The Firefox build is only checked statically here: its manifest and files are checked by the build, but **it has never been run in Firefox**, because Firefox is not installed on the build machine. See `docs/FIREFOX.md` for what was checked and what may not work.
+`node tools/build.mjs --firefox` writes `dist/firefox`, and `--zip` also writes `dist/easelFirefox.zip`. The Firefox build is only checked statically here: its manifest and files are checked by the build, but **it has never been run in Firefox**, because Firefox is not installed on the build machine. The Firefox build adds `background.scripts` from the `DEPS` list in the service worker; the Chrome manifest leaves that key out, because Chrome warns about it. See `docs/FIREFOX.md` for what was checked and what may not work.
 
 To try it: open `about:debugging`, This Firefox, the button "Load Temporary Add-on" (that is Firefox's own label), and pick `dist/firefox/manifest.json`. Firefox may ask you to allow Easel on your Canvas site; you can also allow it from the Easel entry in `about:addons`.
 

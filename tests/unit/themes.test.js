@@ -125,7 +125,7 @@ test("the build version is 2", () => {
 });
 
 test("effectiveColours in dark mode is the preset overlaid by dark colours", () => {
-  const s = settingsWith({ bg: "#ffffff" }, { accent: "#ff0000" }, { preset: "dim" });
+  const s = settingsWith({ bg: "#ffffff" }, { accent: "#ff0000" }, { preset: "dim", keepSchoolColours: false });
   const e = plain(CO.themes.effectiveColours(s, true));
   for (const r of CO.tokens.ROLES) {
     assert.equal(e[r], r === "accent" ? "#ff0000" : CO.darkPresets.dim[r], r);
@@ -185,9 +185,78 @@ test("dark css is empty when Easel is off", () => {
 });
 
 test("dark css has a paint rule using every role variable", () => {
-  const s = settingsWith({}, {}, { mode: "on" });
+  const s = settingsWith({}, {}, { mode: "on", keepSchoolColours: false });
   const css = CO.themes.cssFor(s, S, { dark: true });
   for (const r of CO.tokens.ROLES) assert.ok(css.includes("var(" + CO.tokens.cssVar(r) + ") !important"), r);
+});
+
+// Stage 9A: the school's menu, its icons and primary buttons keep their colours.
+test("effectiveColours keeps the school roles empty in dark mode by default", () => {
+  const e = plain(CO.themes.effectiveColours(settingsWith({}, {}, { preset: "amoled" }), true));
+  for (const r of CO.tokens.ROLES) {
+    assert.equal(e[r], CO.themes.SCHOOL_ROLES.includes(r) ? null : CO.darkPresets.amoled[r], r);
+  }
+  assert.deepEqual(plain(CO.themes.SCHOOL_ROLES), ["nav", "onNav", "button", "onButton"]);
+  // Accent stays from the preset: the focus ring and badges sit on a dark page.
+  assert.equal(e.accent, CO.darkPresets.amoled.accent);
+});
+
+test("a student's own dark colour for a school role always wins", () => {
+  const e = CO.themes.effectiveColours(settingsWith({}, { nav: "#123456" }), true);
+  assert.equal(e.nav, "#123456");
+  assert.equal(e.onNav, null);
+  const css = CO.themes.cssFor(settingsWith({}, { nav: "#123456" }), S, { dark: true });
+  assert.ok(css.includes("--co-nav:#123456;"));
+  assert.ok(css.includes("#header.ic-app-header,#mobile-header{background-color:var(--co-nav) !important}"));
+});
+
+test("light mode is the same whichever way the switch is set", () => {
+  for (const keep of [true, false]) {
+    const s = settingsWith({ nav: "#112233" }, {}, { keepSchoolColours: keep });
+    assert.deepEqual(plain(CO.themes.effectiveColours(s, false)), plain(CO.themes.effectiveColours(settingsWith({ nav: "#112233" }), false)));
+    assert.equal(CO.themes.cssFor(s, S), CO.themes.cssFor(settingsWith({ nav: "#112233" }), S));
+  }
+});
+
+test("dark css has no menu or button paint with the switch on, and has it with the switch off", () => {
+  const navVars = ["--co-nav", "--co-on-nav", "--co-button", "--co-on-button"];
+  const on = CO.themes.cssFor(settingsWith({}, {}, { mode: "on" }), S, { dark: true });
+  const off = CO.themes.cssFor(settingsWith({}, {}, { mode: "on", keepSchoolColours: false }), S, { dark: true });
+  for (const v of navVars) {
+    assert.ok(!on.includes("var(" + v + ") !important"), "on " + v);
+    assert.ok(off.includes("var(" + v + ") !important"), "off " + v);
+  }
+  // Each rule's own selector list, so a :not(.Button--primary) elsewhere does not count.
+  const selectorsOf = (css) => css.split("\n").filter((l) => !l.startsWith(":root")).flatMap((l) => l.slice(0, l.indexOf("{")).split(",").map((x) => x.trim()));
+  for (const sel of ["#header.ic-app-header", "#mobile-header", ".Button--primary", ".btn-primary", "#menu svg"]) {
+    assert.ok(!selectorsOf(on).includes(sel), "on " + sel);
+    assert.ok(selectorsOf(off).includes(sel), "off " + sel);
+  }
+  // The page itself stays dark.
+  assert.ok(on.includes("--co-bg:" + CO.darkPresets.dark.bg + ";"));
+  assert.ok(on.includes("background-color:var(--co-bg) !important"));
+  assert.ok(on.includes("html{color-scheme:dark}"));
+});
+
+test("kept roles resolve to the school's brand variables in dark mode", () => {
+  const css = CO.themes.cssFor(settingsWith({}, {}, { mode: "on" }), S, { dark: true });
+  assert.ok(css.includes("--co-nav:var(--ic-brand-global-nav-bgd,#394b58);"));
+  assert.ok(css.includes("--co-on-nav:var(--ic-brand-global-nav-menu-item__text-color,#ffffff);"));
+  assert.ok(css.includes("--co-button:var(--ic-brand-button--primary-bgd,#0374b5);"));
+  assert.ok(css.includes("--co-on-button:var(--ic-brand-button--primary-text,#ffffff);"));
+  // Every other role keeps the preset value, not the brand.
+  assert.ok(css.includes("--co-accent:" + CO.darkPresets.dark.accent + ";"));
+  assert.ok(css.includes("--co-header:" + CO.darkPresets.dark.header + ";"));
+  assert.ok(css.includes("--co-link:" + CO.darkPresets.dark.link + ";"));
+  const r = plain(CO.tokens.resolve({ nav: null }, true, S.brandVars));
+  assert.equal(r.nav, "var(--ic-brand-global-nav-bgd,#394b58)");
+});
+
+test("contrastReport skips pairs the school paints", () => {
+  const p = CO.themes.effectiveColours(settingsWith(), true);
+  assert.deepEqual(plain(CO.themes.contrastReport(p)), []);
+  // An unreadable value still fails.
+  assert.equal(CO.themes.contrastReport({ ...CO.darkPresets.dark, nav: "zzz" }).length, 1);
 });
 
 test("contrastReport finds failing pairs and passes the presets", () => {
@@ -275,6 +344,9 @@ test("default look gives css identical to Stage 3A", () => {
   vm.runInNewContext(fs.readFileSync(file, "utf8"), { CO: OLD }, { filename: file });
   for (const dark of [false, true]) {
     for (const s of [settingsWith(), settingsWith({ bg: "#112233", onNav: "#ffcc00" }), settingsWith({}, { accent: "#ff0000" }, { remap: false })]) {
+      // Stage 9A keeps the school's colours by default; with the switch off
+      // the old output must come back exactly.
+      s.appearance.keepSchoolColours = false;
       assert.equal(CO.themes.cssFor(s, S, { dark }), OLD.themes.cssFor(s, OLD.selectors, { dark }), "dark " + dark);
     }
   }
@@ -357,6 +429,7 @@ test("with every stage 5 switch off the css is identical to Stage 4", () => {
   vm.runInNewContext(fs.readFileSync(file, "utf8"), { CO: OLD }, { filename: file });
   for (const dark of [false, true]) {
     for (const s of [settingsWith(), settingsWith({ bg: "#112233" }), withLook({ gradient: GRAD })]) {
+      s.appearance.keepSchoolColours = false;
       assert.equal(CO.themes.cssFor(s, S, { dark }), OLD.themes.cssFor(s, OLD.selectors, { dark }), "dark " + dark);
     }
   }

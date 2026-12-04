@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>School with a light menu</title>
+  <style>
+    /* Canvas writes the school's brand into variables like these. */
+    :root {
+      --ic-brand-global-nav-bgd: #f4f4f4;
+      --ic-brand-global-nav-menu-item__text-color: #222222;
+      --ic-brand-button--primary-bgd: #8b1a1a;
+      --ic-brand-button--primary-text: #ffffff;
+    }
+    body { background-color: #ffffff; color: #333333; margin: 0; }
+    #header.ic-app-header { background-color: var(--ic-brand-global-nav-bgd); width: 84px; }
+    .ic-app-header__logomark-container { background-color: #eeeeee; height: 60px; }
+    .ic-app-header__menu-list-link, .menu-item__text { color: var(--ic-brand-global-nav-menu-item__text-color); }
+    #menu svg { fill: var(--ic-brand-global-nav-menu-item__text-color); }
+    .Button--primary { background-color: var(--ic-brand-button--primary-bgd); color: var(--ic-brand-button--primary-text); border: 1px solid #f0f0f0; }
+    #whiteBox { background-color: #ffffff; color: #222222; }
+  </style>
+</head>
+<body>
+  <div id="application" class="ic-app">
+    <header id="header" class="ic-app-header">
+      <div class="ic-app-header__logomark-container"><a href="/" class="ic-app-header__logomark" id="logo">School logo</a></div>
+      <ul id="menu" class="ic-app-header__menu-list">
+        <li><a class="ic-app-header__menu-list-link" id="navLink" href="/"><svg width="10" height="10"><rect width="10" height="10"></rect></svg><span class="menu-item__text" id="navText">Dashboard</span></a></li>
+      </ul>
+    </header>
+    <!-- split -->
+    <div id="wrapper" class="ic-Layout-wrapper">
+      <div id="content-wrapper">
+        <div id="content" role="main">
+          <div id="whiteBox">A box Canvas made white</div>
+          <button class="Button Button--primary" id="primary" type="button">Submit</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</body>
+</html>

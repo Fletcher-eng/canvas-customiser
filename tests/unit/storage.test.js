@@ -394,7 +394,8 @@ test("a version 6 export imports and gains custom and profile", async () => {
   s.theme.colours.bg = "#445566";
   const r = await store(area).importJson(JSON.stringify({ app: "easel", exportVersion: 2, schemaVersion: 6, settings: s }));
   assert.equal(r.ok, true, r.errors.join());
-  assert.equal(area.data.settings.schemaVersion, 7);
+  assert.equal(area.data.settings.schemaVersion, CO.schema.VERSION);
+  assert.equal(area.data.settings.appearance.keepSchoolColours, true);
   assert.equal(area.data.settings.theme.colours.bg, "#445566");
   assert.equal(area.data.settings.custom.jsEnabled, false);
 });

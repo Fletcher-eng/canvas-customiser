@@ -19,6 +19,7 @@
   const PAGE_LIMIT = 20000;
   const ROLES = ["bg", "surface", "surface-raised", "text", "text-muted", "border", "link", "accent", "on-accent",
     "nav", "on-nav", "header", "button", "on-button", "danger", "success"];
+  const KEPT = ["nav", "on-nav", "button", "on-button"];
 
   function rgba(v) {
     if (v && typeof v === "object") return v;
@@ -60,6 +61,11 @@
     const doc = env.doc;
     const win = env.win;
     const now = env.now || (() => (win.performance ? win.performance.now() : Date.now()));
+    // Parts left in the school's colours (the menu bar, primary buttons).
+    // Their text is paired with the school's colour, so marking it would
+    // put light text on a light school menu.
+    const keep = typeof env.keep === "string" && env.keep ? env.keep : "";
+    const skipSel = keep ? SKIP + ", " + keep : SKIP;
     const root = doc.documentElement;
     const backdrop = new WeakMap();
     const ownColour = new WeakMap();
@@ -81,6 +87,9 @@
       try {
         const cs = win.getComputedStyle(root);
         for (const r of ROLES) {
+          // A kept role is the school's colour, which says nothing about
+          // whether a box elsewhere is already ours.
+          if (keep && KEPT.includes(r)) continue;
           const c = CO.colour.parseToRgba(cs.getPropertyValue("--co-" + r).trim());
           if (c) out.add(c.r + "," + c.g + "," + c.b);
         }
@@ -163,7 +172,7 @@
     function skipped(el) {
       if (!el || el.nodeType !== 1 || !el.isConnected) return true;
       try {
-        return el.closest(SKIP) !== null;
+        return el.closest(skipSel) !== null;
       } catch (_) {
         return true;
       }
@@ -172,7 +181,7 @@
     function walkerFor(start) {
       const filter = {
         acceptNode(n) {
-          if (SKIP_TAGS.has(n.localName) || n.id === "coWidgetsHost" || n.hasAttribute("data-co-skip")) return 2;
+          if (SKIP_TAGS.has(n.localName) || n.id === "coWidgetsHost" || n.hasAttribute("data-co-skip") || (keep && n.matches(keep))) return 2;
           return 1;
         },
       };
@@ -305,7 +314,7 @@
       schedule();
     }
 
-    return { start, stop, scan, isRunning: () => running };
+    return { start, stop, scan, keep, isRunning: () => running };
   }
 
   CO.dark.classify = classify;

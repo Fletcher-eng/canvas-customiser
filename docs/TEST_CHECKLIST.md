@@ -48,6 +48,8 @@ Tips:
 | Check | Expected | Done |
 | --- | --- | --- |
 | Popup, Dark mode On, for each style: Dark, Dim, AMOLED black, Pastel dark | The whole page turns dark and text stays readable | [ ] |
+| Dark mode on, for each style | The main menu, its icons, the logo and primary buttons keep the school's colours and the logo matches the menu (unverified: real brand variables and logo images) | [ ] |
+| Settings, Appearance, switch off Keep my school's colours | The menu and primary buttons turn dark too | [ ] |
 | Reload a dark page five times | No white flash before it turns dark (unverified: no flash on reload on a real network) | [ ] |
 | Look at forms, buttons, dialogs, tables and the rich text editor toolbar | All dark and readable (unverified: every dark selector is derived) | [ ] |
 | Look at newer React parts: the new assignment view, pop up menus, the new dashboard | Dark, maybe a moment late (unverified: the runtime darkening pass on React areas) | [ ] |

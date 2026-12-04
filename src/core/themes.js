@@ -55,15 +55,25 @@
     return (CO.darkPresets && CO.darkPresets.NAMES.includes(name) && presets[name]) || presets.dark || CO.tokens.DEFAULTS;
   }
 
-  // Dark mode always has a full palette: the preset fills every role the
-  // student left empty, so no light Canvas default can show through.
+  // The school's logo is drawn for its own menu colour, so by default dark
+  // mode leaves these roles to Canvas and the school's brand.
+  const SCHOOL_ROLES = ["nav", "onNav", "button", "onButton"];
+
+  function keepsSchool(settings) {
+    return !(settings && settings.appearance && settings.appearance.keepSchoolColours === false);
+  }
+
+  // Dark mode fills every role the student left empty from the preset, so no
+  // light Canvas default can show through. The school roles are the one
+  // exception (null, unpainted), unless the student picked their own.
   function effectiveColours(settings, dark) {
     const theme = (settings && settings.theme) || {};
     const out = {};
     if (dark) {
       const preset = presetFor(settings);
       const own = theme.darkColours || {};
-      for (const role of CO.tokens.ROLES) out[role] = CO.colour.normalise(own[role]) || preset[role];
+      const keep = keepsSchool(settings);
+      for (const role of CO.tokens.ROLES) out[role] = CO.colour.normalise(own[role]) || (keep && SCHOOL_ROLES.includes(role) ? null : preset[role]);
     } else {
       const own = theme.colours || {};
       for (const role of CO.tokens.ROLES) out[role] = CO.colour.normalise(own[role]) || null;
@@ -193,8 +203,10 @@
     const extra = [...lookCss(settings, selectors), ...layoutCss(settings, selectors), ...privacyCss(settings, selectors)];
     if (!(ctx && ctx.dark)) return [buildCss(settings.theme, selectors), ...extra].join("\n");
     const appearance = settings.appearance || {};
-    // Brand seeding is off in dark mode: school colours are picked for white.
-    const theme = { useBrandSeed: false, colours: effectiveColours(settings, true) };
+    // Brand seeding is off in dark mode, since school colours are picked for
+    // white, except for the school roles kept above: their variables then
+    // follow the school's brand like Canvas does.
+    const theme = { useBrandSeed: keepsSchool(settings), colours: effectiveColours(settings, true) };
     const lines = [buildCss(theme, selectors), "html{color-scheme:dark}"];
     if (appearance.remap !== false) lines.push(...REMAP_RULES);
     if (appearance.darkenTools !== false) lines.push(TOOL_RULE);
@@ -213,6 +225,8 @@
   function contrastReport(palette) {
     const out = [];
     for (const [fg, bg, min] of CONTRAST_RULES) {
+      // A role left to the school (null) is paired by the school, not us.
+      if (palette[fg] === null || palette[bg] === null) continue;
       const ratio = CO.colour.contrast(palette[fg], palette[bg]);
       // NaN, from a colour that cannot be read, fails as well.
       if (!(ratio >= min)) out.push({ fg, bg, ratio, min });
@@ -229,5 +243,5 @@
     return out;
   }
 
-  CO.themes = { BUILD_VERSION, CONTRAST_RULES, paintedRoles, buildCss, cssFor, lookCss, layoutCss, layoutFlags, privacyCss, blurPx, effectiveColours, contrastReport, lightPalette };
+  CO.themes = { BUILD_VERSION, CONTRAST_RULES, SCHOOL_ROLES, keepsSchool, paintedRoles, buildCss, cssFor, lookCss, layoutCss, layoutFlags, privacyCss, blurPx, effectiveColours, contrastReport, lightPalette };
 })();

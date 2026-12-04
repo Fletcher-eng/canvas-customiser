@@ -166,6 +166,7 @@
     lon: document.getElementById("scheduleLon"),
     remap: document.getElementById("appearanceRemap"),
     tools: document.getElementById("appearanceTools"),
+    school: document.getElementById("appearanceSchool"),
   };
   for (const name of CO.darkPresets.NAMES) {
     const o = document.createElement("option");
@@ -185,6 +186,7 @@
     setIfIdle(ap.lon, a.schedule.lon === null ? "" : a.schedule.lon);
     ap.remap.checked = a.remap;
     ap.tools.checked = a.darkenTools;
+    ap.school.checked = a.keepSchoolColours;
     const preset = CO.darkPresets[a.preset] || CO.darkPresets.dark;
     ap.swatch.replaceChildren();
     for (const role of ["bg", "surface", "text", "link", "accent"]) {
@@ -255,6 +257,7 @@
   }
   ap.remap.addEventListener("change", () => setAppearance((a) => { a.remap = ap.remap.checked; }));
   ap.tools.addEventListener("change", () => setAppearance((a) => { a.darkenTools = ap.tools.checked; }));
+  ap.school.addEventListener("change", () => setAppearance((a) => { a.keepSchoolColours = ap.school.checked; }));
 
   seedBox.addEventListener("change", () => {
     settings.theme.useBrandSeed = seedBox.checked;

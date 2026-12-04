@@ -33,6 +33,7 @@ Easel lets you make Canvas LMS look and work the way you like, in your own brows
 **Dark mode**
 * Four styles: Dark, Dim, AMOLED black and Pastel dark
 * Always on, or on a schedule (set times, your device, or sunset to sunrise)
+* Keeps your school's colours on the main menu and buttons, so the logo still matches (you can turn this off)
 
 **Dashboard widgets**
 * Clock, Notes (with simple Markdown), Countdown, Courses, To do, Agenda, GPA, What if and Grade trend
