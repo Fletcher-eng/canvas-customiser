@@ -12,6 +12,7 @@
     shell: "Page frame",
     gradesPage: "Grades page",
     dashboardTabs: "New dashboard tabs",
+    widgetBand: "Widgets above the dashboard",
   };
   const STATE_TEXT = {
     ok: "OK",

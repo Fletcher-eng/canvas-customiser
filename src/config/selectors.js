@@ -188,6 +188,8 @@
       shell:         { pages: ["*"],         layout: "any",     needs: ["app", "globalNav", "content"] },
       gradesPage:    { pages: ["grades"],    layout: "any",     needs: ["gradesTable"] },
       dashboardTabs: { pages: ["dashboard"], layout: "learner", needs: ["dashTabs"] },
+      // The widget band sits at the top of #content and pushes it down.
+      widgetBand:    { pages: ["dashboard"], layout: "any",     needs: ["content"] },
     },
 
     // Stage 3B look: which elements a gradient, a font and a background image

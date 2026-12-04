@@ -6,7 +6,7 @@
 (function () {
   const CO = (globalThis.CO = globalThis.CO || {});
 
-  const VERSION = 8;
+  const VERSION = 9;
   const MAX_DOMAINS = 20;
   const MAX_WIDGETS = 30;
   const MAX_CONFIG = 4000;
@@ -14,7 +14,8 @@
   const ID_RE = /^[a-z0-9]{4,32}$/;
   const TYPE_RE = /^[A-Za-z]{1,24}$/;
   const SHOW_ON = ["dashboard", "everywhere"];
-  const GRIDS = [4, 8, 16];
+  const DENSITIES = ["cosy", "comfortable", "roomy"];
+  const MOTIONS = ["full", "calm", "off"];
   const MODES = ["off", "on", "schedule"];
   const PRESETS = ["dark", "dim", "amoled", "pastel"];
   const KINDS = ["device", "hours", "sunset"];
@@ -30,10 +31,10 @@
   const THEME_ID_RE = /^[A-Za-z0-9]{1,40}$/;
   // Ranges and the value used when a stored field is not a number at all.
   const ITEM_NUMBERS = {
-    x: { min: 0, max: 1, def: 0.05 },
-    y: { min: 0, max: 1, def: 0.05 },
-    w: { min: 120, max: 800, def: 240 },
-    h: { min: 60, max: 800, def: 160 },
+    col: { min: 0, max: 11, def: 0 },
+    row: { min: 0, max: 999, def: 0 },
+    cols: { min: 1, max: 12, def: 4 },
+    rows: { min: 1, max: 24, def: 3 },
     opacity: { min: 0.2, max: 1, def: 1 },
   };
   // Copying these keys from parsed JSON would change an object's prototype.
@@ -99,7 +100,7 @@
         keepSchoolColours: true,
       },
       domains: [],
-      widgets: { enabled: true, grid: 8, items: [] },
+      widgets: { enabled: true, density: "comfortable", motion: "full", pushPage: true, items: [] },
       pet: { enabled: false, kind: "cat", name: "Pip", size: 64, speed: 1, followCursor: false, showOn: "everywhere" },
       activeThemeId: null,
       look: {
@@ -179,12 +180,13 @@
     const item = { id: raw.id, type: raw.type };
     for (const [key, r] of Object.entries(ITEM_NUMBERS)) {
       if (isNumber(raw[key])) {
-        item[key] = clamp(raw[key], r.min, r.max);
+        item[key] = clamp(key === "opacity" ? raw[key] : Math.round(raw[key]), r.min, r.max);
       } else {
         if (own(raw, key)) errors.push(where + "." + key);
         item[key] = r.def;
       }
     }
+    item.col = Math.min(item.col, 12 - item.cols);
     item.showOn = "dashboard";
     if (own(raw, "showOn")) {
       if (SHOW_ON.includes(raw.showOn)) item.showOn = raw.showOn;
@@ -203,13 +205,10 @@
       errors.push("widgets");
       return;
     }
-    if (own(raw, "enabled")) {
-      if (typeof raw.enabled === "boolean") value.enabled = raw.enabled;
-      else errors.push("widgets.enabled");
-    }
-    if (own(raw, "grid")) {
-      if (GRIDS.includes(raw.grid)) value.grid = raw.grid;
-      else errors.push("widgets.grid");
+    for (const [key, ok] of [["enabled"], ["pushPage"], ["density", DENSITIES], ["motion", MOTIONS]]) {
+      if (!own(raw, key)) continue;
+      if (ok ? ok.includes(raw[key]) : typeof raw[key] === "boolean") value[key] = raw[key];
+      else errors.push("widgets." + key);
     }
     if (!own(raw, "items")) return;
     if (!Array.isArray(raw.items)) {
@@ -760,6 +759,19 @@
     8: (raw) => {
       const out = { ...mergeOver(defaults(), raw), schemaVersion: 8 };
       if (isPlainObject(out.appearance)) out.appearance.keepSchoolColours = true;
+      return out;
+    },
+    // Widgets move from window pixels to grid cells of a 1280 by 800
+    // window. Validation drops x, y, w and h; the widgets module fixes overlaps.
+    9: (raw) => {
+      const out = { ...mergeOver(defaults(), raw), schemaVersion: 9 };
+      const w = out.widgets;
+      if (!isPlainObject(w)) return out;
+      w.density = DENSITIES[[4, 8, 16].indexOf(w.grid)] || w.density;
+      delete w.grid;
+      const c = (n, d, hi) => clamp(Math.round(n / d) || 0, 0, hi);
+      const u = 1280 / 12;
+      if (Array.isArray(w.items)) w.items = w.items.map((i) => (isPlainObject(i) ? { ...i, col: c(i.x * 1280, u, 11), row: c(i.y * 800, 80, 999), cols: c(i.w, u, 12), rows: c(i.h, 80, 24) } : i));
       return out;
     },
   });
