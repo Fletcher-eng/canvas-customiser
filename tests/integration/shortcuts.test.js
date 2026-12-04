@@ -196,3 +196,17 @@ test("no shortcut runs after moving to a quiz in page", async () => {
   assert.deepEqual(errors, []);
   await page.close();
 });
+
+// Review Part 2 M3: clicking away from Change stops the recorder, so the
+// next key typed in another box is not eaten.
+test("the shortcut recorder stops when the Change button loses focus", async () => {
+  const opts = await options();
+  await opts.getByRole("button", { name: "Change Focus mode shortcut" }).click();
+  await opts.locator("#bookmarkTitle").click();
+  await opts.keyboard.type("L");
+  assert.equal(await opts.locator("#bookmarkTitle").inputValue(), "L");
+  assert.equal(await opts.getByRole("button", { name: "Change Focus mode shortcut" }).textContent(), "Change");
+  const saved = await getLocal(env.sw, "settings");
+  assert.equal(saved ? saved.shortcuts.focus : "Alt+F", "Alt+F", "nothing was saved");
+  await opts.close();
+});

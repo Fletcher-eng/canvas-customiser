@@ -105,6 +105,7 @@
   function stopListening() {
     if (!listening) return;
     document.removeEventListener("keydown", listening.onKey, true);
+    changeButtons[listening.action].removeEventListener("blur", listening.onBlur);
     changeButtons[listening.action].textContent = "Change";
     listening = null;
   }
@@ -138,8 +139,15 @@
         shortcutStatus.textContent = nameOf(action) + " is now " + shown(combo) + ".";
       });
     };
-    listening = { action, onKey };
+    // Leaving the button means the student went elsewhere, so the next key
+    // belongs to whatever they clicked.
+    const onBlur = () => {
+      stopListening();
+      shortcutStatus.textContent = "Nothing was changed.";
+    };
+    listening = { action, onKey, onBlur };
     document.addEventListener("keydown", onKey, true);
+    changeButtons[action].addEventListener("blur", onBlur);
   }
 
   for (const [action, label] of ACTION_LABELS) {
