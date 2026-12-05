@@ -157,7 +157,7 @@
     const d = await decode(LOOK, text, "look");
     if (!d.ok) return d;
     const got = CO.widgetLooks.importLook(JSON.stringify(d.value));
-    return got.ok ? { ok: true, look: got } : { ok: false, error: got.error.replace("file", "code") };
+    return got.ok ? { ok: true, look: got } : { ok: false, error: got.error.replace(/\bfile\b/g, "code") };
   }
 
   function lookChanges(widgets, got) {

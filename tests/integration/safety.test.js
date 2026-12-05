@@ -44,10 +44,12 @@ function everythingOn() {
     theme: { colours: { bg: "#112233" } },
     appearance: { mode: "on" },
     // A rail widget too, so the rail and its room on the right are covered.
-    widgets: { items: [item({ showOn: "everywhere" }), item({ type: "todo", rail: true, rows: 5, showOn: "everywhere" })], style: "glass" },
+    // Stage 11: class progress with a streak, and Canvas's To Do hidden.
+    widgets: { items: [item({ showOn: "everywhere" }), item({ type: "todo", rail: true, rows: 5, showOn: "everywhere", config: { progress: "on", streak: true } })], style: "glass" },
     pet: { enabled: true },
     privacy: { enabled: true },
-    layout: { focusMode: true, compact: true, backToTop: true },
+    layout: { focusMode: true, compact: true, backToTop: true, hideCanvasTodo: true },
+    courses: { names: { 101: "Plants" } },
     custom: { cssEnabled: true, jsEnabled: true },
   };
 }

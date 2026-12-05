@@ -145,6 +145,23 @@ test("audit: every options section, in light and dark", async () => {
 
 const WIDGET_ROOT = ["#coWidgetsHost"];
 
+// Stage 11: the Quick setup banner and screen, in light and dark.
+test("audit: the Quick setup banner and screen, in light and dark", async () => {
+  await setSettings(env.sw, { widgets: { items: [item({ type: "clock" })] } });
+  const page = await env.ctx.newPage();
+  await page.setViewportSize({ width: 1100, height: 900 });
+  await page.goto("chrome-extension://" + env.extId + "/options/options.html");
+  await page.locator("#setupBanner").waitFor();
+  keep(await audit(page, { scope: "setup banner", roots: ["#setupBanner"] }));
+  await page.locator("#setupStart").click();
+  await page.locator("#quickSetup").waitFor();
+  await sleep(300);
+  keep(await audit(page, { scope: "quick setup", roots: ["#quickSetup"], start: "current" }));
+  await page.emulateMedia({ colorScheme: "dark" });
+  keep(await audit(page, { scope: "quick setup dark", roots: ["#quickSetup"], rules: ["contrast"] }));
+  await page.close();
+});
+
 test("audit: the widget dock on an empty dashboard", async () => {
   await setSettings(env.sw, {});
   const { page } = await openPage(env, base + "/");
@@ -205,12 +222,15 @@ const TYPES = {
   agenda: { feeds: true },
   nextDue: { feeds: true },
   bookmarks: {},
+  // Stage 11: class progress with a streak, and grades shown on pointing.
+  todoProgress: { type: "todo", feeds: true, config: { progress: "on", streak: true, timeframe: "2weeks", shape: "donut" } },
+  courseCardsHover: { type: "courseCards", config: { showGrades: "hover" } },
 };
 
 for (const [type, opts] of Object.entries(TYPES)) {
   test("audit: the " + type + " widget and its gear form", async () => {
     await servers.setState(opts.state || {});
-    const w = item({ col: 1, row: 0, cols: 5, rows: 8, type, config: opts.config || {} });
+    const w = item({ col: 1, row: 0, cols: 5, rows: 8, type: opts.type || type, config: opts.config || {} });
     const patch = { widgets: { items: [w] }, bookmarks: BOOKMARKS };
     if (opts.history) patch.grades = { recordHistory: true };
     if (opts.feeds) patch.feeds = [{ id: FEED, name: "Biology class", enabled: true }];

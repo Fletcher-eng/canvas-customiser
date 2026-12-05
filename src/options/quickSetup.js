@@ -146,7 +146,7 @@
 
   radios("setupLooks", "setupLook", LOOKS, Object.fromEntries(LOOKS.map((n) => [n, [L.NAMES[n], WORDS[n]]])), sample);
   radios("setupDark", "setupDark", DARK, { off: ["Off"], on: ["On"], device: ["Follow my device"] });
-  radios("setupLayout", "setupLayout", LAYOUTS, { band: ["Top band", "Clock, Next due, To do and Courses above Canvas"], rail: ["Right rail", "Next due and To do beside Canvas"], none: ["Nothing yet", "Add widgets later on the dashboard"] });
+  radios("setupLayout", "setupLayout", LAYOUTS, { band: ["Top band", "Clock, Next due, To do and Courses above Canvas"], rail: ["Right rail", "Clock and Courses above, Next due and To do beside Canvas"], none: ["Nothing yet", "Add widgets later on the dashboard"] });
 
   const pick = (name) => {
     const hit = document.querySelector('input[name="' + name + '"]:checked');
