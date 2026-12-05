@@ -69,9 +69,7 @@
 
   W.errorBox = function errorBox(doc, text, retry) {
     const box = doc.createElement("div");
-    const p = doc.createElement("p");
-    p.className = "muted";
-    p.textContent = text;
+    const p = CO.wutil.make(doc, "p", "muted", text);
     const b = doc.createElement("button");
     b.type = "button";
     b.className = "btn";
@@ -115,8 +113,7 @@
         const a = doc.createElement(link ? "a" : "div");
         a.className = "card";
         if (link) a.href = "/courses/" + id;
-        const swatch = doc.createElement("div");
-        swatch.className = "swatch";
+        const swatch = CO.wutil.make(doc, "div", "swatch");
         // The course colour under a soft light and shade, like a card header.
         swatch.style.backgroundColor = CO.wutil.courseColour(c, colours);
         swatch.setAttribute("aria-hidden", "true");
@@ -129,16 +126,11 @@
           swatch.appendChild(cv);
           bitmapOf(id, pic).then((b) => cv.getContext("2d").drawImage(b, 0, 0, cv.width, cv.height), () => swatch.classList.remove("pic"));
         }
-        const text = doc.createElement("div");
-        text.className = "cardText";
-        const name = doc.createElement("span");
-        name.className = "cardName";
-        name.textContent = displayName(c);
+        const text = CO.wutil.make(doc, "div", "cardText");
+        const name = CO.wutil.make(doc, "span", "cardName", displayName(c));
         text.appendChild(name);
         if (typeof c.course_code === "string" && c.course_code) {
-          const code = doc.createElement("span");
-          code.className = "cardCode";
-          code.textContent = c.course_code;
+          const code = CO.wutil.make(doc, "span", "cardCode", c.course_code);
           text.appendChild(code);
         }
         if (config.showGrades) {
@@ -166,14 +158,11 @@
         // The classes To do may show with nothing due ("all classes").
         W.known = list.map((c) => [String(c.id), displayName(c)]);
         if (!list.length) {
-          const p = doc.createElement("p");
-          p.className = "muted";
-          p.textContent = "No active courses";
+          const p = CO.wutil.make(doc, "p", "muted", "No active courses");
           el.replaceChildren(p);
           return;
         }
-        const grid = doc.createElement("div");
-        grid.className = "cards" + (config.condensed ? " condensed" : "");
+        const grid = CO.wutil.make(doc, "div", "cards" + (config.condensed ? " condensed" : ""));
         // A variable and not an inline grid template, so a narrow widget can
         // still step down to two columns in CSS.
         grid.style.setProperty("--cols", String(config.columns));

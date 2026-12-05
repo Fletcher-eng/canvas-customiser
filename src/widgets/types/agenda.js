@@ -65,17 +65,11 @@
     ],
     create(ctx) {
       const doc = ctx.doc;
-      const el = doc.createElement("div");
-      el.className = "agenda";
+      const el = CO.wutil.make(doc, "div", "agenda");
       let config = ctx.config;
       let feed = { feeds: [], events: [] };
       let canvas = { idle: true };
-      const make = (tag, cls, text) => {
-        const e = doc.createElement(tag);
-        if (cls) e.className = cls;
-        if (text !== undefined) e.textContent = text;
-        return e;
-      };
+      const make = (tag, cls, text) => CO.wutil.make(doc, tag, cls, text);
       const dayFmt = new Intl.DateTimeFormat(undefined, { weekday: "short", day: "numeric", month: "short" });
 
       function timeText(ms) {
@@ -169,15 +163,6 @@
         el.replaceChildren(frag);
       }
 
-      async function loadFeeds() {
-        try {
-          feed = await W.feedData.load();
-        } catch (_) {
-          feed = { feeds: [], events: [] };
-        }
-        draw();
-      }
-
       let loader = null;
       function startCanvas() {
         if (loader) loader.stop();
@@ -198,11 +183,12 @@
         loader.load();
       }
 
-      const unsubscribe = W.feedData.subscribe(() => loadFeeds());
-      const stopFresh = W.feedData.keepFresh(doc);
+      const stopFeeds = W.feedData.follow(doc, (f) => {
+        feed = f;
+        draw();
+      });
       // Redraws once a minute so "earlier today" rows leave on time.
       const stopTick = W.ticker(doc, 60000, draw);
-      loadFeeds();
       startCanvas();
       draw();
       return {
@@ -215,8 +201,7 @@
         },
         destroy() {
           if (loader) loader.stop();
-          unsubscribe();
-          stopFresh();
+          stopFeeds();
           stopTick();
         },
       };

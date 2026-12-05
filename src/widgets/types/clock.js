@@ -22,11 +22,7 @@
     ],
     create(ctx) {
       const doc = ctx.doc;
-      const make = (tag, cls) => {
-        const e = doc.createElement(tag);
-        e.className = cls;
-        return e;
-      };
+      const make = (tag, cls) => CO.wutil.make(doc, tag, cls);
       const el = make("div", "clock");
       // A dot that ticks on the second and a thin bar for how much of the
       // day has gone. Both are pictures only; the text says the same.

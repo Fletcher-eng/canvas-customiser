@@ -313,12 +313,10 @@
     // narrowest one card, so a grade chip is never cut off at the card edge.
     "@container (max-width:240px){.cards:not([data-cols='1']){grid-template-columns:repeat(2,minmax(0,1fr))}.cards{gap:8px}.cardText{padding:7px 8px 8px}.card .badge{padding:0 6px}}",
     "@container (max-width:190px){.cards[data-cols]{grid-template-columns:minmax(0,1fr)}}",
-    ".unread{position:absolute;top:8px;right:8px;width:9px;height:9px;border-radius:50%;background:" + ON_ACCENT + ";box-shadow:0 0 0 2px rgba(0,0,0,.18)}",
 
     // To do.
     ".todo ul{list-style:none;margin:0;padding:0}",
     ".todo h3,.agenda h3,.whatIf h3{display:flex;align-items:center;gap:6px;margin:10px 0 2px;font-size:12.5px;font-weight:650;color:" + MUTED + "}",
-    ".todoHead{display:flex;align-items:center;gap:8px;margin-bottom:2px}",
     ".todoRow{display:flex;align-items:flex-start;gap:8px;padding:7px 0;border-bottom:1px solid " + tint(BORDER, 55) + "}",
     ".todoRow:last-child{border-bottom:0}",
     ".todoMain{flex:1;min-width:0}",

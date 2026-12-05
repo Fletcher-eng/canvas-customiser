@@ -98,8 +98,7 @@
 
   // The quiet stand in for a ring: a thin bar, shown when rings are off.
   function thinBar(doc) {
-    const el = doc.createElement("span");
-    el.className = "thinBar";
+    const el = CO.wutil.make(doc, "span", "thinBar");
     el.setAttribute("aria-hidden", "true");
     const fill = doc.createElement("span");
     el.appendChild(fill);
@@ -114,17 +113,13 @@
   // Grey bars that shimmer while data loads. The words are still there for
   // screen readers and for anyone who reads "Loading" in a test.
   function skeleton(doc, lines, what) {
-    const box = doc.createElement("div");
-    box.className = "skeleton";
+    const box = CO.wutil.make(doc, "div", "skeleton");
     box.setAttribute("role", "status");
-    const text = doc.createElement("span");
-    text.className = "visuallyHidden";
-    text.textContent = "Loading" + (what ? " " + what : "");
+    const text = CO.wutil.make(doc, "span", "visuallyHidden", "Loading" + (what ? " " + what : ""));
     box.appendChild(text);
     const widths = [92, 70, 84, 56, 76, 64];
     for (let i = 0; i < (lines || 3); i++) {
-      const bar = doc.createElement("span");
-      bar.className = "skLine loop";
+      const bar = CO.wutil.make(doc, "span", "skLine loop");
       bar.setAttribute("aria-hidden", "true");
       bar.style.width = widths[i % widths.length] + "%";
       box.appendChild(bar);
@@ -177,15 +172,12 @@
 
   // The friendly empty state for lists: a soft circle with a tick.
   function allClear(doc, words) {
-    const box = doc.createElement("div");
-    box.className = "allClear";
+    const box = CO.wutil.make(doc, "div", "allClear");
     const art = svg(doc, "svg", { viewBox: "0 0 56 56", "aria-hidden": "true", focusable: "false" });
     art.append(svg(doc, "circle", { cx: 28, cy: 28, r: 26, class: "acBack" }), svg(doc, "path", { d: "M18 29l7 7 13-15", class: "acTick" }));
     const title = doc.createElement("strong");
     title.textContent = "All clear";
-    const p = doc.createElement("span");
-    p.className = "muted";
-    p.textContent = words;
+    const p = CO.wutil.make(doc, "span", "muted", words);
     box.append(art, title, p);
     return box;
   }

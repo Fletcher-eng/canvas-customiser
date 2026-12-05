@@ -825,8 +825,15 @@
     return out;
   }
 
+  // Saved settings as every feature reads them: migrated and checked, or
+  // the defaults when they cannot be read or come from a newer version.
+  function read(raw) {
+    const m = migrate(raw);
+    return m.invalid || m.tooNew ? defaults() : validate(m.value).value;
+  }
+
   CO.schema = {
-    VERSION, RADII, STYLES, MAX_DOMAINS, MAX_WIDGETS, MAX_DATA_VALUE, ID_RE, TYPE_RE, MIGRATIONS,
+    read, VERSION, RADII, STYLES, MAX_DOMAINS, MAX_WIDGETS, MAX_DATA_VALUE, ID_RE, TYPE_RE, MIGRATIONS,
     PRESETS, FAMILY_RE, THEME_ID_RE, SCALES, LETTERS, DEFAULT_CUTOFFS, COURSE_KINDS, MAX_FEEDS, MAX_OVERRIDES, FEED_ID_RE, PRIVATE_KEYS,
     LAYOUT_FLAGS, SHORTCUT_DEFAULTS, MAX_BOOKMARKS, BOOKMARK_ID_RE, MAX_BOOKMARK_URL, PROFILE_ID_RE, MAX_COURSE_MAP,
     validBookmarkUrl, bookmarkTitle, layoutDefaults,

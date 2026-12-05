@@ -23,12 +23,7 @@
     create(ctx) {
       const doc = ctx.doc;
       const ext = CO.ext;
-      const make = (tag, cls, text) => {
-        const e = doc.createElement(tag);
-        if (cls) e.className = cls;
-        if (text !== undefined) e.textContent = text;
-        return e;
-      };
+      const make = (tag, cls, text) => CO.wutil.make(doc, tag, cls, text);
       const svgEl = (tag, attrs) => {
         const e = doc.createElementNS(SVG, tag);
         for (const [k, v] of Object.entries(attrs || {})) e.setAttribute(k, String(v));

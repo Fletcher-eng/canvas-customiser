@@ -13,10 +13,7 @@
   const isMac = /Mac|iPhone|iPad|iPod/.test((navigator.userAgentData && navigator.userAgentData.platform) || navigator.platform || "");
   let combos = [];
 
-  function readSettings(raw) {
-    const m = CO.schema.migrate(raw);
-    return m.invalid || m.tooNew ? CO.schema.defaults() : CO.schema.validate(m.value).value;
-  }
+  const readSettings = CO.schema.read;
 
   function setCombos(settings) {
     const s = settings.shortcuts || {};

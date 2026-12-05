@@ -168,11 +168,7 @@
     }
   }
 
-  function loadSettings(raw) {
-    const m = CO.schema.migrate(raw);
-    if (m.invalid || m.tooNew) return CO.schema.defaults();
-    return CO.schema.validate(m.value).value;
-  }
+  const loadSettings = (raw) => CO.schema.read(raw);
 
   // Every mark Easel leaves on Canvas elements. A quiz reached in page must
   // carry none of them, so teardown strips the lot in one pass.

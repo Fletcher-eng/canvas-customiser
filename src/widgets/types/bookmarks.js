@@ -15,13 +15,10 @@
     fields: [],
     create(ctx) {
       const doc = ctx.doc;
-      const el = doc.createElement("div");
-      el.className = "quickLinks";
-      const list = doc.createElement("ul");
-      list.className = "linkList";
+      const el = CO.wutil.make(doc, "div", "quickLinks");
+      const list = CO.wutil.make(doc, "ul", "linkList");
       // Only shown in edit mode, by the overlay's editing class.
-      const add = doc.createElement("form");
-      add.className = "addLink";
+      const add = CO.wutil.make(doc, "form", "addLink");
       const title = doc.createElement("input");
       title.type = "text";
       title.maxLength = 60;
@@ -36,8 +33,7 @@
       button.type = "submit";
       button.className = "btn";
       button.textContent = "Add link";
-      const note = doc.createElement("p");
-      note.className = "linkNote muted";
+      const note = CO.wutil.make(doc, "p", "linkNote muted");
       note.setAttribute("role", "status");
       add.append(title, url, button, note);
       el.append(list, add);
@@ -46,16 +42,13 @@
       function draw() {
         const items = bookmarks.filter((b) => CO.schema.validBookmarkUrl(b.url));
         if (!items.length) {
-          const li = doc.createElement("li");
-          li.className = "muted";
-          li.textContent = "No links yet. Add them in edit mode or in settings.";
+          const li = CO.wutil.make(doc, "li", "muted", "No links yet. Add them in edit mode or in settings.");
           list.replaceChildren(li);
           return;
         }
         list.replaceChildren(...items.map((b) => {
           const li = doc.createElement("li");
-          const a = doc.createElement("a");
-          a.className = "quickLink";
+          const a = CO.wutil.make(doc, "a", "quickLink");
           a.href = b.url;
           // The title is in a span so it can shrink and wrap inside the chip.
           const words = doc.createElement("span");

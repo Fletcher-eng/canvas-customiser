@@ -43,20 +43,14 @@
     ],
     create(ctx) {
       const doc = ctx.doc;
-      const el = doc.createElement("div");
-      el.className = "nextDue";
+      const el = CO.wutil.make(doc, "div", "nextDue");
       let config = ctx.config;
       let state = { loading: true };
       let feed = { events: [] };
       // Last badge text per item, so a changed countdown rolls in.
       let shown = new Map();
 
-      function make(tag, cls, text) {
-        const e = doc.createElement(tag);
-        if (cls) e.className = cls;
-        if (text !== undefined) e.textContent = text;
-        return e;
-      }
+      const make = (tag, cls, text) => CO.wutil.make(doc, tag, cls, text);
 
       function feedItems(now) {
         if (!config.showFeeds) return [];
@@ -139,19 +133,12 @@
         draw();
       });
 
-      async function loadFeeds() {
-        try {
-          feed = await W.feedData.load();
-        } catch (_) {
-          feed = { events: [] };
-        }
+      const stopFeeds = W.feedData.follow(doc, (f) => {
+        feed = f;
         draw();
-      }
-      const unsubscribeFeeds = W.feedData.subscribe(() => loadFeeds());
-      const stopFresh = W.feedData.keepFresh(doc);
+      });
       // Sleeps with the tab, like every widget timer.
       const stopTick = W.ticker(doc, MINUTE, draw);
-      loadFeeds();
       draw();
       loader.load();
       return {
@@ -162,8 +149,7 @@
         },
         destroy() {
           loader.stop();
-          unsubscribeFeeds();
-          stopFresh();
+          stopFeeds();
           stopTick();
         },
       };

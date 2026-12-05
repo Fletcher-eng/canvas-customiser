@@ -39,8 +39,7 @@
     ],
     create(ctx) {
       const doc = ctx.doc;
-      const el = doc.createElement("div");
-      el.className = "gpa";
+      const el = CO.wutil.make(doc, "div", "gpa");
       let config = ctx.config;
       let grades = null;
       let last = { loading: true };
@@ -69,8 +68,7 @@
         }
         const g = { ...grades, scale: config.scale || grades.scale };
         const result = G.gpa(G.courseInputs(rows, g), g);
-        const head = doc.createElement("div");
-        head.className = "gpaHead";
+        const head = CO.wutil.make(doc, "div", "gpaHead");
         // A gauge filled to the share of the scale's top, the number counting
         // up once inside it. The ring shows a grade too, so it blurs as well.
         const gauge = CO.wutil.markPrivate(cell("div", "gauge", ""));
@@ -98,8 +96,7 @@
           meta.appendChild(CO.wutil.markPrivate(bar.el));
         }
         head.appendChild(meta);
-        const table = doc.createElement("table");
-        table.className = "gradeTable";
+        const table = CO.wutil.make(doc, "table", "gradeTable");
         const tbody = doc.createElement("tbody");
         rows.forEach((r, i) => {
           const tr = doc.createElement("tr");

@@ -30,12 +30,7 @@
   // The rail sticks this far below the top of the window.
   const STICK = 16;
 
-  function make(doc, tag, cls, text) {
-    const el = doc.createElement(tag);
-    if (cls) el.className = cls;
-    if (text !== undefined) el.textContent = text;
-    return el;
-  }
+  const make = (doc, tag, cls, text) => CO.wutil.make(doc, tag, cls, text);
 
   function applyStyles(root, doc) {
     try {

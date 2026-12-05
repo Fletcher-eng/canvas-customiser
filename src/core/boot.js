@@ -29,10 +29,7 @@
     return Boolean(settings.pet && settings.pet.enabled && settings.pet.showOn !== "dashboard");
   }
 
-  function readSettings(raw) {
-    const m = CO.schema.migrate(raw);
-    return m.invalid || m.tooNew ? CO.schema.defaults() : CO.schema.validate(m.value).value;
-  }
+  const readSettings = CO.schema.read;
 
   // Back to top is on by default, so fetching it on every page would make
   // short pages pay for it. It is asked for only once the page has really

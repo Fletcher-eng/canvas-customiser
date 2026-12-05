@@ -21,10 +21,7 @@
     "@media print{:host{display:none}}",
   ].join("\n");
 
-  function readSettings(raw) {
-    const m = CO.schema.migrate(raw);
-    return m.invalid || m.tooNew ? CO.schema.defaults() : CO.schema.validate(m.value).value;
-  }
+  const readSettings = CO.schema.read;
 
   function create(doc, win) {
     let host = null;

@@ -30,7 +30,7 @@
   async function load() {
     const ext = CO.ext;
     const got = (await ext.storage.local.get([CO.KEYS.settings, CO.KEYS.feedEvents])) || {};
-    const settings = CO.grades && CO.grades.readSettings ? CO.grades.readSettings(got[CO.KEYS.settings]) : CO.schema.defaults();
+    const settings = CO.schema.read(got[CO.KEYS.settings]);
     const stored = isObj(got[CO.KEYS.feedEvents]) ? got[CO.KEYS.feedEvents] : {};
     const feeds = settings.feeds.filter((f) => f.enabled);
     const events = [];
@@ -71,5 +71,18 @@
     return W.ticker(doc, REFRESH_MS, () => refreshAll());
   }
 
-  W.feedData = { load, refreshAll, subscribe, keepFresh, REFRESH_MS };
+  // What a widget needs in one call: the events now, again after every
+  // change, kept fresh while the tab is visible. Returns one stop function.
+  function follow(doc, fn) {
+    const run = () => load().then(fn, () => fn({ feeds: [], events: [] }));
+    const off = subscribe(run);
+    const fresh = keepFresh(doc);
+    run();
+    return () => {
+      off();
+      fresh();
+    };
+  }
+
+  W.feedData = { load, refreshAll, subscribe, keepFresh, follow, REFRESH_MS };
 })();

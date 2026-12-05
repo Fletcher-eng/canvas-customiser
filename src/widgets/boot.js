@@ -8,10 +8,7 @@
   const W = CO.widgets;
   if (W.start) return;
 
-  function readSettings(raw) {
-    const m = CO.schema.migrate(raw);
-    return m.invalid || m.tooNew ? CO.schema.defaults() : CO.schema.validate(m.value).value;
-  }
+  const readSettings = CO.schema.read;
 
   async function start(env) {
     const { doc, win } = env;

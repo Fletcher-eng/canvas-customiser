@@ -34,21 +34,16 @@
     ],
     create(ctx) {
       const doc = ctx.doc;
-      const el = doc.createElement("div");
-      el.className = "countdown";
+      const el = CO.wutil.make(doc, "div", "countdown");
       // The ring drains over the last 30 days, so it empties as the day nears.
-      const face = doc.createElement("div");
-      face.className = "countRing";
+      const face = CO.wutil.make(doc, "div", "countRing");
       const ring = W.ring(doc, 60, 6);
-      const days = doc.createElement("span");
-      days.className = "countDays";
+      const days = CO.wutil.make(doc, "span", "countDays");
       days.setAttribute("aria-hidden", "true");
       face.append(ring.el, days);
       const text = doc.createElement("div");
-      const label = doc.createElement("div");
-      label.className = "countLabel";
-      const num = doc.createElement("div");
-      num.className = "countNum";
+      const label = CO.wutil.make(doc, "div", "countLabel");
+      const num = CO.wutil.make(doc, "div", "countNum");
       const bar = W.thinBar(doc);
       text.append(label, num, bar.el);
       el.append(face, text);

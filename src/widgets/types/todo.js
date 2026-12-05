@@ -80,12 +80,7 @@
     ],
     create(ctx) {
       const doc = ctx.doc;
-      const make = (tag, cls, text) => {
-        const e = doc.createElement(tag);
-        if (cls) e.className = cls;
-        if (text !== undefined) e.textContent = text;
-        return e;
-      };
+      const make = (tag, cls, text) => CO.wutil.make(doc, tag, cls, text);
       const el = make("div", "todo");
       const strip = make("div", "progStrip");
       strip.hidden = true;
@@ -560,20 +555,13 @@
         drawMine();
         drawCanvas();
       });
-      async function loadFeeds() {
-        try {
-          feed = await W.feedData.load();
-        } catch (_) {
-          feed = { events: [] };
-        }
+      const stopFeeds = W.feedData.follow(doc, (f) => {
+        feed = f;
         drawCanvas();
-      }
-      const unsubscribeFeeds = W.feedData.subscribe(() => loadFeeds());
-      const stopFresh = W.feedData.keepFresh(doc);
+      });
       // Course colours arrive when the Courses widget loads them.
       const stopColours = W.watchColours(() => drawCanvas());
       look();
-      loadFeeds();
       drawMine();
       drawCanvas();
       startLoader();
@@ -591,8 +579,7 @@
           clearTimeout(hideTimer);
           if (peek) peek.remove();
           unsubscribe();
-          unsubscribeFeeds();
-          stopFresh();
+          stopFeeds();
           stopColours();
         },
       };

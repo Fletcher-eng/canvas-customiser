@@ -9,10 +9,7 @@
   if (CO.dark.started) return;
   CO.dark.started = true;
 
-  function readSettings(raw) {
-    const m = CO.schema.migrate(raw);
-    return m.invalid || m.tooNew ? CO.schema.defaults() : CO.schema.validate(m.value).value;
-  }
+  const readSettings = CO.schema.read;
 
   async function start(doc, win) {
     if (win.top !== win) return;

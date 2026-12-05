@@ -62,8 +62,7 @@
     const win = env.win;
     const pet = settings.pet;
     const size = pet.size;
-    const el = doc.createElement("div");
-    el.className = "pet";
+    const el = CO.wutil.make(doc, "div", "pet");
     el.dataset.co = "pet";
     el.setAttribute("role", "img");
     el.setAttribute("aria-label", pet.name);

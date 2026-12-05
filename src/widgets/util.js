@@ -198,8 +198,16 @@
     return out;
   }
 
+  // An element with a class and text, the shape nearly every widget part has.
+  function make(doc, tag, cls, text) {
+    const e = doc.createElement(tag);
+    if (cls) e.className = cls;
+    if (text !== undefined) e.textContent = text;
+    return e;
+  }
+
   CO.wutil = {
-    nicknames, markPrivate, setPrivacy,
+    make, nicknames, markPrivate, setPrivacy,
     newId, courseColour, gradeText, urgency,
     normalisePlannerItem, countdownParts, safePath, dayIndex, todoGroup, isoDate, shiftDays,
   };

@@ -114,10 +114,7 @@
     return rows.sort((a, b) => a.name.localeCompare(b.name));
   }
 
-  function readSettings(raw) {
-    const m = CO.schema.migrate(raw);
-    return m.invalid || m.tooNew ? CO.schema.defaults() : CO.schema.validate(m.value).value;
-  }
+  const readSettings = CO.schema.read;
 
   // Calls fn with the settings now and after every change, so a scale
   // changed on the settings page shows at once. Returns a stop function.

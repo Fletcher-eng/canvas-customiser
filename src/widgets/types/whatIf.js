@@ -37,12 +37,7 @@
     fields: [],
     create(ctx) {
       const doc = ctx.doc;
-      const make = (tag, cls, text) => {
-        const e = doc.createElement(tag);
-        if (cls) e.className = cls;
-        if (text !== undefined) e.textContent = text;
-        return e;
-      };
+      const make = (tag, cls, text) => CO.wutil.make(doc, tag, cls, text);
       const el = make("div", "whatIf");
       const picker = make("select", "courseSelect");
       picker.setAttribute("aria-label", "Course");

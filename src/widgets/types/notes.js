@@ -18,18 +18,14 @@
     fields: [{ key: "paper", label: "Paper tint", kind: "checkbox" }],
     create(ctx) {
       const doc = ctx.doc;
-      const el = doc.createElement("div");
-      el.className = "notes" + (ctx.config.paper ? " paper" : "");
-      const row = doc.createElement("div");
-      row.className = "row";
+      const el = CO.wutil.make(doc, "div", "notes" + (ctx.config.paper ? " paper" : ""));
+      const row = CO.wutil.make(doc, "div", "row");
       const button = doc.createElement("button");
       button.type = "button";
       button.className = "btn";
-      const count = doc.createElement("span");
-      count.className = "muted";
+      const count = CO.wutil.make(doc, "span", "muted");
       row.append(count, button);
-      const view = doc.createElement("div");
-      view.className = "noteView";
+      const view = CO.wutil.make(doc, "div", "noteView");
       view.tabIndex = 0;
       view.setAttribute("role", "region");
       view.setAttribute("aria-label", String(ctx.label || "Notes").replace(/^Notes/, "Note"));
@@ -47,9 +43,7 @@
         count.textContent = "";
         const t = text();
         if (t.trim() === "") {
-          const hint = doc.createElement("p");
-          hint.className = "hint";
-          hint.textContent = "Choose Edit, or double click, to write a note";
+          const hint = CO.wutil.make(doc, "p", "hint", "Choose Edit, or double click, to write a note");
           view.replaceChildren(hint);
         } else {
           view.replaceChildren(CO.markdown.toDom(CO.markdown.parse(t), doc));

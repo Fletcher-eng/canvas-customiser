@@ -59,10 +59,7 @@
 
   const deepActive = CO.deepActive;
 
-  function readSettings(raw) {
-    const m = CO.schema.migrate(raw);
-    return m.invalid || m.tooNew ? CO.schema.defaults() : CO.schema.validate(m.value).value;
-  }
+  const readSettings = CO.schema.read;
 
   // Matched letters become <mark> elements between plain text nodes, so a
   // title is never parsed as markup.
