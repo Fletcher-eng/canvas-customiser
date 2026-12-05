@@ -37,6 +37,20 @@ const RADII = ["sharp", "soft", "round", "pill"];
 const STYLES = ["flat", "outlined", "raised", "glass", "gradient"];
 const lookItems = (key, list) => list.map((v, i) => ({ id: "look" + String(i).padStart(4, "0"), type: "nextDue", col: (i % 3) * 4, row: Math.floor(i / 3) * 3, cols: 4, rows: 3, config: { showFeeds: false, label: v, look: { [key]: v } } }));
 const VIEWS = ["list", "cards", "chips"].map((view, i) => ({ id: "view" + String(i).padStart(4, "0"), type: "todo", col: i * 4, row: 0, cols: 4, rows: 8, config: { showFeeds: false, view, check: ["circle", "rounded", "square"][i] } }));
+// Every widget type once, each alone in its own cell with space around it.
+const GALLERY = [
+  { id: "gal00001", type: "clock", col: 0, row: 0, cols: 3, rows: 3 },
+  { id: "gal00002", type: "countdown", col: 4, row: 0, cols: 3, rows: 3, config: { label: "Biology exam", target: "" } },
+  { id: "gal00003", type: "nextDue", col: 8, row: 0, cols: 4, rows: 3, config: { showFeeds: false } },
+  { id: "gal00004", type: "todo", col: 0, row: 4, cols: 4, rows: 6, config: { showFeeds: false } },
+  { id: "gal00005", type: "courseCards", col: 5, row: 4, cols: 7, rows: 3, config: { columns: 3 } },
+  { id: "gal00006", type: "gpa", col: 5, row: 8, cols: 3, rows: 4 },
+  { id: "gal00007", type: "notes", col: 9, row: 8, cols: 3, rows: 3 },
+  { id: "gal00008", type: "bookmarks", col: 0, row: 11, cols: 4, rows: 2 },
+  { id: "gal00009", type: "agenda", col: 5, row: 13, cols: 4, rows: 4, config: { showFeeds: false } },
+  { id: "gal00010", type: "gradeTrend", col: 0, row: 14, cols: 4, rows: 3 },
+  { id: "gal00011", type: "whatIf", col: 9, row: 12, cols: 3, rows: 5 },
+];
 const items = (list) => list.map((i) => ({ showOn: "dashboard", opacity: 1, config: {}, ...i }));
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
@@ -79,6 +93,42 @@ async function main() {
     await page.screenshot({ path: file, fullPage: full });
     console.log("wrote", file);
   }
+
+  // Stage 10 baseline and looks: the two starters, every widget, Customise and the options panel.
+  const DARK = { appearance: { mode: "on", preset: "dark" } };
+  const W0 = (list, extra) => ({ widgets: { items: items(list), ...(extra || {}) } });
+  for (const [suffix, extra] of [["", {}], ["Dark", DARK]]) {
+    await shot("s10band" + suffix, { ...W0(STARTER), ...extra }, { height: 820 });
+    await shot("s10rail" + suffix, { ...W0(RAIL), ...extra }, { height: 900 });
+    await shot("s10gallery" + suffix, { ...W0(GALLERY), ...extra }, { full: true });
+    await shot("s10edit" + suffix, { ...W0(STARTER), ...extra }, { edit: true, height: 820 });
+  }
+  for (const look of ["calm", "minimal", "cosy", "vivid", "glass"]) {
+    for (const [suffix, extra] of [["", {}], ["Dark", DARK]]) {
+      const lk = { look: { name: look } };
+      await shot("s10look_" + look + suffix, { ...W0(STARTER, lk), ...extra }, { height: 820 });
+    }
+  }
+  async function optionsShot(name, patch, open) {
+    if (ONLY && !ONLY.has(name)) return;
+    await clearLocal(env.sw);
+    await setSettings(env.sw, patch);
+    const op = await env.ctx.newPage();
+    await op.setViewportSize({ width: 900, height: 1100 });
+    await op.emulateMedia({ reducedMotion: "reduce" });
+    await op.goto("chrome-extension://" + env.extId + "/options/options.html");
+    await sleep(800);
+    if (open) await op.evaluate(() => { for (const d of document.querySelectorAll("#widgetsHeading ~ details, #widgetsHeading ~ * details")) d.open = true; });
+    await op.evaluate(() => document.getElementById("widgetsHeading").scrollIntoView());
+    await sleep(300);
+    const file = path.join(OUT, name + ".png");
+    await op.screenshot({ path: file });
+    console.log("wrote", file);
+    await op.close();
+  }
+  await optionsShot("s10options", W0(STARTER), false);
+  await optionsShot("s10optionsOpen", W0(STARTER), true);
+  await optionsShot("s10optionsDark", { ...W0(STARTER), ...DARK }, false);
 
   await shot("light", { widgets: { items: items(RICH) } }, { full: true });
   await shot("dark", { widgets: { items: items(RICH) }, appearance: { mode: "on", preset: "dark" } }, { full: true });
