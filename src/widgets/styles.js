@@ -119,7 +119,8 @@
     // (the Vivid look) or none.
     ".typeIcon{flex:none;display:inline-grid;place-items:center;width:16px;height:16px;color:" + MUTED + "}",
     ".frame[data-icons=chip] .typeIcon{width:24px;height:24px;border-radius:8px;color:" + WA + ";background:" + tint(WA, 13) + "}",
-    ".frame[data-icons=none] .typeIcon{display:none}",
+    // No icons means none in the rows either, so Minimal stays text only.
+    ".frame[data-icons=none] :is(.typeIcon,.todoKind){display:none}",
     ".icon{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round;flex:none}",
     ".title{flex:1;min-width:0;font-weight:600;font-size:13px;letter-spacing:.01em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}",
     ".frame[data-header=bar] .title{font-weight:650;font-size:13.5px}",
@@ -232,7 +233,7 @@
     ".roll{display:inline-block}",
 
     // Clock.
-    ".clock{display:flex;flex-direction:column;justify-content:center;height:100%;min-height:0}",
+    ".clock{display:flex;flex-direction:column;justify-content:safe center;height:100%;min-height:0}",
     ".clockTop{display:flex;align-items:center;gap:6px;min-width:0}",
     ".clockDot{flex:none;width:6px;height:6px;border-radius:50%;background:" + WA + "}",
     ".frame:not([data-sheen='1']) .clockDot,.frame[data-greeting='0'] .clockTop{display:none}",
@@ -240,9 +241,9 @@
     ".dayFill{display:block;height:100%;background:" + tint(TEXT, 30) + ";transform-origin:left}",
     ".frame[data-sheen='1'] .dayFill{background:var(--co-gradient," + WA + ")}",
     ".clockGreet{font-size:13px;font-weight:550;color:" + MUTED + ";white-space:nowrap;overflow:hidden;text-overflow:ellipsis}",
-    ".clockTime{margin:2px 0;font-size:clamp(30px,17cqi,60px);font-weight:700;line-height:1.1;letter-spacing:-.02em;font-variant-numeric:tabular-nums;white-space:nowrap}",
+    ".clockTime{margin:2px 0;font-size:clamp(30px,15cqi,48px);font-weight:700;line-height:1.1;letter-spacing:-.02em;font-variant-numeric:tabular-nums;white-space:nowrap}",
     ".clockSec{font-size:15px;font-weight:600;color:" + MUTED + ";margin-left:2px}",
-    ".clockDate{color:" + MUTED + ";font-size:13px}",
+    ".clockDate{color:" + MUTED + ";font-size:13px;text-wrap:balance}",
 
     // Countdown and Next due.
     ".countdown{display:flex;align-items:center;gap:14px;height:100%}",
@@ -379,6 +380,9 @@
       + ".todo:not([data-view=chips]) li[data-key]>.cb{align-self:start}"
       + ".todo:not([data-view=chips]) li[data-key]>.todoMain{grid-area:1/2;justify-self:stretch}"
       + ".todo:not([data-view=chips]) li[data-key]>.todoKind{grid-area:2/1;margin:0}"
+      // A plain line icon alone on its own line reads as a stray mark, so
+      // only the coloured chips keep the kind icon this narrow.
+      + ".frame:not([data-icons=chip]) .todo:not([data-view=chips]) li[data-key]>.todoKind{display:none}"
       + ".todo:not([data-view=chips]) li[data-key]>.todoSide{grid-area:2/2;justify-self:start;flex-direction:row;flex-wrap:wrap;align-items:center;gap:4px 6px}"
       + ".todo[data-view=chips] .todoRow{flex:1 1 100%}"
       + ".todo[data-view=chips] .todoSide{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}"

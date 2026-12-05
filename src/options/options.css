@@ -370,3 +370,8 @@ h3 {
 .fineTune summary span { display: block; margin-left: 18px; font-size: 13px; color: var(--muted); }
 .fineTune .fineBody { padding: 0 2px 12px; }
 .fineTune output { min-width: 4em; }
+/* Labels in one column and controls in the next, so a section reads as a
+   tidy list rather than a ragged line of words and boxes. */
+.fineTune .row { display: grid; grid-template-columns: minmax(0, 15em) auto 1fr; align-items: center; gap: 8px 12px; margin: 6px 0; }
+.fineTune .row > :nth-child(2) { justify-self: start; }
+@media (max-width: 520px) { .fineTune .row { grid-template-columns: 1fr auto; } .fineTune .row output { grid-column: 2; } }

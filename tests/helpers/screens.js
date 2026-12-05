@@ -118,7 +118,8 @@ async function main() {
     await setSettings(env.sw, patch);
     const op = await env.ctx.newPage();
     await op.setViewportSize({ width: 900, height: 1100 });
-    await op.emulateMedia({ reducedMotion: "reduce" });
+    // The options page follows the system colour scheme, not the Canvas preset.
+    await op.emulateMedia({ reducedMotion: "reduce", colorScheme: /Dark/.test(name) ? "dark" : "light" });
     await op.goto("chrome-extension://" + env.extId + "/options/options.html");
     await sleep(800);
     if (open) await op.evaluate(() => { for (const d of document.querySelectorAll("#widgetsHeading ~ details, #widgetsHeading ~ * details")) d.open = true; });
