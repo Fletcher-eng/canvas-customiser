@@ -49,6 +49,9 @@
     statusEl.textContent = "Resetting.";
     try {
       await store.masterReset();
+      // Gallery favourites are kept by the settings page only, outside
+      // CO.KEYS, so they are removed here too.
+      await ext.storage.local.remove(CO.gallery.FAV_KEY);
       // Cached Canvas answers (course scores, assignment groups) live here.
       try {
         if (ext.storage.session) await ext.storage.session.clear();

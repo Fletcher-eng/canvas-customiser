@@ -146,6 +146,8 @@ test("master reset needs RESET typed exactly, clears every key and leaves a new 
   await options.evaluate(() => document.getElementById("masterReset").click());
   await options.waitForTimeout(300);
   assert.ok(await getLocal(env.sw, "customCss"), "nothing was cleared for the wrong word");
+  // Gallery favourites live outside CO.KEYS and must go too.
+  await env.sw.evaluate(() => chrome.storage.local.set({ galleryFavourites: ["midnight"] }));
   await options.locator("#masterResetWord").fill("RESET");
   await options.locator("#masterReset").click();
   assert.equal(await waitFor(async () => /new install/.test(await options.locator("#masterStatus").textContent()), true, 5000), true);
