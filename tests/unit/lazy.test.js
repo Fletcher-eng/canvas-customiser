@@ -25,13 +25,15 @@ test("the widgets module lists its files in load order", () => {
   const list = CO.lazy.MODULES.widgets;
   assert.equal(list[0], "api/canvasApi.js");
   assert.equal(list[list.length - 1], "widgets/boot.js");
-  assert.equal(list.length, 28);
+  assert.equal(list.length, 29);
   // The grid rules, the look rules and the layout check must be loaded
   // before the overlay that uses them.
   assert.ok(list.indexOf("widgets/gridMath.js") < list.indexOf("widgets/overlay.js"));
   assert.ok(list.indexOf("widgets/looks.js") < list.indexOf("widgets/overlay.js"));
   assert.ok(list.indexOf("widgets/layoutCheck.js") < list.indexOf("widgets/overlay.js"));
   assert.ok(list.indexOf("widgets/feedData.js") < list.indexOf("widgets/types/todo.js"));
+  // Class progress rules come before the To do widget that draws them.
+  assert.ok(list.indexOf("widgets/progress.js") < list.indexOf("widgets/types/todo.js"));
   // Grade code rides in the widgets module, before the palette is built,
   // so the grade widgets can be picked like any other.
   for (const f of ["grades/calc.js", "grades/data.js", "widgets/types/gpa.js", "widgets/types/whatIf.js", "widgets/types/gradeTrend.js"]) {

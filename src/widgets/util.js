@@ -128,6 +128,7 @@
       points: typeof p.points_possible === "number" && Number.isFinite(p.points_possible) && p.points_possible >= 0 ? p.points_possible : null,
       path: safePath(raw.html_url, origin),
       canvasDone: override.marked_complete === true || subs.submitted === true || subs.excused === true,
+      missing: subs.missing === true,
     };
   }
 
@@ -182,8 +183,23 @@
     for (const el of root.querySelectorAll("[data-co-private]")) hideFromReaders(el, privacyOn);
   }
 
+  // The student's own names for courses (settings.courses.names), checked
+  // on every read because core only stores the object. Shown with
+  // textContent everywhere, never as markup.
+  const COURSE_ID = /^\d{1,20}$/;
+  function nicknames(courses) {
+    const raw = courses && typeof courses === "object" ? courses.names : null;
+    const out = {};
+    if (!raw || typeof raw !== "object" || Array.isArray(raw)) return out;
+    for (const id of Object.keys(raw)) {
+      const v = typeof raw[id] === "string" ? raw[id].replace(/[\u0000-\u001f\u007f]/g, "").trim().slice(0, 40).trim() : "";
+      if (COURSE_ID.test(id) && v) out[id] = v;
+    }
+    return out;
+  }
+
   CO.wutil = {
-    markPrivate, setPrivacy,
+    nicknames, markPrivate, setPrivacy,
     newId, courseColour, gradeText, urgency,
     normalisePlannerItem, countdownParts, safePath, dayIndex, todoGroup, isoDate, shiftDays,
   };

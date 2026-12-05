@@ -375,3 +375,63 @@ h3 {
 .fineTune .row { display: grid; grid-template-columns: minmax(0, 15em) auto 1fr; align-items: center; gap: 8px 12px; margin: 6px 0; }
 .fineTune .row > :nth-child(2) { justify-self: start; }
 @media (max-width: 520px) { .fineTune .row { grid-template-columns: 1fr auto; } .fineTune .row output { grid-column: 2; } }
+
+/* Quick setup: a quiet banner once after install, and one short screen of
+   four choices. The look choices carry a small live sample. */
+.setupBanner {
+  margin: 8px 0 16px;
+  padding: 12px 14px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+}
+.setupBanner p { margin: 0 0 6px; }
+.quiet { border-color: transparent; text-decoration: underline; text-underline-offset: 3px; }
+.primary { border-color: var(--focus); background: var(--focus); color: var(--bg); font-weight: 600; }
+.quickSetup {
+  margin: 8px 0 20px;
+  padding: 4px 16px 12px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+}
+.quickSetup h2:focus { outline: none; }
+.setupGroup { border: 0; margin: 12px 0 0; padding: 0; }
+.setupGroup legend { font-weight: 650; padding: 0; margin-bottom: 6px; }
+.setupLooks { display: grid; grid-template-columns: repeat(auto-fill, minmax(124px, 1fr)); gap: 8px; }
+.setupRow { display: flex; flex-wrap: wrap; gap: 8px; }
+.setupChoice {
+  position: relative;
+  display: grid;
+  gap: 2px;
+  align-content: start;
+  padding: 8px 10px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  cursor: pointer;
+}
+.setupRow .setupChoice { flex: 1 1 140px; }
+.setupChoice:has(input:checked) { border-color: var(--focus); box-shadow: inset 0 0 0 1px var(--focus); }
+.setupChoice:has(input:focus-visible) { outline: 2px solid var(--focus); outline-offset: 2px; }
+.setupChoice input { position: absolute; opacity: 0; width: 1px; height: 1px; }
+.setupChoice strong { font-size: 14px; }
+.setupChoice span { font-size: 12.5px; color: var(--muted); line-height: 1.35; }
+.setupSample {
+  --co-surface: var(--bg);
+  --co-text: var(--fg);
+  --co-text-muted: var(--muted);
+  --co-border: var(--line);
+  margin: -2px -4px 6px;
+  padding: 8px;
+  border-radius: 8px;
+  background: color-mix(in srgb, var(--fg) 5%, var(--bg));
+  pointer-events: none;
+}
+.setupActions { margin-top: 14px; }
+
+/* Share codes and per course extras. */
+.codeText { width: 100%; box-sizing: border-box; font: 13px/1.4 ui-monospace, monospace; }
+.codePreview { margin: 8px 0; padding: 10px 12px; border: 1px solid var(--line); border-radius: 10px; }
+.codePreview p { margin: 0 0 6px; }
+.codeDetails summary { cursor: pointer; padding: 6px 0; }
+.courseMap input[type="text"] { width: 10em; }
+.picCell { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.picThumb { width: 64px; height: 36px; object-fit: cover; border-radius: 4px; border: 1px solid var(--line); }

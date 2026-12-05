@@ -197,7 +197,7 @@
     function localItems() {
       return [
         ...S.sources.fromLinks(linksIn(doc, "sectionTabs"), win.location.origin, "page"),
-        ...S.sources.fromCourses(courses),
+        ...S.sources.fromCourses(courses, settings.courses),
         ...S.sources.fromLinks(linksIn(doc, "globalNavList"), win.location.origin, "nav"),
         ...S.sources.fromBookmarks(settings.bookmarks),
         ...S.sources.fromActions(settings, isMac),

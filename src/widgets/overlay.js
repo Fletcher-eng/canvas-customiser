@@ -100,6 +100,7 @@
     let view = [];
     let railView = [];
     let railOn = false;
+    let todoShown = false;
     let folded = false;
     let columns = 12;
     let firstRender = true;
@@ -280,8 +281,11 @@
       }
     }
 
+    // Widgets that read the look or course nicknames redraw when those
+    // change too, not only when their own settings do.
+    let shared = "";
     function updateBox(rec, item) {
-      const sig = JSON.stringify(item.config);
+      const sig = JSON.stringify(item.config) + shared;
       if (sig === rec.configSig) return;
       rec.configSig = sig;
       if (rec.def && rec.instance && typeof rec.instance.update === "function") {
@@ -675,6 +679,8 @@
       const lvl = motion();
       W.setMotion(lvl);
       W.setLook(look, CO.widgetLooks.anims(look, lvl));
+      W.setCourses(settings.courses);
+      shared = JSON.stringify([look.progress, look.ringShape, settings.courses]);
       frame.dataset.motion = lvl;
       frame.classList.toggle("editing", isEditing);
       frame.dataset.density = look.density;
@@ -684,6 +690,10 @@
       paintLook(lvl);
       tidySaved();
       const want = isHidden() && !isEditing ? [] : settings.widgets.items.filter((i) => W.shouldShow(i, rid));
+      // Canvas's own To Do list hides only while one of ours shows
+      // (selectors.js, canvasTodo). layoutCheck.js reports whether it was found.
+      todoShown = Boolean(settings.layout && settings.layout.hideCanvasTodo) && want.some((i) => i.type === "todo");
+      doc.documentElement.toggleAttribute("data-co-todo", todoShown);
       columns = columnsFor(viewport().w);
       folded = columns < 12;
       frame.dataset.columns = String(columns);
@@ -797,6 +807,7 @@
       railSide,
       pushing: () => Boolean(settings.widgets.pushPage) && spacerCss !== "",
       wanted: () => Boolean(settings.widgets.pushPage),
+      canvasTodo: () => (!settings.layout || !settings.layout.hideCanvasTodo ? "off" : todoShown ? "on" : "noWidget"),
       route: routeId,
       relayout: () => {
         spacerCss = "";
@@ -815,6 +826,7 @@
       reserved = 0;
       marginAdded = 0;
       host.remove();
+      doc.documentElement.removeAttribute("data-co-todo");
     }
 
     let queued = false;

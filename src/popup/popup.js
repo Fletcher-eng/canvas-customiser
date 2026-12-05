@@ -122,6 +122,15 @@
   document.getElementById("openSettings").addEventListener("click", () => {
     ext.runtime.openOptionsPage();
   });
+  // Quick setup is one short screen on the settings page.
+  document.getElementById("setupEasel").addEventListener("click", async () => {
+    try {
+      await ext.tabs.create({ url: ext.runtime.getURL("options/options.html#setup") });
+      window.close();
+    } catch (_) {
+      ext.runtime.openOptionsPage();
+    }
+  });
 
   function renderHealth(health) {
     list.replaceChildren();

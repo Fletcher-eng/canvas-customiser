@@ -15,13 +15,16 @@
     return typeof text === "string" ? text.replace(/\s+/g, " ").trim().slice(0, MAX_TITLE) : "";
   }
 
-  function fromCourses(courses) {
+  // extra is settings.courses: the student's own name for a course wins,
+  // then Canvas's nickname, then the course name.
+  function fromCourses(courses, extra) {
     if (!Array.isArray(courses)) return [];
+    const names = extra && typeof extra.names === "object" && extra.names ? extra.names : {};
     const out = [];
     for (const c of courses) {
       if (!c || typeof c !== "object") continue;
       const id = String(c.id);
-      const title = clean(c.friendly_name) || clean(c.name);
+      const title = (Object.prototype.hasOwnProperty.call(names, id) ? clean(names[id]).slice(0, 40) : "") || clean(c.friendly_name) || clean(c.name);
       if (!DIGITS.test(id) || !title) continue;
       out.push({ kind: "course", title, hint: clean(c.course_code), path: "/courses/" + id });
     }

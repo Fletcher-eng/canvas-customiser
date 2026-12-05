@@ -11,6 +11,42 @@
     <h1>Easel settings</h1>
     <p id="status" class="status" role="status" aria-live="polite"></p>
 
+    <div id="setupBanner" class="setupBanner" hidden>
+      <p><strong>New to Easel?</strong> Quick setup picks a look, dark mode and a starting layout on one short screen.</p>
+      <div class="row">
+        <button type="button" id="setupStart">Start quick setup</button>
+        <button type="button" id="setupLater" class="quiet">Not now</button>
+      </div>
+    </div>
+    <p id="setupStatus" class="status" tabindex="-1" role="status" hidden></p>
+    <div id="quickSetup" class="quickSetup" role="region" aria-labelledby="quickSetupHeading" hidden>
+      <h2 id="quickSetupHeading" tabindex="-1">Quick setup</h2>
+      <p class="help">Four choices on one screen. Everything here can be changed later in Settings.</p>
+      <fieldset class="setupGroup">
+        <legend>Look</legend>
+        <div id="setupLooks" class="setupLooks"></div>
+      </fieldset>
+      <fieldset class="setupGroup">
+        <legend>Dark mode</legend>
+        <div id="setupDark" class="setupRow"></div>
+      </fieldset>
+      <fieldset class="setupGroup">
+        <legend>Starting layout</legend>
+        <div id="setupLayout" class="setupRow"></div>
+      </fieldset>
+      <fieldset class="setupGroup">
+        <legend>School colours</legend>
+        <div class="row">
+          <input type="checkbox" role="switch" id="setupSchool">
+          <label for="setupSchool">Keep my school's colours on the menu and buttons</label>
+        </div>
+      </fieldset>
+      <div class="row setupActions">
+        <button type="button" id="setupApply" class="primary">Apply</button>
+        <button type="button" id="setupNotNow" class="quiet">Not now</button>
+      </div>
+    </div>
+
     <section aria-labelledby="themesHeading">
       <h2 id="themesHeading">Themes</h2>
       <p id="themeStatus" class="status" role="status" aria-live="polite"></p>
@@ -27,6 +63,9 @@
         <label for="themeFile" class="button">Import theme file</label>
         <input type="file" id="themeFile" accept="application/json,.json" class="visuallyHidden">
       </div>
+      <h3>Share with a code</h3>
+      <p class="help">A theme code is one line of text you can send to a friend. It holds your colours, dark style, gradient and font, never your courses, names or grades. Nothing is sent anywhere.</p>
+      <div id="themeCodeBox" class="codeBox"></div>
       <h3>Paste colours</h3>
       <p class="help">Paste colour codes like #102a43 from any palette site. Easel picks where each one goes and keeps text easy to read.</p>
       <label for="paletteText" class="visuallyHidden">Colour codes</label>
@@ -53,9 +92,9 @@
 
     <section aria-labelledby="courseMapHeading" id="courseMapSection">
       <h2 id="courseMapHeading">Per course</h2>
-      <p class="help">Give a course its own look by picking one of your profiles. Every other page keeps your main look.</p>
+      <p class="help">Give a course a name of your own, its own look (one of your profiles) or a picture for its card in the Courses widget. Names show on Easel's cards, widgets and search only. Pictures stay on this device, are never part of exports, and are not shown on Canvas's own cards.</p>
       <table class="courseMap">
-        <thead><tr><th scope="col">Course</th><th scope="col">Look</th></tr></thead>
+        <thead><tr><th scope="col">Course</th><th scope="col">Show as</th><th scope="col">Look</th><th scope="col">Picture</th></tr></thead>
         <tbody id="courseMapRows"></tbody>
       </table>
       <div class="row">
@@ -65,6 +104,7 @@
         <select id="courseMapProfile"></select>
         <button type="button" id="addCourseMap">Use for this course</button>
       </div>
+      <p id="coursePicUse" class="help"></p>
       <p id="courseMapStatus" class="status" role="status" aria-live="polite"></p>
     </section>
 
@@ -345,6 +385,10 @@
         <button type="button" id="importLook">Import look</button>
         <input type="file" id="importLookFile" accept=".json,application/json" hidden>
       </div>
+      <details class="codeDetails" id="lookCodeDetails">
+        <summary>Share the look with a code</summary>
+        <div id="lookCodeBox" class="codeBox"></div>
+      </details>
       <div class="tryCalm" id="tryCalm" hidden>
         <p>Easel now starts with a calmer look. Your widgets kept the style you chose.</p>
         <button type="button" id="tryCalmButton">Try the calm look</button>
@@ -561,6 +605,7 @@
   <script src="../core/palette.js"></script>
   <script src="../core/netlog.js"></script>
   <script src="options.js"></script>
+  <script src="shareCodes.js"></script>
   <script src="themesPanel.js"></script>
   <script src="../look/background.js"></script>
   <script src="../look/fonts.js"></script>
@@ -577,6 +622,7 @@
   <script src="../widgets/visuals.js"></script>
   <script src="../widgets/styles.js"></script>
   <script src="../widgets/looks.js"></script>
+  <script src="../widgets/progress.js"></script>
   <script src="widgetLookPanel.js"></script>
   <script src="../core/customCss.js"></script>
   <script src="customCssCheck.js"></script>
@@ -584,7 +630,9 @@
   <script src="../background/userScripts.js"></script>
   <script src="jsPanel.js"></script>
   <script src="profilesPanel.js"></script>
+  <script src="coursePictures.js"></script>
   <script src="courseMapPanel.js"></script>
   <script src="resetPanel.js"></script>
+  <script src="quickSetup.js"></script>
 </body>
 </html>

@@ -111,7 +111,7 @@
           const title = make(it.path ? "a" : "span", "dueTitle todoTitle", it.title);
           if (it.path) title.href = it.path;
           main.appendChild(title);
-          if (it.courseName) main.appendChild(make("div", "todoCourse", it.courseName));
+          if (it.courseName) main.appendChild(make("div", "todoCourse", it.courseId ? W.courseName(it.courseId, it.courseName) : it.courseName));
           if (it.calendar) li.append(main, make("span", "badge tagCalendar", "Calendar"));
           else li.append(main);
           // The text says the urgency too, so it never rests on colour alone.

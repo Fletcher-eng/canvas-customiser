@@ -104,6 +104,15 @@
       const r = h.railOn() && !rail.hidden ? rail.getBoundingClientRect() : null;
       out.railWidth = r ? Math.round(r.width) : 0;
       out.overflow = Math.max(0, Math.round(Math.max(b.right, r ? r.right : 0) - vw));
+      // Hiding Canvas's To Do: say whether its list was there to hide.
+      const t = h.canvasTodo ? h.canvasTodo() : "off";
+      let found = false;
+      try {
+        found = t === "on" && Boolean(doc.querySelector(CO.selectors.elements.canvasTodo.css.replace(/html\[data-co-todo\] /g, "")));
+      } catch (_) {
+        found = false;
+      }
+      out.canvasTodo = t === "on" ? (found ? "hidden" : "notFound") : t;
       if (!at || !at.el) return out;
       const first = firstBlock(at.el, win);
       if (!first) return out;
@@ -133,6 +142,7 @@
         corrections: state.corrections,
         overlap: Math.max(m.bandOverlap, m.railOverlap),
         overflow: m.overflow,
+        canvasTodo: m.canvasTodo,
       };
       const sig = JSON.stringify({ ...out, ts: 0 });
       if (sig === last) return;

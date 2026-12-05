@@ -357,7 +357,7 @@ function withLayout(flags, base = settingsWith()) {
   for (const f of flags) base.layout[f] = true;
   return base;
 }
-const LAYOUT_CSS_FLAGS = ["minimalNav", "hideLogo", "hideHelp", "hideRightSide", "hideBreadcrumbs", "focusMode", "compact"];
+const LAYOUT_CSS_FLAGS = ["minimalNav", "hideLogo", "hideHelp", "hideRightSide", "hideCanvasTodo", "hideBreadcrumbs", "focusMode", "compact"];
 
 test("every layout rule targets known elements that are not missing, with safe css", () => {
   assert.ok(Array.isArray(S.layoutRules) && S.layoutRules.length > 0);

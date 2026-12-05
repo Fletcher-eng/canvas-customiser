@@ -48,7 +48,9 @@
     ["text", "Text", "Text size inside widgets. Canvas itself is not changed.", [
       ["text", "select", "Widget text size", opts("small=Small", "medium=Medium", "large=Large")],
     ]],
-    ["todo", "To do", "What each To do row shows.", [
+    ["todo", "To do", "What each To do row shows, and class progress above the list.", [
+      ["progress", "check", "Class progress above the list"],
+      ["ringShape", "select", "Ring style", opts("ring=Ring", "donut=Donut with number", "square=Filling square", "bar=Bar", "dots=Dots", "none=Numbers only")],
       ["dueChips", "check", "Due chips"],
       ["points", "check", "Points"],
       ["dots", "check", "Course dots"],
@@ -314,6 +316,28 @@
       return;
     }
     update((w) => L.applyImport(w, got), "The look was imported.");
+  });
+
+  // Look codes: the same fields as a look file, as a line of text.
+  CO.shareCodes.panel({
+    mount: $("lookCodeBox"),
+    what: "look",
+    say,
+    copy: async () => CO.shareCodes.lookCode((await store.load()).settings.widgets),
+    check: async (text) => {
+      const r = await CO.shareCodes.readLook(text);
+      if (!r.ok) return r;
+      const c = CO.shareCodes.lookChanges(settings.widgets, r.look);
+      if (!c.count) return { ok: false, error: "That look is the same as yours. Nothing to change." };
+      return {
+        ok: true,
+        summary: "This code sets the " + c.name + " look and changes " + c.count + (c.count === 1 ? " setting." : " settings."),
+        apply: async () => {
+          await update((w) => L.applyImport(w, r.look));
+          return "The look from the code is on.";
+        },
+      };
+    },
   });
 
   CO.ext.storage.onChanged.addListener((changes, area) => {

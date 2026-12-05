@@ -31,6 +31,9 @@
     tint: B,
     text: ["small", "medium", "large"],
     rings: B,
+    // Class progress above the To do list, and the shape it is drawn in.
+    progress: B,
+    ringShape: ["ring", "donut", "square", "bar", "dots", "none"],
     dueStyle: ["quiet", "chips"],
     dueChips: B, points: B, dots: B, kinds: B, counts: B, hideDone: B,
     hour12: B, seconds: B, greeting: B, dateStyle: ["long", "short"],
@@ -52,16 +55,16 @@
     radius: "round", style: "raised", motion: "calm", density: "comfortable",
     header: "title", icons: "line", stripe: false, accent: "theme", accentColour: "",
     shadow: "soft", border: "none", opacity: 100, blur: 0, sheen: false, tint: false,
-    text: "medium", rings: false, dueStyle: "quiet",
+    text: "medium", rings: false, progress: false, ringShape: "ring", dueStyle: "quiet",
     dueChips: true, points: true, dots: true, kinds: true, counts: true, hideDone: false,
     hour12: true, seconds: false, greeting: true, dateStyle: "long", railSide: "right",
     ...ANIMS.calm,
   };
   const LOOKS = {
     calm: { ...BASE },
-    minimal: { ...BASE, radius: "soft", style: "outlined", density: "cosy", icons: "none", shadow: "none", border: "hairline", text: "small" },
-    cosy: { ...BASE, radius: "pill", density: "roomy", tint: true, rings: true, text: "large", lift: true },
-    vivid: { ...BASE, motion: "full", header: "bar", icons: "chip", stripe: true, shadow: "strong", border: "hairline", sheen: true, rings: true, dueStyle: "chips", ...ANIMS.full },
+    minimal: { ...BASE, radius: "soft", style: "outlined", density: "cosy", icons: "none", shadow: "none", border: "hairline", text: "small", ringShape: "bar" },
+    cosy: { ...BASE, radius: "pill", density: "roomy", tint: true, rings: true, ringShape: "donut", text: "large", lift: true },
+    vivid: { ...BASE, motion: "full", header: "bar", icons: "chip", stripe: true, shadow: "strong", border: "hairline", sheen: true, rings: true, progress: true, dueStyle: "chips", ...ANIMS.full },
     glass: { ...BASE, style: "glass", border: "hairline", opacity: 72, blur: 16 },
   };
   const NAMES = { calm: "Calm", minimal: "Minimal", cosy: "Cosy", vivid: "Vivid", glass: "Glass", custom: "Custom" };
@@ -72,6 +75,23 @@
     raised: { shadow: "soft", border: "none", opacity: 100, blur: 0 },
     glass: { shadow: "soft", border: "hairline", opacity: 72, blur: 16 },
     gradient: { shadow: "soft", border: "none", opacity: 100, blur: 0 },
+  };
+  // Two ready made layouts. Top band: Clock and Next due across the top,
+  // To do down the right, courses under. Right rail: Next due and To do in
+  // the rail, and a wide clock over the courses in the band beside it.
+  const STARTERS = {
+    band: [
+      { type: "clock", col: 0, row: 0, cols: 3, rows: 3 },
+      { type: "nextDue", col: 3, row: 0, cols: 5, rows: 3 },
+      { type: "todo", col: 8, row: 0, cols: 4, rows: 6 },
+      { type: "courseCards", col: 0, row: 3, cols: 8, rows: 3, config: { columns: 3 } },
+    ],
+    rail: [
+      { type: "clock", col: 0, row: 0, cols: 12, rows: 2 },
+      { type: "courseCards", col: 0, row: 2, cols: 12, rows: 3, config: { columns: 3 } },
+      { type: "nextDue", col: 0, row: 0, cols: 4, rows: 3, rail: true },
+      { type: "todo", col: 0, row: 3, cols: 4, rows: 7, rail: true },
+    ],
   };
   const MAX_FILE = 4096;
   const BLOCKED = new Set(["__proto__", "constructor", "prototype"]);
@@ -246,5 +266,5 @@
     };
   }
 
-  CO.widgetLooks = { FIELDS, SHARED, LOOKS, NAMES, ANIMS, STYLE_SURFACE, CONTENT, clean, resolve, match, apply, setField, anims, exportLook, importLook, applyImport, accentCss, frameAttrs };
+  CO.widgetLooks = { STARTERS, FIELDS, SHARED, LOOKS, NAMES, ANIMS, STYLE_SURFACE, CONTENT, clean, resolve, match, apply, setField, anims, exportLook, importLook, applyImport, accentCss, frameAttrs };
 })();

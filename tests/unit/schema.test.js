@@ -673,7 +673,7 @@ test("a version 5 object migrates to version 6, keeps everything, gains layout, 
 
 test("stage 5 defaults match the shared types", () => {
   const d = schema.defaults();
-  assert.deepEqual(plain(d.layout), { minimalNav: false, hideLogo: false, hideHelp: false, hideRightSide: false, hideBreadcrumbs: false, focusMode: false, compact: false, backToTop: true });
+  assert.deepEqual(plain(d.layout), { minimalNav: false, hideLogo: false, hideHelp: false, hideRightSide: false, hideCanvasTodo: false, hideBreadcrumbs: false, focusMode: false, compact: false, backToTop: true });
   assert.deepEqual(plain(d.privacy), { enabled: false, blurNames: true, blurGrades: true, blurAmount: 6 });
   assert.deepEqual(plain(d.shortcuts), { search: "Mod+K", privacy: "Alt+P", focus: "Alt+F", edit: "Alt+E", top: "" });
   assert.deepEqual(plain(d.bookmarks), []);

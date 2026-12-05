@@ -14,6 +14,7 @@
     ["hideLogo", "Hide the school logo"],
     ["hideHelp", "Hide the Help menu item"],
     ["hideRightSide", "Hide the right side panel"],
+    ["hideCanvasTodo", "Hide Canvas's own To Do list when an Easel To do widget is showing"],
     ["hideBreadcrumbs", "Hide the breadcrumb trail"],
     ["focusMode", "Focus mode (only the page content)"],
     ["compact", "Compact mode (less spacing)"],

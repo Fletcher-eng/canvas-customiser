@@ -45,7 +45,7 @@
   // settings, so a settings file can neither carry them out nor write them.
   // Custom code and profiles have their own keys for the same reason.
   const PRIVATE_KEYS = new Set(["feedSecrets", "feedEvents", "gradeHistory", "customCss", "userScriptsData", "userScriptErrors",
-    "profiles", "backgroundImage", "fonts"]);
+    "profiles", "backgroundImage", "coursePictures", "fonts"]);
   const PROFILE_ID_RE = /^[a-z0-9]{8}$/;
   const MAX_COURSE_MAP = 60;
   const SCALES = ["standard4", "plusminus433", "five", "custom"];
@@ -63,7 +63,7 @@
   const MAX_FEEDS = 10;
   const FEED_ID_RE = /^[a-z0-9]{8}$/;
   const COURSE_ID_RE = /^\d{1,20}$/;
-  const LAYOUT_FLAGS = ["minimalNav", "hideLogo", "hideHelp", "hideRightSide", "hideBreadcrumbs", "focusMode", "compact", "backToTop"];
+  const LAYOUT_FLAGS = ["minimalNav", "hideLogo", "hideHelp", "hideRightSide", "hideCanvasTodo", "hideBreadcrumbs", "focusMode", "compact", "backToTop"];
   const SHORTCUT_DEFAULTS = Object.freeze({ search: "Mod+K", privacy: "Alt+P", focus: "Alt+F", edit: "Alt+E", top: "" });
   const MAX_BOOKMARKS = 50;
   const BOOKMARK_ID_RE = /^[a-z0-9]{8}$/;
@@ -118,6 +118,8 @@
       bookmarks: [],
       custom: { cssEnabled: true, jsEnabled: false },
       profile: { activeId: null, courseMap: {} },
+      courses: {},
+      setup: {},
     };
   }
 
@@ -717,6 +719,12 @@
     if (own(raw, "bookmarks")) value.bookmarks = validateBookmarks(raw.bookmarks, errors);
     if (own(raw, "custom")) validateBooleans(raw.custom, value.custom, "custom", ["cssEnabled", "jsEnabled"], errors);
     if (own(raw, "profile")) validateProfile(raw.profile, value.profile, errors);
+    // Nicknames and Quick setup, checked in full where they are read.
+    for (const k of ["courses", "setup"]) {
+      if (!own(raw, k)) continue;
+      if (isPlainObject(raw[k]) && jsonLength(raw[k]) <= MAX_CONFIG) value[k] = cleanClone(raw[k]);
+      else errors.push(k);
+    }
     if (own(raw, "activeThemeId") && raw.activeThemeId !== null) {
       if (typeof raw.activeThemeId === "string" && THEME_ID_RE.test(raw.activeThemeId)) value.activeThemeId = raw.activeThemeId;
       else errors.push("activeThemeId");

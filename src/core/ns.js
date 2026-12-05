@@ -20,6 +20,7 @@
     widgetData: "widgetData",
     themeLibrary: "themeLibrary",
     backgroundImage: "backgroundImage",
+    coursePictures: "coursePictures",
     fonts: "fonts",
     networkLog: "networkLog",
     feedSecrets: "feedSecrets",

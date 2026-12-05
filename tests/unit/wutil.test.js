@@ -80,7 +80,7 @@ test("normalisePlannerItem reads an assignment", () => {
   };
   assert.deepEqual(plain(U.normalisePlannerItem(raw, "https://school.instructure.com")), {
     key: "assignment:55", title: "Worksheet 3", courseId: "12", courseName: "Maths",
-    dueAt: "2026-12-03T10:00:00Z", kind: "assignment", points: 12.5, path: "/courses/12/assignments/55", canvasDone: false,
+    dueAt: "2026-12-03T10:00:00Z", kind: "assignment", points: 12.5, path: "/courses/12/assignments/55", canvasDone: false, missing: false,
   });
   // Points that are missing or not a usable number are left out.
   for (const points_possible of [undefined, null, "10", -1, NaN]) {

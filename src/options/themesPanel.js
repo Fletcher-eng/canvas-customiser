@@ -200,6 +200,40 @@
     }
   });
 
+  // Theme codes: the current look as a line of text, and a pasted code
+  // checked, described and only used after the student says so.
+  CO.shareCodes.panel({
+    mount: $("themeCodeBox"),
+    what: "theme",
+    say,
+    copy: async () => CO.shareCodes.themeCode((await store.load()).settings, nameBox.value.trim() || "Shared theme"),
+    check: async (text) => {
+      const r = await CO.shareCodes.readTheme(text);
+      if (!r.ok) return r;
+      const { settings } = await store.load();
+      const changes = CO.shareCodes.themeChanges(settings, r.theme);
+      if (!changes.length) return { ok: false, error: r.theme.name + " looks the same as what you have now. Nothing to change." };
+      return {
+        ok: true,
+        summary: r.theme.name + " changes your " + changes.join(", ") + ". It is also saved in My themes.",
+        apply: async () => {
+          const { settings: now } = await store.load();
+          const next = CO.themeLib.applyToSettings(now, r.theme);
+          next.activeThemeId = null;
+          await store.save(next);
+          activeId = null;
+          try {
+            await lib.save(r.theme);
+          } catch (_) {
+            // A full library still lets the theme be used.
+          }
+          await render();
+          return r.theme.name + " is on.";
+        },
+      };
+    },
+  });
+
   ext.storage.onChanged.addListener((changes, areaName) => {
     if (areaName !== "local") return;
     if (changes[CO.KEYS.settings]) {

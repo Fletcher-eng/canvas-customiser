@@ -155,6 +155,8 @@
       helpNavItem: { css: "#menu li:has(#global_nav_help_link)", status: "unverified", source: "derived" },
       navLabels: { css: "#menu .menu-item__text", status: "unverified", source: "derived" },
       notRightSide: { css: "#not_right_side", status: "unverified", source: "derived" },
+      // Hidden only while an Easel To do shows.
+      canvasTodo: { css: "html[data-co-todo] #right-side .Sidebar__TodoListContainer,html[data-co-todo] #right-side .todo-list-header,html[data-co-todo] #right-side .todo-list", status: "unverified", source: "derived" },
       contentCells: { css: "#content td, #content th", status: "unverified", source: "derived" },
       // Privacy mode. fs-exclude is Canvas's own mark for personal details
       // (seen on the avatar). The grade list is a starter, not complete.
@@ -221,6 +223,7 @@
       { flag: "hideHelp", targets: ["helpNavItem"], css: "display:none !important" },
       { flag: "hideRightSide", targets: ["rightSideWrap"], css: "display:none !important" },
       { flag: "hideRightSide", targets: ["notRightSide"], css: "margin-right:0 !important;width:auto !important;max-width:none !important" },
+      { flag: "hideCanvasTodo", targets: ["canvasTodo"], css: "display:none !important" },
       { flag: "hideBreadcrumbs", targets: ["breadcrumbs"], css: "display:none !important" },
       { flag: "focusMode", targets: ["globalNav", "mobileHeader", "courseNav", "rightSideWrap", "breadcrumbs"], css: "display:none !important" },
       { flag: "focusMode", targets: ["wrapper", "mainColumns", "notRightSide", "contentWrapper"], css: "margin-left:0 !important;margin-right:0 !important;padding-left:0 !important;padding-right:0 !important" },

@@ -44,8 +44,14 @@
     overlayChosen: "Widgets float over Canvas, as you chose",
     noAnchor: "Could not find Canvas's content area, tell the developer",
   };
+  // Hiding Canvas's own To Do is a guess at its markup, so a miss is said
+  // plainly instead of failing quietly.
+  const TODO_WORDS = { hidden: "Canvas's To Do is hidden", notFound: "Could not find Canvas's To Do" };
   function layoutLine(layout) {
-    return layout && typeof layout === "object" && Object.prototype.hasOwnProperty.call(LAYOUT_WORDS, layout.verdict) ? LAYOUT_WORDS[layout.verdict] : "Not checked yet. Open your Canvas dashboard.";
+    const ok = layout && typeof layout === "object" && Object.prototype.hasOwnProperty.call(LAYOUT_WORDS, layout.verdict);
+    if (!ok) return "Not checked yet. Open your Canvas dashboard.";
+    const todo = Object.prototype.hasOwnProperty.call(TODO_WORDS, layout.canvasTodo) ? ". " + TODO_WORDS[layout.canvasTodo] : "";
+    return LAYOUT_WORDS[layout.verdict] + todo;
   }
 
   // The layout report: selector names, numbers and structure only. Every
@@ -61,7 +67,8 @@
     lines.push("Result: " + word(layout.verdict), "Page: " + word(layout.route), "Anchor: " + word(layout.anchor), "Spacer: " + word(layout.spacer),
       "Band top: " + num(layout.bandTop) + " px", "Band height: " + num(layout.bandHeight) + " px",
       "Rail width: " + num(layout.railWidth) + " px, side " + word(layout.railSide),
-      "Corrections: " + num(layout.corrections), "Overlap left: " + num(layout.overlap) + " px", "Past the window edge: " + num(layout.overflow) + " px");
+      "Corrections: " + num(layout.corrections), "Overlap left: " + num(layout.overlap) + " px", "Past the window edge: " + num(layout.overflow) + " px",
+      "Canvas To Do: " + (layout.canvasTodo === undefined ? "off" : word(layout.canvasTodo)));
     return lines.join("\n");
   }
 

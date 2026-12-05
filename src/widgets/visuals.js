@@ -196,8 +196,24 @@
   const colours = new Map();
   const colourWatch = new Set();
   function shareColours(courses, custom) {
-    for (const c of courses) if (c && c.id !== undefined) colours.set(String(c.id), CO.wutil.courseColour(c, custom));
+    for (const c of courses) {
+      if (!c || c.id === undefined) continue;
+      colours.set(String(c.id), CO.wutil.courseColour(c, custom));
+      if (typeof c.friendly_name === "string" && c.friendly_name.trim()) friendly.set(String(c.id), c.friendly_name.trim().slice(0, 80));
+    }
     for (const fn of colourWatch) CO.guard(fn, "widget colours")();
+  }
+  // Names to show for a course: the student's own name from Easel first,
+  // then Canvas's nickname, then whatever the caller already had.
+  let nicks = {};
+  const friendly = new Map();
+  W.known = [];
+  function setCourses(courses) {
+    nicks = CO.wutil.nicknames(courses);
+  }
+  function courseName(id, fallback) {
+    const k = String(id);
+    return nicks[k] || friendly.get(k) || fallback;
   }
   function colourFor(id) {
     return colours.get(String(id)) || CO.wutil.courseColour({ id: String(id) }, null);
@@ -207,5 +223,5 @@
     return () => colourWatch.delete(fn);
   }
 
-  Object.assign(W, { shareColours, colourFor, watchColours, allClear, icon, ICONS, motion, setMotion, setLook, look, anim, ring, thinBar, skeleton, countUp, roll, svgEl: svg });
+  Object.assign(W, { setCourses, courseName, shareColours, colourFor, watchColours, allClear, icon, ICONS, motion, setMotion, setLook, look, anim, ring, thinBar, skeleton, countUp, roll, svgEl: svg });
 })();

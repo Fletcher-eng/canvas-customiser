@@ -61,7 +61,7 @@ test("sizeOf reads cells and the minimum, with safe fallbacks", () => {
 test("each widget type has a grid size and a minimum", () => {
   const all = loadCO(["core/ns.js", "core/colour.js", "config/selectors.js", "core/tokens.js", "core/gradient.js", "core/keys.js", "config/schema.js",
     "widgets/util.js", "widgets/registry.js", "widgets/visuals.js", "widgets/data.js", "widgets/types/clock.js", "widgets/types/notes.js", "widgets/types/countdown.js",
-    "widgets/types/courseCards.js", "widgets/feedData.js", "widgets/types/todo.js", "grades/calc.js", "grades/data.js", "widgets/types/gpa.js",
+    "widgets/types/courseCards.js", "widgets/feedData.js", "widgets/progress.js", "widgets/types/todo.js", "grades/calc.js", "grades/data.js", "widgets/types/gpa.js",
     "widgets/types/whatIf.js", "widgets/types/gradeTrend.js", "widgets/types/agenda.js", "widgets/types/nextDue.js", "widgets/types/bookmarks.js"], { URL });
   const want = {
     clock: [3, 2], countdown: [3, 2], nextDue: [4, 3], courseCards: [6, 4], todo: [4, 4], gpa: [4, 4],

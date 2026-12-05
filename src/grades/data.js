@@ -86,7 +86,9 @@
 
   function displayName(c) {
     const nick = typeof c.friendly_name === "string" ? c.friendly_name.trim() : "";
-    return (nick || (typeof c.name === "string" ? c.name : "Course")).slice(0, 200);
+    const name = (nick || (typeof c.name === "string" ? c.name : "Course")).slice(0, 200);
+    // The student's own name for the course wins where the widgets know it.
+    return CO.widgets && CO.widgets.courseName ? CO.widgets.courseName(c.id, name) : name;
   }
 
   // One row per current student course, with Canvas's own computed score.

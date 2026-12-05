@@ -16,23 +16,9 @@
   // Per tab on purpose: hiding widgets for one lesson should not hide them
   // in every other tab, so this never goes into settings.
   const HIDDEN_KEY = "easelWidgetsHidden";
-  // Two ready made layouts. Top band: Clock and Next due across the top,
-  // To do down the right, courses under. Right rail: Next due and To do in
-  // the rail, and a wide clock over the courses in the band beside it.
-  const STARTERS = {
-    band: [
-      { type: "clock", col: 0, row: 0, cols: 3, rows: 3 },
-      { type: "nextDue", col: 3, row: 0, cols: 5, rows: 3 },
-      { type: "todo", col: 8, row: 0, cols: 4, rows: 6 },
-      { type: "courseCards", col: 0, row: 3, cols: 8, rows: 3, config: { columns: 3 } },
-    ],
-    rail: [
-      { type: "clock", col: 0, row: 0, cols: 12, rows: 2 },
-      { type: "courseCards", col: 0, row: 2, cols: 12, rows: 3, config: { columns: 3 } },
-      { type: "nextDue", col: 0, row: 0, cols: 4, rows: 3, rail: true },
-      { type: "todo", col: 0, row: 3, cols: 4, rows: 7, rail: true },
-    ],
-  };
+  // The two ready made layouts live in looks.js, which the settings page
+  // also loads, so Quick setup adds exactly the same widgets.
+  const STARTERS = CO.widgetLooks.STARTERS;
   const STARTER_SIZE = 4;
   const SPRING = "cubic-bezier(.34,1.45,.64,1)";
   const MAX_CELLS = 12 * 60;
@@ -438,14 +424,39 @@
       if (!it) return;
       commitConfig(rec.id, { config: W.normaliseConfig(def, { ...it.config, [key]: value }) });
     };
+    // Fields with a group sit in a closed section, so a widget with many
+    // settings still opens to a short form.
+    const groups = {};
+    const holder = (f) => {
+      if (!f.group) return form;
+      if (!groups[f.group]) {
+        const det = api.make("details", "formGroup");
+        det.appendChild(api.make("summary", "", f.group));
+        form.appendChild(det);
+        groups[f.group] = det;
+      }
+      return groups[f.group];
+    };
     for (const f of (def && def.fields) || []) {
       let control;
+      if (f.quick && config[f.key] !== f.quick.value) {
+        // A one click way to the setting most people want from the group.
+        const b = api.make("button", "btn", f.quick.label);
+        b.type = "button";
+        b.addEventListener("click", () => {
+          setConfig(f.key, f.quick.value);
+          const sel = form.querySelector('[data-key="' + f.key + '"]');
+          if (sel) sel.value = String(f.quick.value);
+          b.remove();
+        });
+        form.appendChild(b);
+      }
       if (f.kind === "checkbox") {
         control = api.make("input");
         control.type = "checkbox";
         control.checked = Boolean(config[f.key]);
         control.addEventListener("change", () => setConfig(f.key, control.checked));
-        field(form, f.label, control, true);
+        field(holder(f), f.label, control, true);
         continue;
       }
       if (f.kind === "select") {
@@ -456,6 +467,7 @@
           control.appendChild(opt);
         }
         control.value = String(config[f.key]);
+        control.dataset.key = f.key;
         control.addEventListener("change", () => setConfig(f.key, control.value));
       } else {
         control = api.make("input");
@@ -469,7 +481,7 @@
         control.value = config[f.key] === undefined ? "" : String(config[f.key]);
         control.addEventListener(f.kind === "text" ? "input" : "change", () => setConfig(f.key, control.value));
       }
-      field(form, f.label, control, false);
+      field(holder(f), f.label, control, false);
     }
     // Look: this widget's own corners and style, or the shared ones.
     form.appendChild(api.make("p", "formHead", "Look"));

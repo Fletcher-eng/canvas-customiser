@@ -6,7 +6,7 @@
 (function () {
   const CO = (globalThis.CO = globalThis.CO || {});
   const P = (CO.profiles = CO.profiles || {});
-  const KEEP = ["schemaVersion", "domains", "feeds", "profile", "custom"];
+  const KEEP = ["schemaVersion", "domains", "feeds", "profile", "custom", "courses", "setup"];
 
   function sections() {
     return Object.keys(CO.schema.defaults()).filter((k) => !KEEP.includes(k));
