@@ -102,7 +102,7 @@
         keepSchoolColours: true,
       },
       domains: [],
-      widgets: { enabled: true, density: "comfortable", motion: "full", pushPage: true, railWidth: 320, railSticky: true, radius: "round", style: "raised", items: [] },
+      widgets: { enabled: true, density: "comfortable", motion: "calm", pushPage: true, railWidth: 320, railSticky: true, radius: "round", style: "raised", look: {}, items: [] },
       pet: { enabled: false, kind: "cat", name: "Pip", size: 64, speed: 1, followCursor: false, showOn: "everywhere" },
       activeThemeId: null,
       look: {
@@ -208,9 +208,12 @@
       errors.push("widgets");
       return;
     }
-    for (const [key, ok] of [["enabled"], ["pushPage"], ["railSticky"], ["density", DENSITIES], ["motion", MOTIONS], ["radius", RADII], ["style", STYLES], ["railWidth", 1]]) {
+    // look is only size capped and cleaned here; the widgets module's
+    // looks.js knows its fields, so core stays small.
+    for (const [key, ok] of [["enabled"], ["pushPage"], ["railSticky"], ["density", DENSITIES], ["motion", MOTIONS], ["radius", RADII], ["style", STYLES], ["railWidth", 1], ["look", 2]]) {
       if (!own(raw, key)) continue;
-      if (ok === 1 ? isNumber(raw[key]) : ok ? ok.includes(raw[key]) : typeof raw[key] === "boolean") value[key] = ok === 1 ? clamp(Math.round(raw[key]), 240, 420) : raw[key];
+      const v = raw[key];
+      if (ok === 2 ? isPlainObject(v) && jsonLength(v) <= MAX_CONFIG : ok === 1 ? isNumber(v) : ok ? ok.includes(v) : typeof v === "boolean") value[key] = ok === 2 ? cleanClone(v) : ok === 1 ? clamp(Math.round(v), 240, 420) : v;
       else errors.push("widgets." + key);
     }
     if (!own(raw, "items")) return;

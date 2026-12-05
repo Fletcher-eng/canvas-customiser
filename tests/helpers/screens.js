@@ -7,6 +7,10 @@ const fs = require("node:fs");
 const path = require("node:path");
 const { startServers } = require("./server.js");
 const { launch, setSettings, clearLocal } = require("./harness.js");
+const { loadCO, plain } = require("./load.js");
+const LOOKS = loadCO(["core/ns.js", "core/colour.js", "widgets/looks.js"]).widgetLooks;
+// The widgets settings one click on a look card would save.
+const lookOf = (name) => plain(LOOKS.apply({}, name));
 
 const OUT = path.resolve(process.argv[2] || path.join(__dirname, "..", "..", "dist", "screens"));
 const ONLY = process.argv[3] && process.argv[3] !== "all" ? new Set(process.argv[3].split(",")) : null;
@@ -105,8 +109,7 @@ async function main() {
   }
   for (const look of ["calm", "minimal", "cosy", "vivid", "glass"]) {
     for (const [suffix, extra] of [["", {}], ["Dark", DARK]]) {
-      const lk = { look: { name: look } };
-      await shot("s10look_" + look + suffix, { ...W0(STARTER, lk), ...extra }, { height: 820 });
+      await shot("s10look_" + look + suffix, { ...W0(STARTER, lookOf(look)), ...extra }, { height: 820 });
     }
   }
   async function optionsShot(name, patch, open) {

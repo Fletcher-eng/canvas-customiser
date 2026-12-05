@@ -16,6 +16,7 @@
     themeCache: "themeCache",
     safeMode: "safeMode",
     health: "health",
+    layoutCheck: "layoutCheck",
     widgetData: "widgetData",
     themeLibrary: "themeLibrary",
     backgroundImage: "backgroundImage",

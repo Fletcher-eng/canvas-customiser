@@ -49,7 +49,8 @@
       label.className = "countLabel";
       const num = doc.createElement("div");
       num.className = "countNum";
-      text.append(label, num);
+      const bar = W.thinBar(doc);
+      text.append(label, num, bar.el);
       el.append(face, text);
       let config = ctx.config;
       let stop = null;
@@ -59,17 +60,20 @@
         const target = parseLocal(config.target);
         if (target === null) {
           face.hidden = true;
+          bar.el.hidden = true;
           num.textContent = "Set a date in edit mode";
           num.className = "hint";
           return;
         }
         face.hidden = false;
+        bar.el.hidden = false;
         num.className = "countNum";
         const now = Date.now();
         const p = CO.wutil.countdownParts(target, now);
         W.roll(num, p.past ? "Done, " + spell(p, false) + " ago" : spell(p, config.showSeconds));
         days.textContent = p.past ? "0" : String(p.days);
         ring.set(p.past ? 0 : (target - now) / (30 * 86400000));
+        bar.set(p.past ? 0 : (target - now) / (30 * 86400000));
       }
 
       function restart() {

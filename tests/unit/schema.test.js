@@ -174,7 +174,7 @@ function withItems(items) {
 
 test("version 2 defaults have widgets and a pet", () => {
   const d = schema.defaults();
-  assert.deepEqual(plain(d.widgets), { enabled: true, density: "comfortable", motion: "full", pushPage: true, railWidth: 320, railSticky: true, radius: "round", style: "raised", items: [] });
+  assert.deepEqual(plain(d.widgets), { enabled: true, density: "comfortable", motion: "calm", pushPage: true, railWidth: 320, railSticky: true, radius: "round", style: "raised", look: {}, items: [] });
   assert.deepEqual(plain(d.pet), { enabled: false, kind: "cat", name: "Pip", size: 64, speed: 1, followCursor: false, showOn: "everywhere" });
 });
 
@@ -260,7 +260,7 @@ test("validate checks showOn, density, motion, pushPage and enabled", () => {
   const r = schema.validate(s);
   assert.equal(r.value.widgets.items[0].showOn, "dashboard");
   assert.equal(r.value.widgets.density, "comfortable");
-  assert.equal(r.value.widgets.motion, "full");
+  assert.equal(r.value.widgets.motion, "calm");
   assert.equal(r.value.widgets.pushPage, true);
   assert.equal(r.value.widgets.enabled, true);
   assert.ok(!("grid" in r.value.widgets), "the old snap grid is gone");
@@ -894,7 +894,7 @@ test("a version 8 object migrates to grid cells and keeps everything else", () =
   const [a, b] = plain(v.value.widgets.items);
   assert.deepEqual(a, { id: "abcd1234", type: "clock", col: 6, row: 2, cols: 3, rows: 2, rail: false, showOn: "everywhere", opacity: 0.8, config: { hour12: false } });
   assert.deepEqual([b.col, b.row, b.cols, b.rows], [0, 0, 1, 1]);
-  assert.deepEqual(plain(v.value.widgets), { ...plain(v.value.widgets), density: "comfortable", motion: "full", pushPage: true });
+  assert.deepEqual(plain(v.value.widgets), { ...plain(v.value.widgets), density: "comfortable", motion: "calm", pushPage: true });
   assert.ok(!("grid" in v.value.widgets));
 });
 
@@ -936,7 +936,7 @@ test("widget density, motion and pushPage reset on their own and round trip thro
   assert.equal(back.ok, true, back.errors.join());
   assert.deepEqual(plain(back.value.widgets), plain(s.widgets));
   assert.equal(schema.resetPath(s, "widgets.density").widgets.density, "comfortable");
-  assert.equal(schema.resetPath(s, "widgets.motion").widgets.motion, "full");
+  assert.equal(schema.resetPath(s, "widgets.motion").widgets.motion, "calm");
   const p = schema.resetPath(s, "widgets.pushPage");
   assert.equal(p.widgets.pushPage, true);
   assert.equal(p.widgets.density, "roomy");
@@ -974,4 +974,24 @@ test("validate checks the rail and shape settings", () => {
   assert.deepEqual([bad.value.widgets.railWidth, bad.value.widgets.railSticky, bad.value.widgets.radius, bad.value.widgets.style], [320, true, "round", "raised"]);
   assert.equal(schema.resetPath(good.value, "widgets.railWidth").widgets.railWidth, 320);
   assert.equal(schema.resetPath(good.value, "widgets.style").widgets.radius, "pill");
+});
+
+// Stage 10: core passes widgets.look through as a small cleaned object;
+// looks.js checks its fields.
+test("widgets.look passes through cleaned, size capped, resettable and in exports", () => {
+  const s = schema.defaults();
+  s.widgets.look = JSON.parse('{"name":"vivid","header":"bar","stripe":true,"opacity":80,"__proto__":{"x":1},"nested":{"constructor":1,"ok":2}}');
+  const v = schema.validate(JSON.parse(JSON.stringify(s)));
+  assert.equal(v.ok, true, v.errors.join());
+  assert.deepEqual(plain(v.value.widgets.look), { name: "vivid", header: "bar", stripe: true, opacity: 80, nested: { ok: 2 } });
+  const back = schema.validate(schema.migrate(JSON.parse(JSON.stringify(v.value))).value);
+  assert.deepEqual(plain(back.value.widgets.look), plain(v.value.widgets.look));
+  assert.deepEqual(plain(schema.resetPath(v.value, "widgets.look").widgets.look), {});
+  for (const bad of ["calm", [1, 2], null, { big: "x".repeat(5000) }]) {
+    const t = schema.defaults();
+    t.widgets.look = bad;
+    const r = schema.validate(t);
+    assert.ok(r.errors.includes("widgets.look"), JSON.stringify(bad).slice(0, 20));
+    assert.deepEqual(plain(r.value.widgets.look), {});
+  }
 });

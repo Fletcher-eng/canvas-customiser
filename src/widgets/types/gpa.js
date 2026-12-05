@@ -92,6 +92,11 @@
         }
         const meta = cell("div", "gpaMeta", "");
         meta.append(cell("strong", "", "Grade point average"), cell("span", "muted gpaCredits", result.credits + (result.credits === 1 ? " credit, " : " credits, ") + SCALE_LABELS[g.scale]));
+        if (result.gpa !== null) {
+          const bar = W.thinBar(doc);
+          bar.set(result.gpa / top);
+          meta.appendChild(CO.wutil.markPrivate(bar.el));
+        }
         head.appendChild(meta);
         const table = doc.createElement("table");
         table.className = "gradeTable";

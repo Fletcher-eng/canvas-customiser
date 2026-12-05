@@ -30,13 +30,26 @@
     for (const t of tasks) {
       if (clean.length >= MAX_TASKS) break;
       if (!t || typeof t.text !== "string" || typeof t.id !== "string") continue;
-      clean.push({ id: t.id.slice(0, 16), text: t.text.slice(0, MAX_TASK_TEXT), done: t.done === true });
+      const task = { id: t.id.slice(0, 16), text: t.text.slice(0, MAX_TASK_TEXT), done: t.done === true };
+      if (task.done && Number.isFinite(t.doneAt)) task.doneAt = t.doneAt;
+      clean.push(task);
     }
     const doneKeys = {};
     if (raw.doneKeys && typeof raw.doneKeys === "object" && !Array.isArray(raw.doneKeys)) {
-      for (const k of Object.keys(raw.doneKeys)) if (raw.doneKeys[k] === true && k !== "__proto__") doneKeys[k] = true;
+      // A tick is true (from before Stage 10) or the time it was made.
+      for (const k of Object.keys(raw.doneKeys)) {
+        const v = raw.doneKeys[k];
+        if ((v === true || Number.isFinite(v)) && k !== "__proto__") doneKeys[k] = v;
+      }
     }
     return { tasks: clean, doneKeys };
+  }
+
+  // With "hide completed after a day" on, a tick older than a day (or
+  // one from before ticks had a time) is left out.
+  const DAY = 86400000;
+  function stale(at, now) {
+    return W.look().hideDone === true && !(Number.isFinite(at) && now - at < DAY);
   }
 
   function pointsText(n) {
@@ -132,7 +145,9 @@
           return;
         }
         const ul = make("ul");
+        const now = Date.now();
         for (const t of d.tasks) {
+          if (t.done && stale(t.doneAt, now)) continue;
           const li = make("li", "todoRow" + (t.done ? " done" : ""));
           const main = make("div", "todoMain");
           // The words sit in their own inline span so the strike line
@@ -152,7 +167,11 @@
           li.append(check("Done: " + t.text, t.done, (on) => {
             const next = data();
             const hit = next.tasks.find((x) => x.id === t.id);
-            if (hit) hit.done = on;
+            if (hit) {
+              hit.done = on;
+              if (on) hit.doneAt = Date.now();
+              else delete hit.doneAt;
+            }
             save(next);
             drawMine();
           }), main, remove);
@@ -294,7 +313,7 @@
         main.append(title, meta);
         li.append(check("Done: " + item.title, done, (on) => {
           const next = data();
-          if (on) next.doneKeys[item.key] = true;
+          if (on) next.doneKeys[item.key] = Date.now();
           else delete next.doneKeys[item.key];
           const keys = Object.keys(next.doneKeys);
           // Old ticks for items that left the list are dropped first.
@@ -340,8 +359,8 @@
         const { doneKeys } = data();
         const groups = new Map(GROUPS.map(([k]) => [k, []]));
         for (const item of [...(config.showCanvas ? state.value || [] : []), ...extra]) {
-          const done = doneKeys[item.key] === true;
-          if (done && !config.showDone) continue;
+          const done = doneKeys[item.key] !== undefined;
+          if (done && (!config.showDone || stale(doneKeys[item.key], now))) continue;
           groups.get(CO.wutil.todoGroup(item.dueAt, now)).push({ item, done });
         }
         const frag = doc.createDocumentFragment();

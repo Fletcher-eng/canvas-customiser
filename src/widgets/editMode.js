@@ -490,6 +490,46 @@
       });
       field(form, words, sel, false);
     }
+    // Its own title, a hidden title and its own accent colour. Empty or
+    // off means "match the rest".
+    const setLook = (patch) => {
+      const it = api.findItem(rec.id);
+      if (!it) return;
+      const look = { ...((it.config && it.config.look) || {}), ...patch };
+      for (const k of Object.keys(patch)) if (patch[k] === "" || patch[k] === false) delete look[k];
+      commitConfig(rec.id, { config: def ? W.normaliseConfig(def, { ...it.config, look }) : { ...it.config, look } });
+    };
+    const own = config.look || {};
+    const titleBox = api.make("input");
+    titleBox.type = "text";
+    titleBox.maxLength = 40;
+    titleBox.dataset.look = "title";
+    titleBox.placeholder = def ? def.label : "";
+    titleBox.value = own.title || "";
+    titleBox.addEventListener("input", () => setLook({ title: titleBox.value }));
+    field(form, "Title", titleBox, false);
+    const hideTitle = api.make("input");
+    hideTitle.type = "checkbox";
+    hideTitle.dataset.look = "hideTitle";
+    hideTitle.checked = own.hideTitle === true;
+    hideTitle.addEventListener("change", () => setLook({ hideTitle: hideTitle.checked }));
+    field(form, "Hide the title", hideTitle, true);
+    const ownAccent = api.make("input");
+    ownAccent.type = "checkbox";
+    ownAccent.dataset.look = "ownAccent";
+    ownAccent.checked = Boolean(own.accent);
+    const accent = api.make("input");
+    accent.type = "color";
+    accent.dataset.look = "accent";
+    accent.value = own.accent || "#0374b5";
+    accent.disabled = !own.accent;
+    ownAccent.addEventListener("change", () => {
+      accent.disabled = !ownAccent.checked;
+      setLook({ accent: ownAccent.checked ? accent.value : "" });
+    });
+    accent.addEventListener("input", () => { if (ownAccent.checked) setLook({ accent: accent.value }); });
+    field(form, "Own accent colour", ownAccent, true);
+    field(form, "Accent colour", accent, false);
     const showOn = api.make("select");
     for (const [value, text] of [["dashboard", "Dashboard only"], ["everywhere", "Every Canvas page"]]) {
       const opt = api.make("option", "", text);

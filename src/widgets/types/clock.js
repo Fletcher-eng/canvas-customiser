@@ -9,7 +9,12 @@
   W.register("clock", {
     label: "Clock",
     size: { cols: 3, rows: 2 }, min: { cols: 2, rows: 2 },
-    defaults: { hour12: true, seconds: false, date: true },
+    // The shared look holds the clock preferences; a clock whose own form
+    // was saved keeps its own choice.
+    get defaults() {
+      const L = W.look();
+      return { hour12: L.hour12 !== false, seconds: L.seconds === true, date: true };
+    },
     fields: [
       { key: "hour12", label: "12 hour clock", kind: "checkbox" },
       { key: "seconds", label: "Show seconds", kind: "checkbox" },
@@ -40,12 +45,14 @@
       let config = ctx.config;
       let timeFmt;
       let dateFmt;
+      let lookSeen = null;
 
       function formats() {
+        lookSeen = W.look();
         const opts = { hour: "numeric", minute: "2-digit", hour12: config.hour12 };
         if (config.seconds) opts.second = "2-digit";
         timeFmt = new Intl.DateTimeFormat(undefined, opts);
-        dateFmt = new Intl.DateTimeFormat(undefined, { weekday: "long", day: "numeric", month: "long" });
+        dateFmt = new Intl.DateTimeFormat(undefined, lookSeen.dateStyle === "short" ? { weekday: "short", day: "numeric", month: "short" } : { weekday: "long", day: "numeric", month: "long" });
       }
 
       function greeting(h) {
@@ -58,6 +65,10 @@
       // The day period (AM, PM) and seconds are drawn smaller, so the hour
       // and minute carry the widget.
       function draw() {
+        if (W.look() !== lookSeen) {
+          config = W.normaliseConfig(W.get("clock"), ctx.rawConfig ? ctx.rawConfig() : config);
+          formats();
+        }
         const now = new Date();
         const parts = timeFmt.formatToParts(now);
         const big = parts.filter((p) => p.type !== "dayPeriod").map((p) => p.value);

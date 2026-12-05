@@ -80,11 +80,17 @@
   }
 
   // A per widget look, saved in its config, wins over the shared one.
-  function lookOf(item, key, all) {
+  function ownLook(item, key) {
     const own = item && item.config && item.config.look && item.config.look[key];
     const list = key === "radius" ? CO.schema.RADII : CO.schema.STYLES;
-    return list.includes(own) ? own : all;
+    return list.includes(own) ? own : "";
   }
+  function lookOf(item, key, all) {
+    return ownLook(item, key) || all;
+  }
+  // Where the band may anchor, in order: Canvas's content area, then the
+  // fallbacks the layout check tries when it is missing.
+  const ANCHORS = ["content", "mainRole", "mainTag", "wrapper", "mainColumns"];
 
   function createOverlay(env) {
     const { doc, win, store, data } = env;
@@ -99,6 +105,11 @@
     let firstRender = true;
     let anchor = { mode: "none" };
     let watchContent = () => {};
+    // The look worked out from the saved settings (looks.js), and what the
+    // layout check decided: extra room, the spacer kind and the anchor.
+    let look = CO.widgetLooks.resolve(settings.widgets);
+    const fix = { extra: 0, extraRail: 0, mode: "auto" };
+    let anchorKey = "";
 
     const host = doc.createElement("div");
     host.id = "coWidgetsHost";
@@ -166,7 +177,7 @@
     }
 
     function motion() {
-      return reducedMotion() ? "off" : settings.widgets.motion || "full";
+      return reducedMotion() ? "off" : look.motion || "calm";
     }
 
     // A box whose body holds the focus is never rebuilt by a re render, so
@@ -180,6 +191,9 @@
       const ctx = {
         id: item.id,
         config: W.normaliseConfig(def, item.config),
+        // The saved config as stored, for a widget whose defaults follow
+        // the shared look and need working out again when it changes.
+        rawConfig: () => (findItem(item.id) || item).config,
         doc,
         data: {
           get: () => data.get(item.id),
@@ -242,6 +256,12 @@
       if (W.edit && typeof W.edit.decorate === "function") W.edit.decorate(rec, api);
       grid.appendChild(el);
       return rec;
+    }
+
+    // The title the student typed for this widget in its settings form.
+    function ownTitle(item) {
+      const t = item.config && item.config.look && item.config.look.title;
+      return typeof t === "string" ? t.trim().slice(0, 40) : "";
     }
 
     function destroyBox(rec, animate) {
@@ -376,12 +396,24 @@
       stick();
     }
 
+    // Canvas's content area, or the first fallback anchor that is on the
+    // page. Each is a selector from the config, never guessed here.
     function contentEl() {
-      try {
-        return doc.querySelector(CO.selectors.elements.content.css);
-      } catch (_) {
-        return null;
+      for (const key of ANCHORS) {
+        const e = CO.selectors.elements[key];
+        let el = null;
+        try {
+          el = e && e.css ? doc.querySelector(e.css) : null;
+        } catch (_) {
+          el = null;
+        }
+        if (el && el.getClientRects().length) {
+          anchorKey = key;
+          return el;
+        }
       }
+      anchorKey = "";
+      return null;
     }
 
     // Where the band goes. Read from #content each time, so a collapsing
@@ -398,15 +430,18 @@
         // else (flex, grid) gets extra padding instead.
         const block = /^(block|flow-root|list-item)$/.test(cs.display);
         if (anchor.el !== el || anchor.block !== block) anchor = { el, block, padTop: px("paddingTop") };
-        const padTop = block ? px("paddingTop") : anchor.padTop;
-        // Canvas's own right padding, without the room the rail asked for.
-        const padRight = Math.max(0, px("paddingRight") - reserved);
+        const padTop = block && fix.mode !== "padding" ? px("paddingTop") : anchor.padTop;
+        // Canvas's own side padding, without the room the rail asked for.
+        const left = railSide() === "left";
+        const padRight = Math.max(0, px("paddingRight") - (left ? 0 : reserved));
+        const padLeft = Math.max(0, px("paddingLeft") - (left ? reserved : 0));
         anchor.padRight = padRight;
+        anchor.padLeft = padLeft;
         const top = r.top + sy + px("borderTopWidth") + padTop;
         return {
-          mode: "content", block, top,
-          left: r.left + sx + px("borderLeftWidth") + px("paddingLeft"),
-          width: Math.max(0, el.clientWidth - px("paddingLeft") - padRight),
+          mode: "content", block: block && fix.mode !== "padding", top, key: anchorKey, el,
+          left: r.left + sx + px("borderLeftWidth") + padLeft,
+          width: Math.max(0, el.clientWidth - padLeft - padRight),
           bottom: r.top + sy + el.clientHeight,
         };
       }
@@ -427,6 +462,15 @@
 
     // The rail's width, never more than half of the room there is, so the
     // band beside it keeps a sensible size on a smaller window.
+    function railSide() {
+      return look.railSide === "left" ? "left" : "right";
+    }
+
+    // The left edge of the rail: beside the content on the chosen side.
+    function railX(at) {
+      return railSide() === "left" ? at.left : at.left + at.width - at.railW;
+    }
+
     function railWidth(full) {
       return Math.round(Math.min(settings.widgets.railWidth || 320, Math.max(200, full / 2)));
     }
@@ -441,12 +485,14 @@
       const gap = metrics().gap;
       const rw = railOn ? railWidth(at.width) : 0;
       at.railW = rw;
-      band.style.left = Math.round(at.left) + "px";
+      const leftRail = rw && railSide() === "left";
+      band.style.left = Math.round(at.left + (leftRail ? rw + gap : 0)) + "px";
       band.style.top = Math.round(at.top) + "px";
       band.style.width = Math.round(Math.max(0, at.width - (rw ? rw + gap : 0))) + "px";
       band.dataset.anchor = at.mode;
       rail.hidden = !railOn;
-      rail.style.left = Math.round(at.left + at.width - rw) + "px";
+      rail.dataset.side = railSide();
+      rail.style.left = Math.round(railX(at)) + "px";
       rail.style.top = Math.round(at.top) + "px";
       rail.style.width = rw + "px";
       // The spot just changed, so a stuck rail is placed again from it.
@@ -459,19 +505,22 @@
       const at = placed || positionBand();
       let css = "";
       let pad = 0;
-      if (at.mode === "content" && settings.widgets.pushPage && (h > 0 || rh > 0)) {
-        const sel = CO.selectors.elements.content.css.split(",")[0].trim();
-        css = ":root{--co-band:" + (h > 0 ? h + BELOW : 0) + "px}";
+      // Overlay mode, chosen by the student or by the layout check when no
+      // spacer works, reserves nothing.
+      if (at.mode === "content" && settings.widgets.pushPage && fix.mode !== "overlay" && (h > 0 || rh > 0)) {
+        const sel = CO.selectors.elements[at.key || "content"].css.split(",")[0].trim();
+        css = ":root{--co-band:" + (h > 0 ? h + BELOW + fix.extra : 0) + "px}";
         if (h > 0) {
           css += at.block
             ? sel + "::before{content:\"\"!important;display:block!important;height:var(--co-band,0px)!important;float:none!important;margin:0!important;padding:0!important}"
             : sel + "{padding-top:calc(var(--co-band,0px) + " + anchor.padTop + "px)!important}";
         }
-        // The rail column: room on the right, and the content is at least
+        // The rail column: room on its side, and the content is at least
         // as tall as the rail, so the rail never runs into the footer.
         if (rh > 0) {
-          pad = at.railW + metrics().gap;
-          css += ":root{--co-rail:" + pad + "px}" + sel + "{padding-right:calc(var(--co-rail,0px) + " + anchor.padRight + "px)!important;min-height:" + (rh + BELOW) + "px}";
+          pad = at.railW + metrics().gap + fix.extraRail;
+          const side = railSide() === "left" ? "left" : "right";
+          css += ":root{--co-rail:" + pad + "px}" + sel + "{padding-" + side + ":calc(var(--co-rail,0px) + " + (side === "left" ? anchor.padLeft : anchor.padRight) + "px)!important;min-height:" + (rh + BELOW) + "px}";
         }
       }
       if (css === spacerCss) return;
@@ -510,11 +559,11 @@
       if (mode === "fixed") {
         rail.style.position = "fixed";
         rail.style.top = STICK + "px";
-        rail.style.left = Math.round(at.left + at.width - at.railW - (win.scrollX || 0)) + "px";
+        rail.style.left = Math.round(railX(at) - (win.scrollX || 0)) + "px";
       } else {
         rail.style.position = "";
         rail.style.top = Math.round(mode === "end" ? top : at ? at.top : 0) + "px";
-        if (at) rail.style.left = Math.round(at.left + at.width - at.railW) + "px";
+        if (at) rail.style.left = Math.round(railX(at)) + "px";
       }
     }
     let stickQueued = false;
@@ -563,6 +612,41 @@
       }
     }
 
+    // The look on the frame: attributes for the CSS and three variables
+    // (accent, surface share, blur). Animations follow the switches.
+    function paintLook(lvl) {
+      const L = CO.widgetLooks;
+      for (const [k, v] of Object.entries(L.frameAttrs(look))) frame.dataset[k] = v;
+      const a = L.anims(look, lvl);
+      frame.dataset.aEnter = a.enter ? "1" : "0";
+      frame.dataset.aLift = a.lift ? "1" : "0";
+      frame.dataset.aCount = a.countUp ? "1" : "0";
+      frame.dataset.aRing = a.ringAnim ? "1" : "0";
+      const accent = L.accentCss(look);
+      if (accent) frame.style.setProperty("--wa", accent);
+      else frame.style.removeProperty("--wa");
+      const see = look.opacity < 100;
+      frame.dataset.see = see ? "1" : "0";
+      frame.style.setProperty("--wop", look.opacity + "%");
+      if (see && look.blur > 0) frame.style.setProperty("--wbf", "blur(" + look.blur + "px) saturate(1.5)");
+      else frame.style.removeProperty("--wbf");
+    }
+
+    // One widget's own title, hidden title and accent colour.
+    function paintBox(rec, item) {
+      const l = (item.config && item.config.look) || {};
+      rec.el.classList.toggle("noTitle", l.hideTitle === true);
+      const c = typeof l.accent === "string" && CO.colour && CO.colour.normalise ? CO.colour.normalise(l.accent) : null;
+      if (c) rec.el.style.setProperty("--wa", c);
+      else rec.el.style.removeProperty("--wa");
+      const title = ownTitle(item);
+      if ((rec.ownTitle || "") !== title) {
+        rec.ownTitle = title;
+        rec.title.textContent = title || rec.label;
+        rec.el.setAttribute("aria-label", title || rec.label);
+      }
+    }
+
     function render(opts = {}) {
       // A drag shows its own preview; a resize or a timer must not snap
       // the other widgets back to the saved layout halfway through it.
@@ -572,14 +656,17 @@
       }
       const rid = routeId();
       const isEditing = editing();
+      look = CO.widgetLooks.resolve(settings.widgets);
       const lvl = motion();
       W.setMotion(lvl);
+      W.setLook(look, CO.widgetLooks.anims(look, lvl));
       frame.dataset.motion = lvl;
       frame.classList.toggle("editing", isEditing);
-      frame.dataset.density = settings.widgets.density;
+      frame.dataset.density = look.density;
       frame.dataset.solid = solidGlass() ? "1" : "";
-      frame.dataset.radius = settings.widgets.radius || "round";
-      frame.dataset.style = settings.widgets.style || "raised";
+      frame.dataset.radius = look.radius;
+      frame.dataset.style = look.style;
+      paintLook(lvl);
       tidySaved();
       const want = isHidden() && !isEditing ? [] : settings.widgets.items.filter((i) => W.shouldShow(i, rid));
       columns = columnsFor(viewport().w);
@@ -612,8 +699,13 @@
           updateBox(rec, item);
         }
         rec.el.style.opacity = String(item.opacity);
-        rec.el.dataset.radius = lookOf(item, "radius", settings.widgets.radius);
-        rec.el.dataset.style = lookOf(item, "style", settings.widgets.style);
+        rec.el.dataset.radius = lookOf(item, "radius", look.radius);
+        rec.el.dataset.style = lookOf(item, "style", look.style);
+        // data-own marks a style chosen for this widget alone, so only that
+        // one overrides the look's surface.
+        if (ownLook(item, "style")) rec.el.dataset.own = "1";
+        else delete rec.el.dataset.own;
+        paintBox(rec, item);
         rec.rail = Boolean(item.rail);
       }
       for (const [zone, list] of [[grid, view], [railGrid, railView]]) {
@@ -636,6 +728,7 @@
       if (before) flip(before, opts.ms, opts.easing);
       firstRender = false;
       capLoops();
+      if (W.layoutCheck) check.soon();
       if (W.edit && typeof W.edit.afterRender === "function") W.edit.afterRender(api, rid);
     }
 
@@ -678,6 +771,25 @@
       render(opts);
       save();
     }
+
+    // The layout check: measures the real page after each layout and fixes
+    // what it can (layoutCheck.js). Its result goes to the health report.
+    const check = W.layoutCheck ? W.layoutCheck.create({
+      doc, win, band, rail, fix,
+      anchor: () => (placed && placed.mode === "content" ? placed : null),
+      anchorKey: () => anchorKey,
+      railOn: () => railOn,
+      railSide,
+      pushing: () => Boolean(settings.widgets.pushPage) && spacerCss !== "",
+      wanted: () => Boolean(settings.widgets.pushPage),
+      route: routeId,
+      relayout: () => {
+        spacerCss = "";
+        placed = null;
+        render({ quiet: true });
+      },
+    }) : { soon() {}, stop() {}, reset() {} };
+    cleanups.push(() => check.stop());
 
     function destroy() {
       for (const rec of [...boxes.values()]) destroyBox(rec);
@@ -737,6 +849,7 @@
       if (win.location.pathname !== lastPath) {
         lastPath = win.location.pathname;
         anchor = { mode: "none" };
+        check.reset();
         if (typeof env.onRoute === "function") env.onRoute();
         render({ quiet: true });
         return;
@@ -759,6 +872,7 @@
       get railOn() { return railOn; },
       get folded() { return folded; },
       get columns() { return columns; },
+      get look() { return look; },
       metrics, data, viewport, findItem, routeId, render, update, save, destroy, on, show, commit, motion, flip, rects,
       make: (tag, cls, text) => make(doc, tag, cls, text),
       announce(text) {

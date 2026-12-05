@@ -96,7 +96,12 @@
     const l = {};
     if ((S.RADII || []).includes(look.radius)) l.radius = look.radius;
     if ((S.STYLES || []).includes(look.style)) l.style = look.style;
-    if (l.radius || l.style) out.look = l;
+    // Its own title, a hidden title and an accent colour too.
+    if (typeof look.title === "string" && look.title.trim()) l.title = look.title.trim().slice(0, 40);
+    if (look.hideTitle === true) l.hideTitle = true;
+    const accent = typeof look.accent === "string" && CO.colour && CO.colour.normalise ? CO.colour.normalise(look.accent) : null;
+    if (accent) l.accent = accent.slice(0, 7);
+    if (Object.keys(l).length) out.look = l;
     return out;
   }
 

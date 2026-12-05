@@ -64,6 +64,20 @@
   function setMotion(v) {
     level = v === "calm" || v === "off" ? v : "full";
   }
+  // The resolved look and which animations may run, for widgets that read
+  // a preference (the clock format) or start an animation in script.
+  let lookNow = null;
+  let animNow = { enter: true, lift: true, countUp: true, ringAnim: true };
+  function setLook(l, a) {
+    lookNow = l;
+    animNow = a || animNow;
+  }
+  function look() {
+    return lookNow || (CO.widgetLooks ? CO.widgetLooks.LOOKS.calm : {});
+  }
+  function anim(name) {
+    return level !== "off" && animNow[name] === true;
+  }
 
   // A ring drawn with a 100 unit path length, so a fraction is a dash.
   function ring(doc, size, width, cls) {
@@ -78,6 +92,21 @@
       set(f) {
         const v = Math.max(0, Math.min(1, Number(f) || 0)) * 100;
         arc.setAttribute("stroke-dasharray", v.toFixed(2) + " 100");
+      },
+    };
+  }
+
+  // The quiet stand in for a ring: a thin bar, shown when rings are off.
+  function thinBar(doc) {
+    const el = doc.createElement("span");
+    el.className = "thinBar";
+    el.setAttribute("aria-hidden", "true");
+    const fill = doc.createElement("span");
+    el.appendChild(fill);
+    return {
+      el,
+      set(f) {
+        fill.style.transform = "scaleX(" + Math.max(0, Math.min(1, Number(f) || 0)).toFixed(3) + ")";
       },
     };
   }
@@ -113,7 +142,7 @@
       el.classList.remove("counting");
       el.textContent = format(value);
     };
-    if (el.dataset.counted === "1" || level === "off" || !win || doc.hidden || !Number.isFinite(value)) {
+    if (el.dataset.counted === "1" || !anim("countUp") || !win || doc.hidden || !Number.isFinite(value)) {
       el.dataset.counted = "1";
       done();
       return;
@@ -178,5 +207,5 @@
     return () => colourWatch.delete(fn);
   }
 
-  Object.assign(W, { shareColours, colourFor, watchColours, allClear, icon, ICONS, motion, setMotion, ring, skeleton, countUp, roll, svgEl: svg });
+  Object.assign(W, { shareColours, colourFor, watchColours, allClear, icon, ICONS, motion, setMotion, setLook, look, anim, ring, thinBar, skeleton, countUp, roll, svgEl: svg });
 })();

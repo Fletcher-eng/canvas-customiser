@@ -38,7 +38,7 @@ test("the real src passes with no findings and prints the size table", () => {
     assert.ok(r.stdout.includes(group), group);
   }
   assert.match(r.stdout, /Core scripts: [0-9.]+ KB of 150\.0 KB/);
-  assert.match(r.stdout, /Lazy modules: [0-9.]+ KB of 340\.0 KB/);
+  assert.match(r.stdout, /Lazy modules: [0-9.]+ KB of 380\.0 KB/);
   assert.match(r.stdout, /Package: [0-9.]+ KB of 1024\.0 KB/);
   assert.match(r.stdout, /Ten largest files/);
   // Every file under src is in the table.

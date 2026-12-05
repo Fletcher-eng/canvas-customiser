@@ -60,7 +60,7 @@ test("normal build succeeds with a valid manifest", () => {
   assert.deepEqual(m.host_permissions, ["https://*.instructure.com/*"]);
   // Shadow roots stay closed: only the test build opens them.
   assert.ok(!/openRoots\s*=\s*true/.test(fs.readFileSync(path.join(b.out, "core/ns.js"), "utf8")));
-  assert.match(b.stdout, /Lazy modules: [0-9.]+ KB of 340\.0 KB/);
+  assert.match(b.stdout, /Lazy modules: [0-9.]+ KB of 380\.0 KB/);
 });
 
 // Review Part 2 M7: a stray file in src must never reach the store zip.

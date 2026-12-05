@@ -30,6 +30,11 @@
   // An opaque tint over the surface, for anything with words on it, so the
   // contrast never depends on whatever Canvas paints behind the band.
   const solid = (c, pct) => "color-mix(in srgb," + c + " " + pct + "%," + SURFACE + ")";
+  // The accent for stripes, rings and chips; the look may swap it for the
+  // school's colour or one the student picked. Never used for text.
+  const WA = "var(--wa," + ACCENT + ")";
+  // One soft shadow for the calm look, the old layered one for strong.
+  const SOFT = "0 4px 18px -8px rgba(16,24,40,.16)";
   const SHADOW = "0 1px 2px rgba(16,24,40,.06),0 6px 16px -6px rgba(16,24,40,.12)";
   const SHADOW_UP = "0 2px 4px rgba(16,24,40,.08),0 14px 28px -10px rgba(16,24,40,.22)";
   const SHADOW_LIFT = "0 8px 16px rgba(16,24,40,.12),0 28px 48px -16px rgba(16,24,40,.36)";
@@ -38,6 +43,10 @@
   const MOVES = "@media (prefers-reduced-motion: no-preference){";
   const ON = ".frame:not([data-motion=off]) ";
   const FULL = ".frame[data-motion=full] ";
+  // The header wash of the gradient style, fading into the surface so the
+  // title keeps the same contrast as on a plain card.
+  const WASH = "linear-gradient(180deg,color-mix(in srgb," + SURFACE + " 52%,transparent)," + SURFACE + " 84px) 0 0/100% 100% no-repeat,"
+    + "var(--co-gradient,linear-gradient(120deg," + ACCENT + ",color-mix(in srgb," + ACCENT + " 30%," + SURFACE + "))) 0 0/100% 84px no-repeat";
 
   CO.widgetStyles = [
     ":host{all:initial}",
@@ -55,44 +64,69 @@
     ".dragFrom{z-index:3}",
     // Corner sizes: boxes, the parts inside them, and chips. Pill keeps
     // chips and check boxes fully round.
-    "[data-radius]{--r:16px;--ri:12px;--rc:999px}",
+    "[data-radius]{--r:12px;--ri:10px;--rc:999px}",
     "[data-radius=sharp]{--r:0px;--ri:0px;--rc:3px}",
     "[data-radius=soft]{--r:8px;--ri:6px;--rc:6px}",
     "[data-radius=pill]{--r:28px;--ri:18px;--rc:999px}",
 
-    // The widget card: a soft gradient from surface to raised surface, a
-    // faint top highlight and a thin stripe in the theme gradient or accent.
-    ".box{position:relative;z-index:1;pointer-events:auto;display:flex;flex-direction:column;min-width:0;min-height:0;"
-      + "background:var(--co-gradient,linear-gradient(" + ACCENT + "," + ACCENT + ")) top/100% 3px no-repeat,"
-      + "linear-gradient(180deg," + SURFACE + " 35%,color-mix(in srgb," + SURFACE + " 55%," + RAISED + ")) ;"
-      + "color:" + TEXT + ";border:1px solid " + tint(BORDER, 75) + ";border-radius:var(--r,16px);"
-      + "box-shadow:inset 0 1px 0 color-mix(in srgb," + SURFACE + " 82%,#ffffff)," + SHADOW + ";overflow:visible}",
+    // The widget card. Its surface is a set of variables the look fills
+    // in on the frame (shadow, border, stripe, sheen, tint, see through) and
+    // a widget with its own style overrides on its box, so a change of look
+    // costs a few attributes and no script work.
+    ".box{position:relative;z-index:1;pointer-events:auto;display:flex;flex-direction:column;min-width:0;min-height:0;--wsurf:var(--wbase," + SURFACE + ");"
+      + "background:var(--wstr,none) 0 0/100% 3px no-repeat,var(--wsheen,none),var(--wsurf);color:" + TEXT + ";"
+      + "border:var(--wbw,0px) solid var(--wbc,transparent);border-radius:var(--r,12px);box-shadow:var(--wsh,none);"
+      + "-webkit-backdrop-filter:var(--wbf,none);backdrop-filter:var(--wbf,none);overflow:visible}",
     ".box.formOpen,.box.peeking{z-index:6}",
-    // The other styles. Raised is the card above; flat has no edge at all,
-    // outlined only a line, glass is see through with a blur behind it and
-    // gradient washes the header in the theme gradient or the accent.
-    ".box[data-style=flat]{background:" + SURFACE + ";border-color:transparent;box-shadow:none}",
-    ".box[data-style=outlined]{background:" + SURFACE + ";border-color:" + BORDER + ";box-shadow:none}",
-    // 88 per cent surface: enough to show the blur, still enough for muted
+    ".frame[data-shadow=soft]{--wsh:" + SOFT + "}",
+    ".frame[data-shadow=strong]{--wsh:" + SHADOW + "}",
+    ".frame[data-border=hairline]{--wbw:1px;--wbc:" + tint(BORDER, 70) + "}",
+    ".frame[data-border=strong]{--wbw:1.5px;--wbc:" + BORDER + "}",
+    ".frame[data-stripe='1']{--wstr:linear-gradient(" + WA + "," + WA + ")}",
+    ".frame[data-stripe='1'][data-accent=theme]{--wstr:var(--co-gradient,linear-gradient(" + ACCENT + "," + ACCENT + "))}",
+    // Sheen: the 9B surface, a faint top highlight and a soft gradient.
+    ".frame[data-sheen='1']{--wsheen:linear-gradient(color-mix(in srgb," + SURFACE + " 82%,#ffffff),transparent) 0 1px/100% 1px no-repeat,linear-gradient(180deg,transparent 35%,color-mix(in srgb," + RAISED + " 45%,transparent))}",
+    ".frame[data-tint='1']{--wbase:color-mix(in srgb," + WA + " 5%," + SURFACE + ")}",
+    ".frame[data-style=gradient]{--wsheen:" + WASH + "}",
+    // See through: the share of surface is set on the frame from the look.
+    ".frame[data-see='1'] .box{--wsurf:color-mix(in srgb,var(--wbase," + SURFACE + ") var(--wop,100%),transparent)}",
+    // A widget's own style, chosen in its settings form, wins over the look.
+    ".box[data-own][data-style=flat]{--wsh:none;--wbw:0px}",
+    ".box[data-own][data-style=outlined]{--wsh:none;--wbw:1px;--wbc:" + BORDER + "}",
+    ".box[data-own][data-style=raised]{--wsh:" + SOFT + ";--wbw:0px}",
+    // 85 per cent surface: enough to show the blur, still enough for muted
     // text to pass contrast whatever sits behind.
-    ".box[data-style=glass]{background:color-mix(in srgb," + SURFACE + " 88%,transparent);border-color:color-mix(in srgb," + SURFACE + " 60%," + tint(BORDER, 60) + ");"
-      + "-webkit-backdrop-filter:blur(18px) saturate(1.6);backdrop-filter:blur(18px) saturate(1.6);box-shadow:inset 0 1px 0 " + tint("#ffffff", 35) + "," + SHADOW + "}",
-    // Without a blur, or when the system asks for less see through, glass is solid.
-    ".frame[data-solid='1'] .box[data-style=glass]{background:" + SURFACE + ";-webkit-backdrop-filter:none;backdrop-filter:none}",
-    "@supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){.box[data-style=glass]{background:" + SURFACE + "}}",
-    "@media (prefers-reduced-transparency: reduce){.box[data-style=glass]{background:" + SURFACE + ";-webkit-backdrop-filter:none;backdrop-filter:none}}",
-    // The wash fades into the surface, so the title keeps the same contrast
-    // as on a plain card whatever the gradient is.
-    ".box[data-style=gradient]{background:linear-gradient(180deg,color-mix(in srgb," + SURFACE + " 52%,transparent)," + SURFACE + " 84px) 0 0/100% 100% no-repeat,"
-      + "var(--co-gradient,linear-gradient(120deg," + ACCENT + ",color-mix(in srgb," + ACCENT + " 30%," + SURFACE + "))) 0 0/100% 84px no-repeat," + SURFACE + "}",
-    ".box[data-style=gradient] .typeIcon{background:color-mix(in srgb," + SURFACE + " 82%,transparent)}",
-    ".bar{display:flex;align-items:center;gap:8px;padding:10px 10px 6px 12px;min-height:40px;border-radius:var(--r,16px) var(--r,16px) 0 0;user-select:none}",
-    "[data-radius=pill] .bar{padding-left:18px;padding-right:14px}",
-    "[data-radius=pill] .body{padding-left:18px;padding-right:18px}",
-    ".typeIcon{flex:none;display:inline-grid;place-items:center;width:24px;height:24px;border-radius:8px;color:" + ACCENT + ";background:" + tint(ACCENT, 13) + "}",
+    ".box[data-own][data-style=glass]{--wop:85%;--wsurf:color-mix(in srgb,var(--wbase," + SURFACE + ") 85%,transparent);--wbf:blur(18px) saturate(1.6);--wbw:1px;--wbc:" + tint(BORDER, 60) + "}",
+    ".box[data-own][data-style=gradient]{--wsheen:" + WASH + "}",
+    // Without a blur, or when the system asks for less see through, the
+    // surface is solid.
+    ".frame[data-solid='1'] .box{--wsurf:var(--wbase," + SURFACE + ")!important;--wbf:none!important}",
+    "@media (prefers-reduced-transparency: reduce){.box{--wsurf:var(--wbase," + SURFACE + ")!important;--wbf:none!important}}",
+    ".frame[data-style=gradient] .typeIcon,.box[data-style=gradient] .typeIcon{background:color-mix(in srgb," + SURFACE + " 82%,transparent)}",
+    ".bar{display:flex;align-items:center;gap:8px;padding:12px 12px 4px 16px;min-height:40px;border-radius:var(--r,12px) var(--r,12px) 0 0;user-select:none}",
+    // Header styles: a full bar with a line under it, the title alone (the
+    // calm default), or hidden until the widget is hovered or focused.
+    ".frame[data-header=bar] .bar{padding-bottom:9px;margin-bottom:8px;border-bottom:1px solid " + tint(BORDER, 45) + ";background:" + tint(TEXT, 2.5) + "}",
+    ".frame[data-header=hidden]:not(.editing) .bar,.frame:not(.editing) .noTitle .bar{position:absolute;left:0;right:0;top:0;z-index:2;opacity:0;pointer-events:none;background:var(--wsurf," + SURFACE + ")}",
+    ".frame[data-header=hidden]:not(.editing) .box:is(:hover,:focus-within) .bar,.frame:not(.editing) .noTitle:is(:hover,:focus-within) .bar{opacity:1}",
+    ".frame[data-header=hidden]:not(.editing) .body,.frame:not(.editing) .noTitle .body{padding-top:16px}",
+    // Text size scales the widget only, never Canvas.
+    ".frame[data-text=small] .box>:is(.bar,.body){zoom:.9}",
+    ".frame[data-text=large] .box>:is(.bar,.body){zoom:1.12}",
+    "[data-radius=pill] .bar{padding-left:20px;padding-right:14px}",
+    "[data-radius=pill] .body{padding-left:20px;padding-right:20px}",
+    // Header icons: a plain line icon in the muted colour, a coloured chip
+    // (the Vivid look) or none.
+    ".typeIcon{flex:none;display:inline-grid;place-items:center;width:16px;height:16px;color:" + MUTED + "}",
+    ".frame[data-icons=chip] .typeIcon{width:24px;height:24px;border-radius:8px;color:" + WA + ";background:" + tint(WA, 13) + "}",
+    ".frame[data-icons=none] .typeIcon{display:none}",
     ".icon{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round;flex:none}",
-    ".title{flex:1;min-width:0;font-weight:650;font-size:13.5px;letter-spacing:.01em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}",
-    ".body{flex:1;overflow:auto;padding:2px 14px 14px;min-height:0;scrollbar-width:thin;container-type:inline-size}",
+    ".title{flex:1;min-width:0;font-weight:600;font-size:13px;letter-spacing:.01em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}",
+    ".frame[data-header=bar] .title{font-weight:650;font-size:13.5px}",
+    // The count in the header: quiet words, or an accent chip on a full bar.
+    ".bar .chip{background:none;color:" + MUTED + ";font-weight:550;padding:0}",
+    ".frame[data-header=bar] .bar .chip{background:" + solid(WA, 14) + ";color:" + TEXT + ";font-weight:650;padding:0 7px}",
+    ".body{flex:1;overflow:auto;padding:4px 16px 16px;min-height:0;scrollbar-width:thin;container-type:inline-size}",
     // The header bar is a container too: on a narrow widget in Customise
     // mode the tools need the room, so the type icon steps aside and the
     // title keeps its words.
@@ -127,13 +161,13 @@
     ".editing .rail.dropTarget::before{border-color:" + ACCENT + ";background:" + tint(ACCENT, 10) + "}",
     ".addTile.railEmpty{flex-direction:column;gap:4px}",
     ".addTile.railEmpty::after{content:\"or drag a widget here\";font-weight:500;font-size:12px;color:" + MUTED + "}",
-    ".editing .box{box-shadow:inset 0 1px 0 color-mix(in srgb," + SURFACE + " 82%,#ffffff)," + SHADOW_UP + "}",
+    ".editing .box{box-shadow:" + SHADOW_UP + "}",
     ".box.lifted,.box.sizing{z-index:8;box-shadow:" + SHADOW_LIFT + ";cursor:grabbing}",
     ".box.lifted .bar{cursor:grabbing}",
     ".box.lifted{scale:1.02;opacity:.96}",
     ".ghost{z-index:0;position:relative;border-radius:var(--r,16px);border:2px solid " + tint(ACCENT, 55) + ";background:" + tint(ACCENT, 14) + ";display:grid;place-items:center;pointer-events:none}",
     ".ghostLabel{padding:3px 10px;border-radius:999px;background:" + ACCENT + ";color:" + ON_ACCENT + ";font-weight:650;font-size:12px}",
-    ".addTile{z-index:1;grid-column:1/-1;pointer-events:auto;display:flex;align-items:center;justify-content:center;gap:8px;border:2px dashed " + tint(ACCENT, 50) + ";border-radius:var(--r,16px);background:" + solid(ACCENT, 5) + ";color:" + TEXT + ";font-weight:650}",
+    ".addTile{z-index:1;grid-column:1/-1;pointer-events:auto;display:flex;align-items:center;justify-content:center;gap:8px;border:1.5px dashed " + tint(ACCENT, 40) + ";border-radius:var(--r,16px);background:" + solid(ACCENT, 5) + ";color:" + TEXT + ";font-weight:650}",
     ".addTile .icon{color:" + ACCENT + "}",
     ".addTile:hover{background:" + solid(ACCENT, 11) + "}",
     ".emptyCard{z-index:1;grid-column:1/-1;grid-row:1/span 3;pointer-events:auto;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;text-align:center;padding:16px;"
@@ -181,23 +215,32 @@
     ".visuallyHidden{position:absolute!important;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0}",
     ".row{display:flex;align-items:center;gap:6px;justify-content:space-between}",
     ".badge{display:inline-block;font-size:12px;line-height:1.5;padding:0 8px;border-radius:var(--rc,999px);background:" + RAISED + ";border:1px solid " + tint(BORDER, 80) + ";white-space:nowrap;font-variant-numeric:tabular-nums}",
-    ".chip{display:inline-flex;align-items:center;min-width:22px;justify-content:center;height:20px;padding:0 7px;border-radius:var(--rc,999px);font-size:12px;font-weight:650;background:" + solid(ACCENT, 14) + ";color:" + TEXT + "}",
+    ".chip{display:inline-flex;align-items:center;min-width:22px;justify-content:center;height:20px;padding:0 7px;border-radius:var(--rc,999px);font-size:12px;font-weight:650;background:" + solid(WA, 14) + ";color:" + TEXT + "}",
     ".skeleton{display:grid;gap:10px;padding-top:6px}",
     ".skLine{display:block;height:12px;border-radius:6px;background:" + tint(TEXT, 9) + "}",
     ".skLine:first-of-type{height:18px}",
     ".ring{display:block}",
     ".ringTrack{fill:none;stroke:" + tint(TEXT, 10) + "}",
-    ".ringArc{fill:none;stroke:" + ACCENT + ";stroke-linecap:round}",
+    ".ringArc{fill:none;stroke:" + WA + ";stroke-linecap:round}",
+    // Rings and gauges are off in the calm looks: a number and a thin bar instead.
+    ".frame[data-rings='0'] :is(.dueRing,.countRing,.gauge .ring){display:none}",
+    ".frame[data-rings='0'] .gauge .gpaValue{position:static;font-size:26px}",
+    ".frame[data-rings='1'] .thinBar{display:none}",
+    ".thinBar{display:block;height:4px;margin-top:8px;border-radius:4px;background:" + tint(TEXT, 10) + ";overflow:hidden}",
+    ".thinBar[hidden]{display:none}",
+    ".thinBar>span{display:block;height:100%;width:100%;background:" + WA + ";transform-origin:left}",
     ".roll{display:inline-block}",
 
     // Clock.
-    ".clock{display:flex;flex-direction:column;height:100%;min-height:0}",
+    ".clock{display:flex;flex-direction:column;justify-content:center;height:100%;min-height:0}",
     ".clockTop{display:flex;align-items:center;gap:6px;min-width:0}",
-    ".clockDot{flex:none;width:6px;height:6px;border-radius:50%;background:" + ACCENT + "}",
-    ".dayBar{margin-top:auto;flex:none;height:4px;border-radius:4px;background:" + tint(TEXT, 10) + ";overflow:hidden}",
-    ".dayFill{display:block;height:100%;background:var(--co-gradient," + ACCENT + ");transform-origin:left}",
-    ".clockGreet{font-size:12px;font-weight:650;letter-spacing:.04em;text-transform:uppercase;color:" + MUTED + ";white-space:nowrap;overflow:hidden;text-overflow:ellipsis}",
-    ".clockTime{margin:auto 0 2px;font-size:clamp(30px,17cqi,60px);font-weight:700;line-height:1.1;letter-spacing:-.02em;font-variant-numeric:tabular-nums;white-space:nowrap}",
+    ".clockDot{flex:none;width:6px;height:6px;border-radius:50%;background:" + WA + "}",
+    ".frame:not([data-sheen='1']) .clockDot,.frame[data-greeting='0'] .clockTop{display:none}",
+    ".dayBar{margin-top:12px;flex:none;height:3px;border-radius:3px;background:" + tint(TEXT, 8) + ";overflow:hidden}",
+    ".dayFill{display:block;height:100%;background:" + tint(TEXT, 30) + ";transform-origin:left}",
+    ".frame[data-sheen='1'] .dayFill{background:var(--co-gradient," + WA + ")}",
+    ".clockGreet{font-size:13px;font-weight:550;color:" + MUTED + ";white-space:nowrap;overflow:hidden;text-overflow:ellipsis}",
+    ".clockTime{margin:2px 0;font-size:clamp(30px,17cqi,60px);font-weight:700;line-height:1.1;letter-spacing:-.02em;font-variant-numeric:tabular-nums;white-space:nowrap}",
     ".clockSec{font-size:15px;font-weight:600;color:" + MUTED + ";margin-left:2px}",
     ".clockDate{color:" + MUTED + ";font-size:13px}",
 
@@ -206,8 +249,8 @@
     ".countRing{position:relative;flex:none;display:grid;place-items:center}",
     ".countRing .ring{width:60px;height:60px}",
     ".countRing .countDays{position:absolute;font-weight:700;font-size:15px;font-variant-numeric:tabular-nums}",
-    ".countNum{font-size:22px;font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap}",
-    ".countLabel{font-size:12px;font-weight:650;letter-spacing:.04em;text-transform:uppercase;color:" + MUTED + "}",
+    ".countNum{font-size:clamp(15px,9cqi,22px);font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap}",
+    ".countLabel{font-size:13px;font-weight:550;color:" + MUTED + "}",
     ".dueList,.linkList{list-style:none;margin:0;padding:0}",
     ".dueRow{align-items:center}",
     ".dueRing{position:relative;flex:none;width:30px;height:30px;display:grid;place-items:center}",
@@ -220,6 +263,11 @@
     // title and course keep the width instead of one word a line.
     "@container (max-width:190px){.dueRow{flex-wrap:wrap;row-gap:4px}.dueRow .todoMain{flex-basis:calc(100% - 38px)}.dueRow .todoMain+.badge{margin-left:38px}}",
     ".pulseDot{flex:none;width:8px;height:8px;border-radius:50%;background:#b45f06;box-shadow:0 0 0 0 " + tint("#b45f06", 50) + "}",
+    // Titles read as text and are underlined only when pointed at, the
+    // same in every widget.
+    ".dueList .todoTitle,.todo .todoTitle{color:" + TEXT + ";text-decoration:none}",
+    ".dueList a.todoTitle:is(:hover,:focus-visible),.todo a.todoTitle:is(:hover,:focus-visible){text-decoration:underline}",
+    ".dueTitle{font-weight:600}",
     ".urgency-overdue .pulseDot{background:" + DANGER + "}",
 
     // Notes.
@@ -237,10 +285,14 @@
 
     // Course cards.
     ".cards{display:grid;gap:10px;grid-template-columns:repeat(var(--cols,2),minmax(0,1fr))}",
-    ".card{position:relative;display:flex;flex-direction:column;text-decoration:none;color:" + TEXT + ";border:1px solid " + tint(BORDER, 70) + ";border-radius:var(--ri,12px);overflow:hidden;background:" + SURFACE + ";box-shadow:0 1px 2px rgba(16,24,40,.06)}",
-    ".card:hover{border-color:" + tint(ACCENT, 60) + ";box-shadow:" + SHADOW_UP + "}",
-    ".swatch{position:relative;height:44px;background-image:linear-gradient(135deg,rgba(255,255,255,.22),rgba(255,255,255,0) 55%),linear-gradient(0deg,rgba(0,0,0,.16),rgba(0,0,0,0))}",
-    ".swatch::after{content:\"\";position:absolute;right:-14px;top:-18px;width:64px;height:64px;border-radius:50%;background:rgba(255,255,255,.14)}",
+    ".card{position:relative;display:flex;flex-direction:column;text-decoration:none;color:" + TEXT + ";border:1px solid " + tint(BORDER, 55) + ";border-radius:var(--ri,10px);overflow:hidden;background:" + SURFACE + "}",
+    ".frame[data-sheen='1'] .card{border-color:" + tint(BORDER, 70) + ";box-shadow:0 1px 2px rgba(16,24,40,.06)}",
+    ".card:hover{border-color:" + tint(ACCENT, 50) + "}",
+    ".frame[data-sheen='1'] .card:hover{box-shadow:" + SHADOW_UP + "}",
+    // A flat band of the course colour; the Vivid look adds the gloss.
+    ".swatch{position:relative;height:32px}",
+    ".frame[data-sheen='1'] .swatch{height:44px;background-image:linear-gradient(135deg,rgba(255,255,255,.22),rgba(255,255,255,0) 55%),linear-gradient(0deg,rgba(0,0,0,.16),rgba(0,0,0,0))}",
+    ".frame[data-sheen='1'] .swatch::after{content:\"\";position:absolute;right:-14px;top:-18px;width:64px;height:64px;border-radius:50%;background:rgba(255,255,255,.14)}",
     ".condensed .swatch{height:10px}",
     ".condensed .swatch::after{display:none}",
     ".cardText{padding:8px 10px 10px;display:grid;grid-template-columns:minmax(0,1fr);gap:2px}",
@@ -255,7 +307,7 @@
 
     // To do.
     ".todo ul{list-style:none;margin:0;padding:0}",
-    ".todo h3,.agenda h3,.whatIf h3{display:flex;align-items:center;gap:6px;margin:10px 0 4px;font-size:12px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:" + MUTED + "}",
+    ".todo h3,.agenda h3,.whatIf h3{display:flex;align-items:center;gap:6px;margin:10px 0 2px;font-size:12.5px;font-weight:650;color:" + MUTED + "}",
     ".todoHead{display:flex;align-items:center;gap:8px;margin-bottom:2px}",
     ".todoRow{display:flex;align-items:flex-start;gap:8px;padding:7px 0;border-bottom:1px solid " + tint(BORDER, 55) + "}",
     ".todoRow:last-child{border-bottom:0}",
@@ -276,13 +328,20 @@
     ".todoMeta .todoCourse{flex:0 1 auto;min-width:0;max-width:calc(100% - 12px);overflow:hidden;text-overflow:ellipsis}",
     ".todoWhen{flex:none}",
     ".todoDot{flex:none;width:8px;height:8px;border-radius:50%;background:var(--dot," + ACCENT + ")}",
-    ".todoKind{flex:none;display:inline-grid;place-items:center;width:22px;height:22px;margin-top:-1px;border-radius:var(--ri,8px);color:var(--dot," + ACCENT + ");background:color-mix(in srgb,var(--dot," + ACCENT + ") 13%,transparent)}",
+    // Kind icons are muted; the Vivid look tints them in the course colour.
+    ".todoKind{flex:none;display:inline-grid;place-items:center;width:22px;height:22px;margin-top:-1px;border-radius:var(--ri,8px);color:" + MUTED + "}",
+    ".frame[data-icons=chip] .todoKind{color:var(--dot," + ACCENT + ");background:color-mix(in srgb,var(--dot," + ACCENT + ") 13%,transparent)}",
     ".todoKind .icon{width:14px;height:14px}",
     ".todoSide{flex:none;display:flex;flex-direction:column;align-items:flex-end;gap:3px}",
     ".todoPts{font-size:11px;font-weight:650;color:" + MUTED + "}",
-    ".todo h3 .chip{height:18px;min-width:18px;font-size:11px;letter-spacing:0;background:" + tint(TEXT, 8) + "}",
-    ".todo h3.g-overdue .chip{background:" + DANGER + ";color:var(--co-bg, #ffffff)}",
-    ".todo h3.g-today .chip{background:#b45f06;color:#ffffff}",
+    ".todo h3 .chip{height:18px;min-width:18px;font-size:11px;letter-spacing:0;background:none;color:inherit;padding:0 2px}",
+    ".frame[data-due=chips] .todo h3 .chip{background:" + tint(TEXT, 8) + ";padding:0 7px}",
+    ".frame[data-due=chips] .todo h3.g-overdue .chip{background:" + DANGER + ";color:var(--co-bg, #ffffff)}",
+    ".frame[data-due=chips] .todo h3.g-today .chip{background:#b45f06;color:#ffffff}",
+    ".todo h3.g-overdue{color:" + DANGER + "}",
+    // Fine tune switches for the To do parts.
+    ".frame[data-td-chips='0'] .todo .todoSide .badge,.frame[data-td-points='0'] .todo .todoPts,.frame[data-td-dots='0'] .todo .todoDot,"
+      + ".frame[data-td-kinds='0'] .todo .todoKind,.frame[data-td-counts='0'] .todo h3 .chip{display:none}",
     // Check boxes drawn by Easel, so their shape can follow the setting:
     // a circle, a rounded square or a square. The tick is an SVG on top.
     ".cb{position:relative;flex:none;display:inline-grid;place-items:center;width:20px;height:20px;margin-top:1px}",
@@ -322,7 +381,7 @@
     // The preview card on hover or focus, beside the widget.
     ".peek{position:absolute;z-index:20;width:240px;padding:12px 14px;display:grid;gap:4px;pointer-events:none;color:" + TEXT + ";background:" + SURFACE + ";border:1px solid " + tint(BORDER, 80) + ";border-radius:var(--ri,12px);box-shadow:" + SHADOW_LIFT + ";font-size:13px}",
     ".peek[hidden]{display:none}",
-    ".peekKind{display:flex;align-items:center;gap:6px;font-size:11px;font-weight:700;letter-spacing:.05em;text-transform:uppercase;color:" + MUTED + "}",
+    ".peekKind{display:flex;align-items:center;gap:6px;font-size:12px;font-weight:600;color:" + MUTED + "}",
     ".peekTitle{font-size:15px;font-weight:700;line-height:1.3;overflow-wrap:anywhere}",
     ".peekRow{display:flex;align-items:center;gap:6px;color:" + MUTED + "}",
     ".peek .badge{justify-self:start;margin-top:4px}",
@@ -333,6 +392,11 @@
     ".urgency-overdue .badge{background:" + DANGER + ";color:var(--co-bg, #ffffff);border-color:" + DANGER + "}",
     ".urgency-today .badge{background:#b45f06;color:#ffffff;border-color:#b45f06}",
     ".urgency-soon .badge{border-color:" + ACCENT + "}",
+    // Quiet due times: plain words unless overdue or today. In To do the
+    // group heading already says how soon (Overdue in red), so the row
+    // chips would only repeat it and they go.
+    ".frame[data-due=quiet] :is(.urgency-soon,.urgency-later) .badge:not(.tagCalendar){background:none;border-color:transparent;padding:0;color:" + MUTED + "}",
+    ".frame[data-due=quiet] .todo .todoSide .badge:not(.tagCalendar){display:none}",
     ".done .todoTitle{color:" + MUTED + "}",
     ".done .todoText{background-size:100% 1.5px}",
     ".allClear{display:flex;flex-direction:column;align-items:center;text-align:center;gap:4px;padding:10px 0;color:" + MUTED + "}",
@@ -353,7 +417,8 @@
     ".gradeTable{width:100%;border-collapse:collapse;font-size:13px}",
     ".gradeTable td{padding:4px;border-bottom:1px solid " + tint(BORDER, 55) + ";font-variant-numeric:tabular-nums}",
     ".gradeTable tr:last-child td{border-bottom:0}",
-    ".gradeTable .gName{width:100%;overflow-wrap:anywhere}",
+    ".gradeTable .gName{width:100%;overflow-wrap:break-word;hyphens:auto}",
+    "@container (max-width:240px){.gradeTable .gPoints{display:none}}",
     ".gradeTable .gPct,.gradeTable .gPoints,.gradeTable .gNone{white-space:nowrap;text-align:right}",
     ".gradeTable .gLetter{font-weight:650}",
     ".whatIf select,.whatIf .wiTargetInput{max-width:100%}",
@@ -367,25 +432,25 @@
     ".trendChart svg{display:block;width:100%;height:100%;max-height:220px;overflow:visible}",
     ".trendChart .axis{stroke:" + tint(BORDER, 80) + ";stroke-width:1}",
     ".trendChart .gridLine{stroke:" + tint(BORDER, 45) + ";stroke-width:1;stroke-dasharray:3 4}",
-    ".trendChart .line{fill:none;stroke:" + ACCENT + ";stroke-width:2.5;stroke-linejoin:round;stroke-linecap:round}",
+    ".trendChart .line{fill:none;stroke:" + WA + ";stroke-width:2.5;stroke-linejoin:round;stroke-linecap:round}",
     ".trendChart .area{stroke:none}",
-    ".trendChart .last{fill:" + ACCENT + ";stroke:" + SURFACE + ";stroke-width:2}",
+    ".trendChart .last{fill:" + WA + ";stroke:" + SURFACE + ";stroke-width:2}",
     ".trendChart .halo{fill:" + ACCENT + ";opacity:0}",
     ".trendChart .tick{fill:" + MUTED + ";font-size:10px}",
 
     // Agenda: a day timeline with a now marker.
-    ".agendaList{list-style:none;margin:0;padding:0 0 0 14px;position:relative}",
+    ".agendaList{list-style:none;margin:0;padding:0 0 0 20px;position:relative}",
     ".agendaList::before{content:\"\";position:absolute;left:4px;top:6px;bottom:6px;width:2px;border-radius:2px;background:" + tint(BORDER, 70) + "}",
     ".agendaRow{position:relative;display:flex;align-items:flex-start;gap:8px;padding:4px 0}",
-    ".agendaRow::before{content:\"\";position:absolute;left:-14px;top:10px;width:10px;height:10px;border-radius:50%;background:" + SURFACE + ";border:2px solid var(--dot," + ACCENT + ")}",
+    ".agendaRow::before{content:\"\";position:absolute;left:-20px;top:7px;width:10px;height:10px;border-radius:50%;background:" + SURFACE + ";border:2px solid var(--dot," + ACCENT + ")}",
     ".agendaRow.past{opacity:.6}",
     ".agendaTime{min-width:5.2em;font-variant-numeric:tabular-nums;color:" + MUTED + ";font-size:13px}",
     ".agendaMain{flex:1;min-width:0;overflow-wrap:break-word}",
     // A narrow Agenda puts the time and source on one line and the title
     // on the next, so the title is not squeezed to a letter or two.
     "@container (max-width:260px){.agendaRow{display:grid;grid-template-columns:auto minmax(0,1fr);gap:2px 8px;align-items:center}.agendaRow>.agendaMain{grid-column:1/-1;grid-row:2}.agendaSource{justify-self:start;max-width:100%;overflow:hidden;text-overflow:ellipsis}}",
-    ".nowMark{position:relative;display:flex;align-items:center;gap:6px;margin:2px 0;font-size:11px;font-weight:700;letter-spacing:.05em;text-transform:uppercase;color:" + DANGER + "}",
-    ".nowMark::before{content:\"\";position:absolute;left:-14px;width:10px;height:10px;border-radius:50%;background:" + DANGER + "}",
+    ".nowMark{position:relative;display:flex;align-items:center;gap:6px;margin:2px 0;font-size:12px;font-weight:650;color:" + DANGER + "}",
+    ".nowMark::before{content:\"\";position:absolute;left:-20px;width:10px;height:10px;border-radius:50%;background:" + DANGER + "}",
     ".nowMark::after{content:\"\";flex:1;height:2px;border-radius:2px;background:" + tint(DANGER, 55) + "}",
     ".tagCalendar{margin-right:4px}",
 
@@ -422,35 +487,45 @@
     ":host([data-privacy]) [data-co-private]{filter:blur(var(--co-blur, 6px));user-select:none}",
     ".privacyNote{align-self:center;padding:5px 10px;border-radius:16px;background:" + ACCENT + ";color:" + ON_ACCENT + ";font-weight:650}",
 
-    // Motion. Entrances and hovers run on full and calm; loops, tilts and
-    // pulses only on full; nothing at all on off or with reduced motion.
+    // Motion. The level (full, calm, off) sets four switches the student
+    // can flip in Fine tune: entrance, hover lift, count up and ring
+    // animation, each an attribute on the frame. Hovers change the shadow or
+    // border a little at every level but off; loops, tilts and pulses run
+    // only on full; nothing at all runs with reduced motion.
     MOVES
-      + ON + ".box{transition:box-shadow .22s " + EASE + ",transform .22s " + EASE + ",scale .18s " + EASE + "}"
-      + ON + ".box:not(.lifted):not(.sizing):hover{transform:translateY(-2px)}"
-      + ON + ".box:not([data-style=flat]):not([data-style=outlined]):not(.lifted):not(.sizing):hover{box-shadow:inset 0 1px 0 color-mix(in srgb," + SURFACE + " 82%,#ffffff)," + SHADOW_UP + "}"
-      + ON + ".box[data-style=outlined]:not(.lifted):hover{border-color:" + tint(ACCENT, 55) + "}"
-      + ON + ".box.enter{animation:coRise .5s " + EASE + " var(--d,0ms) both}"
+      + ON + ".box{transition:box-shadow .22s " + EASE + ",border-color .22s " + EASE + ",transform .22s " + EASE + ",scale .18s " + EASE + "}"
+      + ".frame[data-a-lift='1'] .box:not(.lifted):not(.sizing):hover{transform:translateY(-2px)}"
+      + ".frame[data-shadow=soft]:not([data-motion=off]) .box:not(.lifted):not(.sizing):hover{--wsh:0 6px 22px -8px rgba(16,24,40,.22)}"
+      + ".frame[data-shadow=strong]:not([data-motion=off]) .box:not(.lifted):not(.sizing):hover{--wsh:" + SHADOW_UP + "}"
+      + ".frame[data-shadow=none]:not([data-motion=off]) .box:not([data-own]):not(.lifted):hover{--wbc:" + tint(ACCENT, 45) + "}"
+      + ON + ".box[data-own][data-style=outlined]:not(.lifted):hover{--wbc:" + tint(ACCENT, 55) + "}"
+      + ".frame[data-a-enter='1'][data-motion=full] .box.enter{animation:coRise .5s " + EASE + " var(--d,0ms) both}"
+      + ".frame[data-a-enter='1'][data-motion=calm] .box.enter{animation:coIn .24s ease both}"
       + ON + ".ghost{transition:none}"
-      + ON + ".card{transition:transform .18s " + EASE + ",box-shadow .18s " + EASE + "}"
-      + ON + ".card:hover{transform:translateY(-2px)}"
-      + ON + ".quickLink{transition:transform .15s " + EASE + "}"
-      + ON + ".quickLink:hover{transform:translateY(-1px)}"
-      + ON + ".roll{animation:coRoll .34s " + EASE + "}"
-      + ON + ".ringArc{transition:stroke-dasharray .8s " + EASE + "}"
+      + ON + ".card{transition:transform .18s " + EASE + ",box-shadow .18s " + EASE + ",border-color .18s}"
+      + ".frame[data-a-lift='1'] .card:hover{transform:translateY(-2px)}"
+      + ON + ".quickLink{transition:transform .15s " + EASE + ",border-color .15s}"
+      + ".frame[data-a-lift='1'] .quickLink:hover{transform:translateY(-1px)}"
+      + ".frame[data-a-count='1'] .roll{animation:coRoll .34s " + EASE + "}"
+      + ".frame[data-a-ring='1'] .ringArc{transition:stroke-dasharray .8s " + EASE + "}"
+      + ".frame[data-a-ring='1'] .thinBar>span{transition:transform .8s " + EASE + "}"
       + ON + ".todoTitle,.todoText{transition:background-size .3s " + EASE + ",color .3s}"
-      + ON + ".todoRow input[type=checkbox]:checked{animation:coPop .32s " + EASE + "}"
-      + ON + ".peek{animation:coRise .18s " + EASE + "}"
+      + FULL + ".todoRow input[type=checkbox]:checked{animation:coPop .32s " + EASE + "}"
+      + FULL + ".peek{animation:coRise .18s " + EASE + "}"
+      + ".frame[data-motion=calm] .peek{animation:coIn .15s ease}"
       + ON + ".todo[data-view=cards] .todoRow,.todo[data-view=chips] .todoRow{transition:transform .15s " + EASE + ",border-color .15s}"
-      + ON + ".todo[data-view=cards] .todoRow:hover,.todo[data-view=chips] .todoRow:hover{transform:translateX(2px);border-color:" + tint(ACCENT, 50) + "}"
-      + ON + ".trendChart .line.draw{stroke-dasharray:1;stroke-dashoffset:1;animation:coDraw 1.1s " + EASE + " .1s forwards}"
-      + ON + ".trendChart .area.draw{opacity:0;animation:coFade .6s ease .7s forwards}"
-      + ON + ".allClear svg{animation:coPop .5s " + EASE + "}"
+      + ".frame[data-a-lift='1'] .todo:is([data-view=cards],[data-view=chips]) .todoRow:hover{transform:translateX(2px)}"
+      + ON + ".todo[data-view=cards] .todoRow:hover,.todo[data-view=chips] .todoRow:hover{border-color:" + tint(ACCENT, 50) + "}"
+      + ".frame[data-a-ring='1'] .trendChart .line.draw{stroke-dasharray:1;stroke-dashoffset:1;animation:coDraw 1.1s " + EASE + " .1s forwards}"
+      + ".frame[data-a-ring='1'] .trendChart .area.draw{opacity:0;animation:coFade .6s ease .7s forwards}"
+      + FULL + ".allClear svg{animation:coPop .5s " + EASE + "}"
       + FULL + ".pulseDot.loop[data-live]{animation:coPulse 2s ease-out infinite}"
       + FULL + ".trendChart .halo.loop[data-live]{animation:coHalo 2.2s ease-out infinite;transform-box:fill-box;transform-origin:center}"
       + FULL + ".skLine.loop[data-live]{background-image:linear-gradient(90deg,transparent," + tint(SURFACE, 70) + ",transparent);background-size:200% 100%;background-repeat:no-repeat;animation:coShimmer 1.4s linear infinite}"
       + FULL + ".pet[data-state=sit] .eyeOpen{animation:coBlink 5s infinite;transform-box:fill-box;transform-origin:center}"
       + FULL + ".clockDot.loop[data-live]{animation:coTick 1s " + EASE + " infinite}"
       + "}",
+    "@keyframes coIn{from{opacity:0}to{opacity:1}}",
     "@keyframes coBlink{0%,94%,100%{transform:none}97%{transform:scaleY(.1)}}",
     "@keyframes coRise{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}",
     "@keyframes coRoll{from{opacity:0;transform:translateY(45%)}to{opacity:1;transform:none}}",
