@@ -21,7 +21,7 @@ const KNOWN_PROBLEMS = [];
 
 const CO = loadCO(["core/ns.js", "core/colour.js", "config/selectors.js", "core/tokens.js", "core/darkPresets.js",
   "core/schedule.js", "core/gradient.js", "core/keys.js", "config/schema.js", "core/themes.js", "core/themeLib.js"]);
-const STOCK = JSON.parse(fs.readFileSync(path.join(SRC, "options/stockThemes.json"), "utf8"));
+const STOCK = JSON.parse(fs.readFileSync(path.join(__dirname, "../fixtures/stockThemes.json"), "utf8"));
 const HIGH_CONTRAST = plain(CO.themeLib.applyToSettings(CO.schema.defaults(), STOCK.find((t) => t.name === "High contrast")));
 
 let env;
@@ -445,6 +445,27 @@ function expectFocus(name, got, wanted, detail) {
   found.set(id, { id, rule: "focusReturn", where: name, detail: detail + " The focus went to " + got + "." });
 }
 
+// Stage 12: the theme gallery with every card showing, a tag chip pressed
+// and a favourite starred, in light and dark.
+test("audit: the theme gallery, all cards, a pressed chip and a star, in light and dark", async () => {
+  await setSettings(env.sw, { setup: { done: true } });
+  const page = await env.ctx.newPage();
+  await page.setViewportSize({ width: 1100, height: 900 });
+  await page.goto("chrome-extension://" + env.extId + "/options/options.html");
+  await until(() => page.locator("#stockThemes li").count());
+  await page.getByRole("button", { name: "Favourite Midnight" }).click();
+  await page.locator("#galleryMore").click();
+  await until(async () => (await page.locator("#stockThemes li").count()) === 30);
+  const roots = ["section[aria-labelledby=themesHeading]"];
+  keep(await audit(page, { scope: "gallery", roots, rules: ["name", "label", "contrast", "role", "target", "ariaLabel", "live"] }));
+  await page.locator("#galleryTags").getByRole("button", { name: "Warm" }).click();
+  keep(await audit(page, { scope: "gallery Warm", roots, rules: ["name", "contrast", "target"] }));
+  await page.emulateMedia({ colorScheme: "dark" });
+  await sleep(200);
+  keep(await audit(page, { scope: "gallery dark", roots, rules: ["contrast"] }));
+  await page.close();
+});
+
 // Stage 12: the Customise drawer over Canvas, and the settings inside its
 // frame, tab by tab. The frame is audited through its own document, with
 // the page's keyboard, because key presses go to whatever has focus.
@@ -470,7 +491,7 @@ test("audit: the Customise drawer and each of its tabs, in light and dark", asyn
   // Reached with the arrow keys, the way a keyboard user gets there.
   await frame.getByRole("tab", { name: "Other" }).click();
   await frame.getByRole("tab", { name: "Other" }).press("Home");
-  keep(await audit(inFrame, { scope: "customise keyboard", start: "current", maxTabs: 120 }));
+  keep(await audit(inFrame, { scope: "customise keyboard", start: "current", maxTabs: 300 }));
   await page.emulateMedia({ colorScheme: "dark" });
   await sleep(200);
   keep(await audit(inFrame, { scope: "customise dark", rules: ["contrast"] }));

@@ -13,7 +13,7 @@ const FILES = ["core/ns.js", "core/colour.js", "config/selectors.js", "core/toke
   "options/galleryThemes.js"];
 const CO = loadCO(FILES);
 const G = CO.galleryThemes;
-const STOCK = JSON.parse(fs.readFileSync(path.join(SRC, "options/stockThemes.json"), "utf8"));
+const STOCK = JSON.parse(fs.readFileSync(path.join(__dirname, "../fixtures/stockThemes.json"), "utf8"));
 const OLD_IDS = ["classicCanvas", "midnight", "forest", "sunset", "ocean", "paper", "lavender", "highContrast"];
 const HEX = /^#[0-9a-f]{6}$/;
 

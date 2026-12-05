@@ -183,6 +183,32 @@ async function main() {
       await optionsShot("s11setup" + suffix, { ...W0(STARTER), ...extra }, false, { scrollTo: "quickSetup", hash: "#setup" });
     }
   }
+  // Stage 12: concentric rings in narrow and wide rails, the theme gallery,
+  // and the Customise drawer over Canvas on each of its tabs.
+  const ringsRail = () => [{ id: "rng00001", type: "todo", col: 0, row: 0, cols: 4, rows: 9, rail: true, config: { ...PROG, shape: "rings" } }, { id: "rng00002", type: "clock", col: 0, row: 0, cols: 6, rows: 2 }];
+  const openPanel = (tab, away) => async (pg) => {
+    await pg.locator("[data-co=customise]").click();
+    await pg.waitForFunction(() => {
+      const h = document.getElementById("coCustomiseHost");
+      const f = h && h.shadowRoot && h.shadowRoot.querySelector("iframe");
+      return f && f.style.visibility === "visible";
+    }, null, { timeout: 6000 });
+    const frame = pg.frames().find((f) => /options\/embed\.html\?nonce=/.test(f.url()));
+    if (tab) await frame.getByRole("tab", { name: tab }).click();
+    if (away) await pg.locator("#coCustomiseHost").locator("button.peek").click();
+    await sleep(500);
+  };
+  for (const [suffix, extra] of [["", {}], ["Dark", DARK]]) {
+    await shot("s12rings225" + suffix, { ...W0(ringsRail(), { ...lookOf("calm"), railWidth: 240 }), ...extra }, { height: 820 });
+    await shot("s12rings320" + suffix, { ...W0(ringsRail(), { ...lookOf("calm"), railWidth: 336 }), ...extra }, { height: 820 });
+    await optionsShot("s12gallery" + suffix, { setup: { done: true }, ...extra }, false, { scrollTo: "themesHeading" });
+    await shot("s12panel" + suffix, { ...W0(STARTER), ...extra }, { height: 820, before: openPanel(null) });
+  }
+  for (const tab of ["Look", "Widgets", "Layout", "Courses", "Other"]) {
+    await shot("s12panel" + tab, W0(STARTER), { height: 820, before: openPanel(tab) });
+  }
+  await shot("s12panelAway", W0(STARTER), { height: 820, before: openPanel(null, true) });
+
   await optionsShot("s10options", W0(STARTER), false);
   await optionsShot("s10optionsOpen", W0(STARTER), true);
   await optionsShot("s10optionsDark", { ...W0(STARTER), ...DARK }, false);

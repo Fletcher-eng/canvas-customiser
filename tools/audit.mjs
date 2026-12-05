@@ -226,6 +226,10 @@ export function audit(src) {
     if (TEXT_EXT.test(rel)) scanText(rel, readFileSync(full, "utf8"), findings);
     else if (!BINARY_EXT.test(rel)) findings.push({ rule: "fileType", file: rel, line: 0, what: "a file type the audit cannot check" });
   }
+  // The build writes options/embed.html as a copy of the settings page, so
+  // the package holds that page twice even though the source holds it once.
+  const settingsPage = files.find((f) => f.rel === "options/options.html");
+  if (settingsPage && !files.some((f) => f.rel === "options/embed.html")) files.push({ rel: "options/embed.html", size: settingsPage.size, group: settingsPage.group });
   files.sort((a, b) => (a.group === b.group ? a.rel.localeCompare(b.rel) : a.group.localeCompare(b.group)));
   const sum = (pick) => files.filter(pick).reduce((s, f) => s + f.size, 0);
   const totals = {

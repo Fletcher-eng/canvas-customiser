@@ -49,7 +49,8 @@ test("using the stock Midnight theme repaints an open tab and records it", async
   await setSettings(env.sw, {});
   const canvas = await openCanvas();
   const options = await openOptions();
-  assert.equal(await options.locator("#stockThemes li").count(), 8);
+  // The gallery opens on its first three rows of 30 themes.
+  assert.equal(await options.locator("#stockThemes li").count(), 9);
   await options.getByRole("button", { name: "Use Midnight" }).click();
   assert.equal(await waitFor(() => getBg(canvas), "rgb(13, 27, 42)"), "rgb(13, 27, 42)");
   const s = await getLocal(env.sw, "settings");

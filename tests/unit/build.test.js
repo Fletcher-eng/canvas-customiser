@@ -256,7 +256,6 @@ test("no en or em dashes anywhere in the project text", () => {
 const FETCH_ALLOWED = path.join(ROOT, "src", "api", "canvasApi.js");
 // The Google font download, checked on its own below once it exists.
 const FONT_FETCH = path.join(ROOT, "src", "options", "fontsFetch.js");
-const STOCK_READER = path.join(ROOT, "src", "options", "themesPanel.js");
 // Calendar feeds, fetched only in the service worker, checked on its own below.
 const FEED_FETCH = path.join(ROOT, "src", "background", "feeds.js");
 
@@ -268,12 +267,6 @@ test("no network APIs in src outside the Canvas data client", () => {
       assert.ok(!text.includes(bad), f + " " + bad);
     }
     if (f === FETCH_ALLOWED || f === FONT_FETCH || f === FEED_FETCH) continue;
-    if (f === STOCK_READER) {
-      // Only the packaged stock theme file, read from inside the extension.
-      const calls = text.match(/fetch\([^)]*\)/g) || [];
-      assert.deepEqual(calls, ['fetch(ext.runtime.getURL("options/stockThemes.json")'], f);
-      continue;
-    }
     assert.ok(!text.includes("fetch("), f + " fetch(");
   }
   // The font download names only the two Google font hosts and sends no

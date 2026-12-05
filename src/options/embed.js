@@ -93,7 +93,24 @@
     if (e.key === "Escape" && !e.defaultPrevented) tell("close");
   });
 
+  // The page follows Canvas's own dark mode rather than the system's, so
+  // the drawer matches the page around it. Worked out from the settings
+  // here; nothing is read from the Canvas page.
+  const deviceDark = window.matchMedia("(prefers-color-scheme: dark)");
+  async function followCanvas() {
+    const { settings } = await CO.getStore().load();
+    const dark = CO.schedule.isDark(settings.appearance, new Date(), deviceDark.matches);
+    document.documentElement.dataset.scheme = dark ? "dark" : "light";
+  }
+  const follow = () => followCanvas().catch(() => {});
+  CO.ext.storage.onChanged.addListener((changes, area) => {
+    if (area === "local" && changes[CO.KEYS.settings]) follow();
+  });
+  deviceDark.addEventListener("change", follow);
+
   show("themes", false);
   CO.embedTabs = { TABS, show };
-  tell("ready");
+  // Ready only once the colours are right, so the drawer never flashes the
+  // wrong scheme.
+  follow().then(() => tell("ready"));
 })();

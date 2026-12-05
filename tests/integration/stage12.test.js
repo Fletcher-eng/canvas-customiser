@@ -421,3 +421,133 @@ test("the settings page as its own tab is still the full page, and reduced motio
   assert.equal(t, "0s");
   await page.close();
 });
+
+test("the settings in the drawer follow Canvas's dark mode, not the system's, and switch when it changes", async () => {
+  await setSettings(env.sw, { ...CLOCK(), appearance: { mode: "on", preset: "dark" } });
+  const { page } = await openPage(env, base + "/");
+  const frame = await openFromDock(page);
+  const scheme = () => frame.evaluate(() => [document.documentElement.dataset.scheme, getComputedStyle(document.body).backgroundColor]);
+  assert.deepEqual(await scheme(), ["dark", "rgb(31, 36, 40)"]);
+  await frame.locator("#tab_look").click();
+  await env.sw.evaluate(async () => {
+    const { settings } = await chrome.storage.local.get("settings");
+    settings.appearance.mode = "off";
+    await chrome.storage.local.set({ settings });
+  });
+  assert.deepEqual(await waitFor(scheme, ["light", "rgb(255, 255, 255)"]), ["light", "rgb(255, 255, 255)"]);
+  await page.close();
+});
+
+// Task 3: the theme gallery.
+async function openGallery() {
+  const options = await env.ctx.newPage();
+  await options.goto(settingsUrl());
+  await options.locator("#stockThemes li").first().waitFor();
+  return options;
+}
+const getSettings = async () => (await env.sw.evaluate(() => chrome.storage.local.get("settings"))).settings;
+const cardNames = (options) => options.locator("#stockThemes .themeName").allTextContents();
+
+test("the gallery starts with three rows, and search, tag chips and Show all find themes", async () => {
+  await setSettings(env.sw, {});
+  const options = await openGallery();
+  assert.equal(await options.locator("#stockThemes li").count(), 9);
+  assert.equal(await options.locator("#galleryCount").textContent(), "30 themes");
+  // Each card shows a little Canvas page in the theme's colours, hidden from screen readers.
+  assert.equal(await options.locator("#stockThemes li .mini[aria-hidden=true]").count(), 9);
+  await options.getByRole("button", { name: "Show all 30 themes" }).click();
+  assert.equal(await options.locator("#stockThemes li").count(), 30);
+  assert.equal(await options.evaluate(() => document.activeElement.getAttribute("aria-label")), "Use " + (await cardNames(options))[9]);
+  assert.equal(await options.locator("#galleryMore").isVisible(), false);
+  await options.locator("#gallerySearch").fill("  OCEAN ");
+  assert.deepEqual(await cardNames(options), ["Ocean"]);
+  assert.equal(await options.locator("#galleryCount").textContent(), "1 of 30 themes");
+  await options.locator("#gallerySearch").fill("zzzz");
+  assert.equal(await options.locator("#stockThemes li").count(), 0);
+  assert.equal(await options.locator("#galleryCount").textContent(), "No themes match. Try another word.");
+  await options.locator("#gallerySearch").fill("");
+  const dark = options.locator("#galleryTags").getByRole("button", { name: "Dark", exact: true });
+  await dark.click();
+  assert.equal(await dark.getAttribute("aria-pressed"), "true");
+  const tags = await options.locator("#stockThemes .cardTags").allTextContents();
+  assert.ok(tags.length > 3 && tags.every((t) => t.split(", ").includes("Dark")), tags.join(" / "));
+  await options.locator("#galleryTags").getByRole("button", { name: "All" }).click();
+  await options.close();
+});
+
+test("favourites are kept on this device, survive a reload and have their own chip", async () => {
+  await setSettings(env.sw, {});
+  let options = await openGallery();
+  await options.locator("#galleryTags").getByRole("button", { name: "Favourites" }).click();
+  assert.equal(await options.locator("#galleryCount").textContent(), "No favourites yet. Tap the star on a theme to keep it here.");
+  await options.locator("#galleryTags").getByRole("button", { name: "All" }).click();
+  const star = options.getByRole("button", { name: "Favourite Midnight" });
+  assert.equal(await star.getAttribute("aria-pressed"), "false");
+  await star.click();
+  assert.equal(await waitFor(() => options.getByRole("button", { name: "Favourite Midnight" }).getAttribute("aria-pressed"), "true"), "true");
+  assert.deepEqual(await env.sw.evaluate(() => chrome.storage.local.get("galleryFavourites")), { galleryFavourites: ["midnight"] });
+  await options.close();
+  options = await openGallery();
+  await options.locator("#galleryTags").getByRole("button", { name: "Favourites" }).click();
+  assert.deepEqual(await cardNames(options), ["Midnight"]);
+  await options.getByRole("button", { name: "Favourite Midnight" }).click();
+  await waitFor(() => options.locator("#stockThemes li").count(), 0);
+  await options.close();
+});
+
+test("Use paints Canvas, Remix saves an editable copy and opens Colours, and a shared code round trips", async () => {
+  await setSettings(env.sw, {});
+  const { page } = await openPage(env, base + "/courses/1/assignments/2");
+  const bg = () => page.evaluate(() => getComputedStyle(document.body).backgroundColor);
+  const options = await openGallery();
+  await options.getByRole("button", { name: "Use Midnight" }).click();
+  assert.equal(await waitFor(bg, "rgb(13, 27, 42)"), "rgb(13, 27, 42)");
+  assert.equal((await getSettings()).activeThemeId, "stockMidnight");
+  assert.equal(await options.locator("#stockThemes li[data-active='1'] .themeName").textContent(), "Midnight");
+  // Remix: a copy in My themes, on at once, with the colour editor in focus.
+  await options.getByRole("button", { name: "Remix Paper" }).click();
+  await options.locator("#savedThemes li", { hasText: "Paper remix" }).waitFor();
+  assert.equal(await options.evaluate(() => document.activeElement.id), "coloursHeading");
+  const s = await getSettings();
+  assert.match(s.activeThemeId, /^[a-z0-9]{8}$/);
+  assert.equal(await waitFor(bg, "rgb(250, 248, 243)"), "rgb(250, 248, 243)");
+  await options.getByRole("button", { name: "Remix Paper" }).click();
+  await options.locator("#savedThemes li", { hasText: "Paper remix 2" }).waitFor();
+  // Share code: the code for Fjord, pasted back, puts Fjord's colours on.
+  await options.getByRole("button", { name: "Share code for Fjord" }).click();
+  const code = await waitFor(async () => (await options.locator("#code_themeText").inputValue()) || null, "never");
+  assert.ok(code && code.length > 20);
+  assert.match(await options.locator("#themeStatus").textContent(), /code for Fjord/);
+  await options.locator("#code_themeCheck").click();
+  await options.locator("#code_themePreview").waitFor();
+  assert.match(await options.locator("#code_themeWords").textContent(), /^Fjord changes your/, await options.locator("#themeStatus").textContent());
+  await options.locator("#code_themeUse").click();
+  const fjord = await options.evaluate(() => globalThis.CO.galleryThemes.get("fjord").theme.darkColours.bg);
+  assert.equal(await waitFor(async () => (await getSettings()).theme.darkColours.bg, fjord), fjord);
+  await options.close();
+  await page.close();
+});
+
+test("Surprise me puts on a different theme, and Undo puts the last look back exactly", async () => {
+  await setSettings(env.sw, { look: { font: { family: "Georgia", source: "system", size: 110, weight: 0, lineHeight: 1.5 } } });
+  const options = await openGallery();
+  await options.locator("#gallerySearch").fill("ocean");
+  await options.getByRole("button", { name: "Use Ocean" }).click();
+  await waitFor(async () => (await getSettings()).activeThemeId, "stockOcean");
+  const before = await getSettings();
+  assert.equal(await options.locator("#galleryUndo").isVisible(), false);
+  await options.locator("#gallerySurprise").click();
+  await options.locator("#galleryUndo").waitFor();
+  const after = await waitFor(async () => { const x = await getSettings(); return x.activeThemeId !== "stockOcean" ? x : null; }, "never");
+  assert.notEqual(after.activeThemeId, "stockOcean");
+  assert.match(await options.locator("#themeStatus").textContent(), /is on\. Undo puts your last look back\.$/);
+  await options.locator("#galleryUndo").click();
+  const back = await waitFor(async () => { const x = await getSettings(); return x.activeThemeId === "stockOcean" ? x : null; }, "never");
+  assert.deepEqual(
+    [back.theme, back.appearance.preset, back.look.gradient, back.look.font],
+    [before.theme, before.appearance.preset, before.look.gradient, before.look.font],
+  );
+  assert.equal(await options.locator("#galleryUndo").isVisible(), false);
+  assert.equal(await options.evaluate(() => document.activeElement.id), "gallerySurprise");
+  await options.close();
+});

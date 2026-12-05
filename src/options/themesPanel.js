@@ -1,7 +1,9 @@
 /*
- * themesPanel.js: the Themes section of the settings page. It writes through
- * the same settings store as the rest of the page, whose storage listener
- * then redraws every other section, so the two never disagree.
+ * themesPanel.js: the Themes section of the settings page, apart from the
+ * gallery (galleryPanel.js): My themes, import, codes and pasted colours.
+ * It writes through the same settings store as the rest of the page, whose
+ * storage listener then redraws every other section, so the two never
+ * disagree.
  */
 (function () {
   const CO = globalThis.CO;
@@ -11,7 +13,6 @@
   const $ = (id) => document.getElementById(id);
 
   const statusEl = $("themeStatus");
-  const stockList = $("stockThemes");
   const savedList = $("savedThemes");
   const nameBox = $("themeName");
   const fileInput = $("themeFile");
@@ -20,7 +21,6 @@
   const swatches = $("paletteSwatches");
   const paletteCheck = $("paletteCheck");
 
-  let stock = [];
   let activeId = null;
   let pending = null;
 
@@ -76,7 +76,7 @@
     await render();
   }
 
-  function card(id, theme, saved) {
+  function card(id, theme) {
     const li = document.createElement("li");
     li.className = "themeCard";
     li.dataset.themeId = id;
@@ -93,33 +93,30 @@
     const actions = document.createElement("div");
     actions.className = "actions";
     actions.append(button("Use", "Use " + theme.name, () => use(id, theme)));
-    if (saved) {
-      actions.append(button("Duplicate", "Duplicate " + theme.name, async () => {
-        await lib.duplicate(id);
-        say(theme.name + " was copied.");
-        await render();
-      }));
-      actions.append(button("Rename", "Rename " + theme.name, async () => {
-        const next = prompt("New name for this theme", theme.name);
-        if (next === null) return;
-        await lib.rename(id, next);
-        say("The theme was renamed.");
-        await render();
-      }));
-      actions.append(button("Delete", "Delete " + theme.name, async () => {
-        if (!confirm("Delete the theme " + theme.name + "?")) return;
-        await lib.remove(id);
-        say(theme.name + " was deleted.");
-        await render();
-      }));
-    }
+    actions.append(button("Duplicate", "Duplicate " + theme.name, async () => {
+      await lib.duplicate(id);
+      say(theme.name + " was copied.");
+      await render();
+    }));
+    actions.append(button("Rename", "Rename " + theme.name, async () => {
+      const next = prompt("New name for this theme", theme.name);
+      if (next === null) return;
+      await lib.rename(id, next);
+      say("The theme was renamed.");
+      await render();
+    }));
+    actions.append(button("Delete", "Delete " + theme.name, async () => {
+      if (!confirm("Delete the theme " + theme.name + "?")) return;
+      await lib.remove(id);
+      say(theme.name + " was deleted.");
+      await render();
+    }));
     actions.append(button("Export", "Export " + theme.name, () => download(theme)));
     li.append(name, strip, actions);
     return li;
   }
 
   async function render() {
-    stockList.replaceChildren(...stock.map((t) => card(CO.themeLib.stockId(t), t, false)));
     const saved = await lib.list();
     if (!saved.length) {
       const li = document.createElement("li");
@@ -128,7 +125,7 @@
       savedList.replaceChildren(li);
       return;
     }
-    savedList.replaceChildren(...saved.map((x) => card(x.id, x.theme, true)));
+    savedList.replaceChildren(...saved.map((x) => card(x.id, x.theme)));
   }
 
   $("saveTheme").addEventListener("click", async () => {
@@ -246,17 +243,8 @@
     if (changes[CO.KEYS.themeLibrary]) render().catch(() => {});
   });
 
-  // The stock list ships inside the extension, so this reads a packaged
-  // file, never the network.
   async function start() {
-    try {
-      activeId = (await store.load()).settings.activeThemeId;
-      const res = await fetch(ext.runtime.getURL("options/stockThemes.json"));
-      const list = await res.json();
-      stock = Array.isArray(list) ? list.map((t) => CO.themeLib.validateTheme(t)).filter((r) => r.ok).map((r) => r.value) : [];
-    } catch (_) {
-      stock = [];
-    }
+    activeId = (await store.load()).settings.activeThemeId;
     await render();
   }
 

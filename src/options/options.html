@@ -50,8 +50,17 @@
     <section aria-labelledby="themesHeading" data-tab="themes">
       <h2 id="themesHeading">Themes</h2>
       <p id="themeStatus" class="status" role="status" aria-live="polite"></p>
-      <h3>Ready made</h3>
-      <ul id="stockThemes" class="themeGrid"></ul>
+      <h3 id="galleryHeading">Gallery</h3>
+      <div class="galleryBar">
+        <label for="gallerySearch" class="visuallyHidden">Search themes</label>
+        <input type="search" id="gallerySearch" placeholder="Search themes" autocomplete="off" spellcheck="false">
+        <button type="button" id="gallerySurprise">Surprise me</button>
+        <button type="button" id="galleryUndo" hidden>Undo</button>
+      </div>
+      <div id="galleryTags" class="tagChips" role="group" aria-label="Show themes tagged"></div>
+      <p id="galleryCount" class="help galleryCount" role="status" aria-live="polite"></p>
+      <ul id="stockThemes" class="themeGrid gallery" aria-labelledby="galleryHeading"></ul>
+      <button type="button" id="galleryMore" class="galleryMore" hidden>Show all themes</button>
       <h3>My themes</h3>
       <ul id="savedThemes" class="themeGrid"></ul>
       <div class="row">
