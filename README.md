@@ -9,7 +9,7 @@ Easel is not affiliated with Instructure. Canvas is a trademark of Instructure.
 Look
 
 * Your own colours for all 16 colour roles, light and dark, with a contrast report
-* Eight ready made themes, a library of your own themes, theme files to share
+* Eight ready made themes, a library of your own themes, theme files and short theme codes (`easel1:`) to share; widget looks share as look codes (`easelLook1:`)
 * Paste colour codes to get a readable palette
 * Gradient headers, a background picture (blur, strength, tint, fit), fonts from your computer or Google Fonts, text size, weight and line spacing
 
@@ -28,7 +28,10 @@ Dashboard widgets
 * Five widget looks (Calm, Minimal, Cosy, Vivid, Glass) with a live sample, and Fine tune sections for the header, surface, colour, text, To do, Clock, rail and motion; looks can be exported and imported as small files
 * Widget shapes: sharp, soft, round or pill corners, and flat, outlined, raised, glass or gradient styles, for all widgets or one at a time, plus a title, hidden title and accent colour for each widget
 * The widgets check their own layout on the page, make more room or fall back to floating over Canvas if they would cover it, and show what they measured in the popup's Layout check line
-* To do grouped into Overdue, Today, Tomorrow, This week and Later, as a list, cards or chips, with a preview on hover
+* To do grouped into Overdue, Today, Tomorrow, This week and Later (or by class, or not at all), as a list, cards or chips, with a preview on hover
+* Class progress in the To do widget: a ring, donut, square, bar or dots per class showing done out of total for a timeframe you pick; click a class to show only its tasks; an optional streak. Off in the Calm look, on in Vivid
+* Courses widget: your own name for a course ("Show as"), a picture from a file on its card, and the grade shown always, when you point at the card, or never
+* A Quick setup screen once after install: a look, dark mode, a starter layout and school colours on one screen (open it again from the popup's "Set up Easel")
 * An optional cat that walks along the bottom of the page
 
 Grades and calendars
@@ -38,7 +41,7 @@ Grades and calendars
 
 Layout and privacy
 
-* Slim main menu, hide the logo, Help item, right side panel or breadcrumbs
+* Slim main menu, hide the logo, Help item, right side panel or breadcrumbs, and hide Canvas's own To Do list while an Easel To do widget shows
 * Focus mode (with an Exit focus mode button and Escape) and compact mode
 * Privacy mode that blurs your name, picture and grades on the pages Easel knows, for screenshots (not while safe mode is on; check before you share)
 * Search with Ctrl or Cmd plus K, shortcuts you can change, a Back to top button, and Next due and Quick links widgets (see `docs/PHASE5_REPORT.md`)
@@ -124,6 +127,7 @@ Everything is stored on your device. Easel reads Canvas pages and your own Canva
 * [`docs/STORE_LISTING.md`](docs/STORE_LISTING.md): store texts and screenshot list
 * [`docs/TEST_CHECKLIST.md`](docs/TEST_CHECKLIST.md): manual checks for a real Canvas
 * [`docs/FIREFOX.md`](docs/FIREFOX.md): the Firefox build and its open questions
+* [`docs/COMPETITOR_NOTES.md`](docs/COMPETITOR_NOTES.md): what other Canvas extensions offer, and the licence caution
 * `docs/PHASE1_REPORT.md` and later: what each stage built
 
 ## Licence

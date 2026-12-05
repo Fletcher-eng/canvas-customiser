@@ -134,11 +134,17 @@ Good news first: the popup and the settings page had no problems in light or dar
 
 After the calm To do rows got shorter, a row scrolled half under the title row left a 20 pixel tick box within 12 pixels of the Move button in Customise mode. The tick box is still drawn at 20 pixels but now takes a 24 pixel click. The new Widget look cards and Fine tune controls on the options page are covered by the existing options page audits, and `KNOWN_PROBLEMS` stays empty.
 
+### 17. The Quick setup heading took focus without a ring (fixed in Stage 11, found by the `focusVisible` rule)
+
+Starting Quick setup moves the focus to its heading, so a screen reader reads the screen from the top. The heading had its outline removed, so a keyboard user could not see where the focus went. It now shows the same focus ring as everything else.
+
+Stage 11 added these to the audit, in light and dark where colour matters: the Quick setup banner and screen, the popup's "Set up Easel" button (part of the popup audit), the To do widget with class progress (donut) and a streak, with its gear form, and the Courses widget with grades shown on pointing, with its gear form. The theme and look code boxes and the Per course nickname and picture controls are inside sections the options audit already walks. Each class progress indicator is a real button with the whole sentence as its name ("Biology: 3 of 5 done this week, 1 missing") and `aria-pressed` for the class filter; the drawn shape, the short name, the number and the hover line are `aria-hidden`, so nothing is read twice. `KNOWN_PROBLEMS` stays empty.
+
 ## Counts
 
 * Blocks use: 1 (problem 1). Fixed.
 * Hard to use: 7 (problems 2 to 8). All fixed.
-* Polish: 8 (problems 9 to 16). 9 to 14 and 16 fixed; 15 needs no fix.
+* Polish: 9 (problems 9 to 17). 9 to 14, 16 and 17 fixed; 15 needs no fix.
 * Open: none.
 
 ## What the checker cannot check
@@ -154,4 +160,5 @@ After the calm To do rows got shorter, a row scrolled half under the title row l
 * The code boxes in the custom CSS and JavaScript editors type two spaces on Tab. Their hint (read through `aria-describedby`) says to press Escape first, so the walk presses Escape in a box with such a hint before the next Tab, as a person would. A box without that hint is still reported as a trap.
 * The Overdue badges come from the mock planner, whose dates are relative to now. Very close to midnight a row can move between groups, which could change which badges show.
 * Glass widgets blur the page behind them, and the checker cannot see a blurred picture, only colours. The Glass look is 72 percent solid by default (60 to 100 with the Surface opacity slider). Over a busy background picture the real contrast can be lower; raise Surface opacity or switch Style to Raised if it is hard to read.
+* A course card picture is drawn on a canvas inside the coloured band, which is decoration; the course name below it carries the text, so the picture never sits behind text.
 * The To do preview card is `aria-hidden`, because the row it belongs to already carries every fact it shows. The audit checks its contrast while it is open.

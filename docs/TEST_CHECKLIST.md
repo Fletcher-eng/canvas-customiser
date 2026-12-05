@@ -54,10 +54,19 @@ Tips:
 | A widget's gear, Look: give one widget other corners and style | Only that widget changes; "Match the rest" brings it back | [ ] |
 | To do: try Show as list, cards and chips, and each Check box shape | The list follows each choice; groups say Overdue, Today, Tomorrow, This week and Later with a count | [ ] |
 | To do: point at a row, then tab to it | A preview with the course, due time, kind and points shows, and Escape closes it | [ ] |
+| To do gear: press "Add class progress" (Stage 11) | A row of small rings, one per class with work this week, shows above the list, in each course's colour | [ ] |
+| Class progress: compare each ring with Canvas | "Biology: 3 of 5 done this week" matches what you handed in or ticked; missing work from before the week counts too (unverified: the planner's `submissions` and `missing` fields on your Canvas) | [ ] |
+| Class progress: try each Ring style (ring, donut, square, bar, dots, none) and each Timeframe | Each one draws cleanly at 225 px wide and wider; dots turn into a bar above ten items | [ ] |
+| Class progress: click a class, then click it again | Only that class's tasks show, then all of them again | [ ] |
+| To do gear: Group by class, and Due format "Date and time" | Headings are class names; due times show as dates | [ ] |
+| To do gear: switch on Streak | "Streak: 0 days, start fresh any time" at first; it grows on days everything due was done, holds on days nothing was due, and Reset puts it back | [ ] |
 | Clock: try 12 hour, seconds and date | The clock follows each setting | [ ] |
 | Notes: type `# Title`, `* item`, `* [ ] box`, `**bold**`, Done | It shows as formatted text | [ ] |
 | Countdown: pick a date | It counts down; it says Done at the time | [ ] |
 | Courses: compare with your Canvas cards | Same courses, colours and nicknames; hidden grades say Hidden | [ ] |
+| Settings, Per course: type a name in "Show as" for one course | The Courses widget, the To do strip and Ctrl+K search show your name; clear it and Canvas's nickname comes back | [ ] |
+| Settings, Per course: Choose a picture for a course (a photo from your phone is fine) | Its card in the Courses widget shows the picture across the top; Remove takes it away; the line under the table says how much of 400 KB is used. Canvas's own dashboard cards do not change (on purpose) | [ ] |
+| Courses gear: Show grade "When you point at a card" | Grades show only when you point at a card or tab to it, and stay blurred in privacy mode | [ ] |
 | Log out, log in as someone else on the same browser (a parent or friend), open the dashboard within five minutes | Their courses and grades show, never yours (unverified: the `/api/v1/users/self` answer on your Canvas) | [ ] |
 | To do: compare with the Canvas planner or To Do list | Same items and due dates, overdue first (unverified: the planner item shape) | [ ] |
 | To do: tick an item, then look in Canvas | It hides in Easel only; Canvas is unchanged | [ ] |
@@ -124,6 +133,7 @@ Tips:
 | --- | --- | --- |
 | Layout, Slim main menu | Only icons; the page content moves left to fit with no gap and no overlap (unverified: the margin is a guess) | [ ] |
 | Hide the school logo, Help item, right side panel, breadcrumbs, one at a time | Only that part goes; the page still scrolls (unverified: layout rules) | [ ] |
+| With an Easel To do widget on the dashboard, Layout, "Hide Canvas's own To Do list" (Stage 11) | Canvas's To Do list on the right goes; remove the Easel To do and it comes back. If it stays, the popup's Layout check line says "Could not find Canvas's To Do": copy the layout report and send it (unverified: Canvas's To Do markup, especially on the new dashboard) | [ ] |
 | Popup, Focus mode | Only the content shows, centred; an "Exit focus mode" button shows (unverified: layout rules) | [ ] |
 | Press Escape, or click Exit focus mode | Everything comes back | [ ] |
 | In focus mode, type in a Canvas search or filter box and press Escape | Focus mode stays on | [ ] |
@@ -180,6 +190,9 @@ Tips:
 | Import a settings file that has profiles while you have saved ones | It asks before replacing your profiles; Cancel changes nothing | [ ] |
 | Change a colour, then switch | It warns about unsaved changes first | [ ] |
 | Map the dark profile to one course | That course is dark, others and the dashboard are not, with no flash | [ ] |
+| Themes, Copy theme code; paste it on another computer or after Reset everything, Check code, Use this theme | It lists what changes and asks first; then the colours match. The code has no course names in it | [ ] |
+| Widget look, Share with a code: the same with a look code | The look comes back | [ ] |
+| After installing, open Settings (Stage 11) | A quiet "New to Easel?" banner offers Quick setup; Apply sets the look, dark mode, starter layout and school colours; it never comes back by itself; the popup's "Set up Easel" opens it again; Reset everything brings the banner back | [ ] |
 
 ## 12. Resets and safe mode
 

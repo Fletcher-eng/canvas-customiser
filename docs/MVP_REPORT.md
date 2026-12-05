@@ -13,6 +13,7 @@ Three honest warnings first:
 * **Themes:** your own colours, stock themes, a theme library you can save, share and import.
 * **Dark mode:** on, off or on a schedule (times or sunset), four dark presets, a pass that darkens hard coded white boxes, and darker tool frames.
 * **Look:** gradients (also moving), a background picture, Google fonts (after you agree), text size.
+* **New in Stage 11:** class progress (a ring, donut, square, bar or dots per class) and an optional streak in the To do widget; hide Canvas's own To Do while an Easel To do shows; theme and look codes to share by copy and paste; your own course names ("Show as"); card pictures from a file in the Courses widget; the grade on cards always, on pointing or never; and a one screen Quick setup.
 * **Widgets:** clock, notes (simple markdown), countdown, course cards, to do, agenda, GPA, What if grades, grade trend, Next due, Quick links, and a cat that walks along the page. They sit on a 12 column grid at the top of the dashboard and push Canvas's own content down. Customise widgets lets you drag them by the header, resize them in whole cells, use the keyboard, add more, or start from a ready made layout. A right rail beside the dashboard holds widgets too (it stays in view as you scroll), and every widget can have sharp, soft, round or pill corners and a flat, outlined, raised, glass or gradient style. The To do widget groups items into Overdue, Today, Tomorrow, This week and Later, shows as a list, cards or chips, and gives a preview when you point at a row.
 * **Grades:** GPA with your scale, credits and Honors or AP; What if scores and a target finder; an optional daily grade history.
 * **Calendar feeds:** any iCal link (for example Google Classroom) in the Agenda and To do widgets.
@@ -35,6 +36,8 @@ Three honest warnings first:
 5. For custom scripts: Chrome 135 or newer. In Chrome 138 and newer also turn on "Allow User Scripts" on Easel's Details page.
 
 ## Real numbers
+
+After Stage 11: `npm test` 621 passed, 0 failed; `npm run test:int` 324 passed, 0 failed; `node tools/audit.mjs` 0 findings; core scripts 149.8 KB of 150 KB, lazy modules 397.8 KB of 410 KB (the limit was 380 KB before this stage), package 841.6 KB of 1 MB. `KNOWN_PROBLEMS` is still empty.
 
 After Stage 10: `npm test` 597 passed, 0 failed; `npm run test:int` 308 passed, 0 failed; `node tools/audit.mjs` 0 findings; core scripts 149.0 KB of 150 KB, lazy modules 369.8 KB of 380 KB (the limit was 340 KB before this stage), package 776.2 KB of 1 MB. `KNOWN_PROBLEMS` is still empty.
 
@@ -68,7 +71,8 @@ Do them in this order. For each one, if it goes wrong, send back a screenshot (w
 10. **The right rail (Stage 9C).** Open Customise widgets, choose Starter layouts, Right rail. Next due and To do must sit in a column at the right of the dashboard, beside Canvas's own content and not on top of it; the dashboard cards must make room on their right. Scroll down: the rail must stay in view and stop at the end of the content. Try it with Canvas's right side panel shown and hidden (the Layout setting "Hide the right side panel"), and make the window narrower than 1000 px: the rail widgets must move into the band at the top. *Failure:* the rail covers the cards or the right side panel, a gap that stays when the rail is gone, or a rail that jumps while scrolling. Send a screenshot and the health report.
 10. **Search** (Ctrl+K) for an assignment in a course. *Failure:* nothing found that Canvas's own search finds.
 11. **Custom scripts** (if you want them): save `document.title = "Easel test";`, turn it on, reload. *Failure:* the title does not change, or the panel never says ready. Send the panel text and your Chrome version.
-12. **Firefox** (only if you want a Firefox version later).
+12. **Class progress and Canvas's To Do (Stage 11).** In the To do widget's gear press "Add class progress" and compare each class's "3 of 5 done" with your planner. Then switch on Layout, "Hide Canvas's own To Do list". *Failure:* counts that do not match what you handed in, or Canvas's To Do still showing (the popup then says "Could not find Canvas's To Do"). Send the layout report and a screenshot.
+13. **Firefox** (only if you want a Firefox version later).
 
 Everything else is in `docs/TEST_CHECKLIST.md`, section by section.
 
@@ -85,6 +89,7 @@ Everything else is in `docs/TEST_CHECKLIST.md`, section by section.
 * Everything about Firefox, including whether it sends a document id and has `userScripts.execute`.
 * The `/api/v1/users/self` answer on your Canvas, which Easel now asks once per page to keep one student's cached grades away from another.
 * Closed shadow roots: the test build keeps them open so the tests can look inside, so the closed ones were only tried in one test (the search box) and in Node.
+* Stage 11: Canvas's To Do markup that "Hide Canvas's own To Do" targets; whether the planner's `submissions` carry `submitted` and `missing` on your Canvas (class progress counts from them); `CompressionStream` and `OffscreenCanvas` WebP saving in Firefox.
 * Keyboard shortcuts on Windows with Alt (Alt+F can open the browser menu), on Macs, and on other keyboard layouts.
 
 ## What was left out on purpose
@@ -122,6 +127,32 @@ Everything else is in `docs/TEST_CHECKLIST.md`, section by section.
 5. Upload `dist/easelChrome.zip`.
 
 ## Decisions the builder made
+
+### Stage 11: class progress, hide Canvas's To Do, sharing, per course extras and Quick setup
+
+What changed:
+
+* **Class progress (Task 1).** `src/widgets/progress.js` (lazy, new) counts done out of total per class for a timeframe (today, the next 3 days, this week from Monday, the next 2 weeks, this month from the 1st) and draws one of six shapes as inline SVG or plain elements in the shadow root: ring, donut (with the number inside), square (fills from the bottom), bar, dots (one per item, a bar above ten) and none. The To do widget shows them in a strip above the list. Each class is a button named with the whole sentence ("Biology: 3 of 5 done this week, 1 missing"); clicking one shows only that class's tasks. The new options (Show for, Count toward progress, Timeframe, Due format, Highlight urgent, Show missing items, Group by, Streak) sit in two groups in the gear form, with an "Add class progress" button at the top of the form. "Done" is what the widget already knew: the planner's submitted state and planner completion, plus Easel's own ticks; missing comes from the planner's `submissions.missing`. No new Canvas request; the widget only asks the planner for a longer span when a timeframe needs it.
+* **Looks.** Two new look fields, `progress` and `ringShape`. Calm has no class progress, Minimal draws bars, Cosy donuts, Vivid turns progress on with rings. "Class progress" defaults to "As the look says", so changing the look changes it.
+* **Streak.** Days in a row with everything due that day done; a day with nothing due keeps the streak without adding to it. Stored with the widget's own data, never sent anywhere. Off by default in every look. At zero it says "0 days, start fresh any time" and has no Reset button; Reset shows once there is a streak. It costs about 2.3 KB of source with its comments and styles, a little over the 1.5 KB the plan set; it was kept because it adds nothing to the data store beyond one small object per widget, and it can be dropped by removing the streak field and its block in `todo.js`.
+* **Hide Canvas's To Do (Task 2).** A Layout switch next to "Hide the right side panel". A new core selector `canvasTodo` (status `unverified`) is only matched while the page has `data-co-todo`, which the widget overlay sets only while an Easel To do widget is on the page, so nothing is hidden without one. The layout check records whether the target was hidden or not found; the popup says "Could not find Canvas's To Do" and the layout report has a "Canvas To Do:" line.
+* **Theme and look codes (Task 3).** "Share with a code" in Themes and in Widget look: Copy, a paste box, Check code, then a preview that says what would change and asks ("Use this theme" or Cancel). A code is the checked theme or look JSON, squeezed with the browser's own `CompressionStream` (deflate) when it exists, in URL safe base64 after `easel1:` or `easelLook1:`. Pasting is as strict as importing a file, with a 4 KB cap after decoding that is enforced while inflating, so a tiny code that inflates to megabytes is refused early. A unit test proves codes hold no course names, ids, nicknames or grades.
+* **Nicknames.** "Show as" in Per course (40 characters at most) is used by the Courses widget, the class progress strip, the Next due widget, the grade widgets and Ctrl+K search. Easel's name wins, then Canvas's own nickname, then the course name. Stored in `settings.courses.names`, so it is in export and Reset everything clears it.
+* **Card pictures.** "Choose a picture" in Per course: the file is decoded, cut to 16 by 9 from the centre, made at most 480 by 270 and about 40 KB (WebP), and kept under its own storage key `coursePictures`, 400 KB in all, with a usage line and a Remove button. The Courses widget draws it on a canvas in the card's coloured band (not condensed cards), and follows changes live.
+* **Show grade.** The Courses widget's "Show grade" is now Always, When you point at a card (also on keyboard focus) or Never. Old settings (true or false) keep working. Privacy blur still applies.
+* **Quick setup (Task 4).** A quiet banner at the top of Settings until it is used or put away, and a one screen Quick setup with a live sample of each look, dark mode (Off, On, Follow my device), a starting layout (Top band, Right rail, or Nothing yet, which says "Keep what I have" when widgets exist) and school colours, then Apply or Not now. Starters go below any widgets already there. Completion is `settings.setup.done`, so Reset everything brings the banner back. The popup has a "Set up Easel" button that opens it.
+
+Decisions and deviations:
+
+* **The four tasks landed in one code commit**, then separate commits for tests and documents, because they share the same core files (schema, overlay, styles, the options page) and splitting them would have left commits that do not build.
+* **Lazy limit raised from 380 KB to 410 KB** in `tools/build.mjs` and `tools/audit.mjs` (the plan allowed 420 KB); the build and audit tests expect 410 KB. Little was trimmed first: the starter layouts moved from `editMode.js` into `looks.js` so Quick setup can share them, and the class progress options are one list shared by the widget and its tests.
+* **Core grew by about 0.8 KB** (149.0 to 149.8 KB, limit 150 KB, not raised): the `hideCanvasTodo` flag and its selector, and two capped free form objects in settings (`courses` and `setup`) that core only caps at 4000 characters and passes through; the lazy code checks every field when it reads them.
+* **Card pictures show in the Courses widget only, not on Canvas's own dashboard cards.** No verified selector maps a Canvas card to its course id, and the classic dashboard cards are not something Easel paints.
+* **The Agenda widget has no course names**, so nicknames do not change it. The To do strip uses the planner's own course name when Canvas's nickname is not known on that page (the Courses widget teaches it Canvas's nicknames when both are on the dashboard).
+* **The To Do selector targets the right side panel's To Do** (`#right-side .Sidebar__TodoListContainer`, `.todo-list-header`, `.todo-list`), worked out from the tested mock, not from a real Canvas. On the new dashboard where To Do is a tab, it finds nothing and says so.
+* **Quick setup's look samples** are real widget boxes drawn with the widget styles in a small shadow root, at 90 percent size.
+* **Changed tests**, because the behaviour changed on purpose: the lazy module list (29 modules, progress before todo), the registry test loads `progress.js`, the storage key list (19 keys with `coursePictures`), layout defaults and CSS flags include `hideCanvasTodo`, the planner item has `missing`, the build and audit tests expect 410 KB, and the safety test's "every feature on" now includes class progress, a streak, a nickname and hiding Canvas's To Do.
+* Screenshots of the mock Canvas: `docs/screens/s11*.png` (scale 1, light and dark), and `lookVivid.png` and `lookVividDark.png` taken again because Vivid now shows class progress. They were looked at three times at scale 2 and fixed in between: a dot on an empty ring, a long streak line with a big Reset button, the bar shape before the class name, the summary line under the streak and out of line with it, cramped Quick setup samples, a course card with a picture taller than its neighbours (all bands now match when one card has a picture), and a Per course table whose picture buttons wrapped.
 
 * Custom scripts are no longer registered with the browser. The page asks once its integrity gate is open, and the service worker sends them with `userScripts.execute` to that one page. This needs Chrome 135; older browsers show "cannot run custom scripts". A script that is already running is told through `easel.onSuspend` when Easel steps back, but cannot be forced to stop.
 * Course and item ids in route patterns now accept any path part (`[^/]+`), so shard and SIS ids are gated too.

@@ -4,12 +4,14 @@ Easel (working name) is a free extension that changes how Canvas LMS looks in yo
 
 ## What Easel stores
 
-Everything is saved on your device in the browser's local extension storage: your settings, saved themes and widget layout; what your widgets hold (note text, ticked tasks, What if scores); a daily grade history, only if you switch it on; the calendar feed links you paste; a background picture and Google fonts, if you choose them; and a short Network log. Profiles, custom CSS and custom scripts are stored the same way. Easel never uses sync storage, so it copies nothing to your other devices.
+Everything is saved on your device in the browser's local extension storage: your settings, saved themes and widget layout; what your widgets hold (note text, ticked tasks, What if scores); a daily grade history, only if you switch it on; the calendar feed links you paste; a background picture and Google fonts, if you choose them; and a short Network log. Profiles, custom CSS and custom scripts are stored the same way, and so are the names you give your courses ("Show as"), the pictures you choose for course cards (made small on your device first, 400 KB in all at most), a To do streak if you switch it on, and whether you finished Quick setup. Easel never uses sync storage, so it copies nothing to your other devices.
 
 Two smaller copies also stay on the device:
 
 * The Canvas page's own storage holds Easel's current page styles and a yes or no for whether Easel may paint that one site, so the theme shows at once. Canvas can read it. It holds no school addresses, grades, names or notes.
 * Canvas data the widgets read is kept in the browser's session storage until the browser closes, and reused for up to five minutes. It is filed under a scrambled code (a hash) of who is signed in, never your Canvas id itself, and it is all deleted when a different person signs in or Canvas says you are signed out. To know who is signed in, Easel asks your school's Canvas once per page (`/api/v1/users/self`). The words you type in the search box are never stored: they stay in the open tab's memory only.
+
+Theme codes and look codes are text you copy and paste yourself. Easel makes them on your device and reads them on your device; it never sends them anywhere. A code holds only colours, a dark style, a gradient, a font or widget look settings: never course names, course ids, nicknames, pictures or grades (a test checks this). Card pictures only ever come from a file you pick, never from a web address.
 
 ## What Easel reads
 
