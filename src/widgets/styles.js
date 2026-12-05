@@ -296,7 +296,9 @@
     ".frame[data-sheen='1'] .swatch::after{content:\"\";position:absolute;right:-14px;top:-18px;width:64px;height:64px;border-radius:50%;background:rgba(255,255,255,.14)}",
     ".condensed .swatch{height:10px}",
     // A picture the student chose, in place of the colour band.
-    ".swatch.pic{height:auto;aspect-ratio:16/9}",
+    // One picture makes every band in the widget the same taller height, so
+    // the cards stay one row of equal shapes; the picture is cut to fit.
+    ".body:has(.swatch.pic) .swatch:not(.condensed .swatch){height:76px}",
     ".swatch.pic::after{display:none}",
     ".swatch canvas{display:block;width:100%;height:100%;object-fit:cover}",
     // Grade only when pointed at or focused, in the same place.
@@ -445,8 +447,8 @@
     ".p-dots>span{width:7px;height:7px;border-radius:50%;box-shadow:inset 0 0 0 1.5px var(--dot," + ACCENT + ")}",
     ".p-dots>span.on{background:var(--dot," + ACCENT + ")}",
     MOVES + ".frame[data-a-ring='1'] .pFill{transition:stroke-dasharray .5s " + EASE + "}.frame[data-a-ring='1'] :is(.p-square,.p-bar)>span{transition:height .5s " + EASE + ",width .5s " + EASE + "}}",
-    ".progTip{margin:2px 6px 0;font-size:12px;color:" + MUTED + ";white-space:nowrap;overflow:hidden;text-overflow:ellipsis}",
-    ".streak{display:flex;flex-wrap:wrap;align-items:baseline;column-gap:8px;margin:2px 6px;font-size:12px;color:" + MUTED + "}",
+    ".body .progTip{margin:2px 0 0;font-size:12px;color:" + MUTED + ";white-space:nowrap;overflow:hidden;text-overflow:ellipsis}",
+    ".streak{display:flex;flex-wrap:wrap;align-items:baseline;column-gap:8px;margin:2px 0 0;font-size:12px;color:" + MUTED + "}",
     ".streak .btn{padding:0;border:0;background:none;color:" + MUTED + ";font-size:12px;font-weight:500;text-decoration:underline;text-underline-offset:2px}",
     ".formGroup{display:grid;gap:10px}",
     ".formGroup>summary{cursor:pointer;font-size:13px;font-weight:650}",

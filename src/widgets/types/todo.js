@@ -422,6 +422,7 @@
           row.addEventListener("pointerleave", back);
           row.addEventListener("focusout", back);
           if (list.length) parts.push(row);
+          parts.push(tip);
         }
         if (config.streak) {
           const d = data();
@@ -444,7 +445,6 @@
           if (r.shown > 0) chip.appendChild(reset);
           parts.push(chip);
         }
-        if (on) parts.push(tip);
         strip.replaceChildren(...parts);
       }
 

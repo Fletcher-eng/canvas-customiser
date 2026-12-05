@@ -393,6 +393,7 @@ h3 {
   border: 1px solid var(--line);
   border-radius: 14px;
 }
+.quickSetup h2 { display: inline-block; }
 .quickSetup h2:focus { outline: 2px solid var(--focus); outline-offset: 3px; border-radius: 4px; }
 .setupGroup { border: 0; margin: 12px 0 0; padding: 0; }
 .setupGroup legend { font-weight: 650; padding: 0; margin-bottom: 6px; }
@@ -433,5 +434,7 @@ h3 {
 .codePreview p { margin: 0 0 6px; }
 .codeDetails summary { cursor: pointer; padding: 6px 0; }
 .courseMap input[type="text"] { width: 10em; }
-.picCell { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.courseMap th { text-align: left; font-weight: 600; }
+.picCell { white-space: nowrap; }
+.picCell > * { vertical-align: middle; margin-right: 6px; }
 .picThumb { width: 64px; height: 36px; object-fit: cover; border-radius: 4px; border: 1px solid var(--line); }

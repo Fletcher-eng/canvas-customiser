@@ -6,7 +6,7 @@
 const fs = require("node:fs");
 const path = require("node:path");
 const { startServers } = require("./server.js");
-const { launch, setSettings, clearLocal } = require("./harness.js");
+const { launch, setSettings, setLocal, clearLocal } = require("./harness.js");
 const { loadCO, plain } = require("./load.js");
 const LOOKS = loadCO(["core/ns.js", "core/colour.js", "widgets/looks.js"]).widgetLooks;
 // The widgets settings one click on a look card would save.
@@ -112,23 +112,76 @@ async function main() {
       await shot("s10look_" + look + suffix, { ...W0(STARTER, lookOf(look)), ...extra }, { height: 820 });
     }
   }
-  async function optionsShot(name, patch, open) {
+  async function optionsShot(name, patch, open, { scrollTo = "widgetsHeading", before, local, hash = "" } = {}) {
     if (ONLY && !ONLY.has(name)) return;
     await clearLocal(env.sw);
     await setSettings(env.sw, patch);
+    if (local) await setLocal(env.sw, local);
     const op = await env.ctx.newPage();
     await op.setViewportSize({ width: 900, height: 1100 });
     // The options page follows the system colour scheme, not the Canvas preset.
     await op.emulateMedia({ reducedMotion: "reduce", colorScheme: /Dark/.test(name) ? "dark" : "light" });
-    await op.goto("chrome-extension://" + env.extId + "/options/options.html");
+    await op.goto("chrome-extension://" + env.extId + "/options/options.html" + hash);
     await sleep(800);
     if (open) await op.evaluate(() => { for (const d of document.querySelectorAll("#widgetsHeading ~ details, #widgetsHeading ~ * details")) d.open = true; });
-    await op.evaluate(() => document.getElementById("widgetsHeading").scrollIntoView());
+    await op.evaluate((id) => document.getElementById(id).scrollIntoView(), scrollTo);
+    if (before) await before(op);
     await sleep(300);
     const file = path.join(OUT, name + ".png");
     await op.screenshot({ path: file });
     console.log("wrote", file);
     await op.close();
+  }
+  // Stage 11: class progress in each shape, Calm and Vivid, narrow rails,
+  // the code boxes, the Per course panel and Quick setup.
+  const SHAPES = ["ring", "donut", "square", "bar", "dots", "none"];
+  const PROG = { progress: "on", timeframe: "2weeks", showFeeds: false };
+  const shapeItems = SHAPES.map((shape, i) => ({ id: "ring" + String(i).padStart(4, "0"), type: "todo", col: (i % 3) * 4, row: Math.floor(i / 3) * 6, cols: 4, rows: 6, config: { ...PROG, shape, title: "To do, " + shape } }));
+  const railTodo = () => [{ id: "nrw00001", type: "todo", col: 0, row: 0, cols: 4, rows: 9, rail: true, config: { ...PROG, streak: true } }, { id: "nrw00002", type: "clock", col: 0, row: 0, cols: 6, rows: 2 }];
+  for (const [suffix, extra] of [["", {}], ["Dark", DARK]]) {
+    await shot("s11shapesCalm" + suffix, { ...W0(shapeItems, lookOf("calm")), ...extra }, { height: 940 });
+    await shot("s11shapesVivid" + suffix, { ...W0(shapeItems, lookOf("vivid")), ...extra }, { height: 940 });
+    await shot("s11rail225" + suffix, { ...W0(railTodo(), { ...lookOf("calm"), railWidth: 240 }), ...extra }, { height: 820 });
+    await shot("s11rail320" + suffix, { ...W0(railTodo(), { ...lookOf("calm"), railWidth: 336 }), ...extra }, { height: 820 });
+  }
+  const picture = async (op) => op.evaluate(() => {
+    const c = document.createElement("canvas");
+    c.width = 480;
+    c.height = 270;
+    const g = c.getContext("2d");
+    const grad = g.createLinearGradient(0, 0, 480, 270);
+    grad.addColorStop(0, "#3e7c6b");
+    grad.addColorStop(1, "#d9c27a");
+    g.fillStyle = grad;
+    g.fillRect(0, 0, 480, 270);
+    g.fillStyle = "rgba(255,255,255,.35)";
+    for (let i = 0; i < 6; i++) { g.beginPath(); g.arc(60 + i * 80, 200 - i * 18, 26 + i * 4, 0, 7); g.fill(); }
+    return c.toDataURL("image/webp", 0.8);
+  });
+  if (!ONLY || [...ONLY].some((n) => n.startsWith("s11"))) {
+    const tmp = await env.ctx.newPage();
+    await tmp.goto("chrome-extension://" + env.extId + "/options/options.html");
+    const url = await picture(tmp);
+    await tmp.close();
+    const pics = { coursePictures: { 101: { dataUrl: url, w: 480, h: 270, bytes: Math.round(url.length * 0.75) } } };
+    const nick = { courses: { names: { 101: "Plants and cells" } } };
+    const cards = [{ id: "pic00001", type: "courseCards", col: 0, row: 0, cols: 8, rows: 3, config: { columns: 3, showGrades: "hover" } }];
+    for (const [suffix, extra] of [["", {}], ["Dark", DARK]]) {
+      await setLocal(env.sw, pics);
+      await shot("s11cards" + suffix, { ...W0(cards), ...nick, ...extra }, { height: 520, before: async () => { await setLocal(env.sw, pics); await sleep(900); } });
+      await optionsShot("s11perCourse" + suffix, { ...nick, setup: { done: true }, ...extra }, false, { scrollTo: "courseMapHeading", local: pics });
+      await optionsShot("s11themeCode" + suffix, { setup: { done: true }, theme: { colours: { accent: "#2f6f5e" } }, ...extra }, false, {
+        scrollTo: "themeCodeBox",
+        before: async (op) => {
+          await op.locator("#code_themeCopy").click();
+          await sleep(300);
+          await op.locator("#code_themeCheck").click();
+          await sleep(300);
+        },
+      });
+      await optionsShot("s11setupBanner" + suffix, { ...W0(STARTER), ...extra }, false, { scrollTo: "setupBanner" });
+      await optionsShot("s11setup" + suffix, { ...W0(STARTER), ...extra }, false, { scrollTo: "quickSetup", hash: "#setup" });
+    }
   }
   await optionsShot("s10options", W0(STARTER), false);
   await optionsShot("s10optionsOpen", W0(STARTER), true);

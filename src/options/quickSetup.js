@@ -92,7 +92,7 @@
     try {
       if (!sheet) {
         sheet = new CSSStyleSheet();
-        sheet.replaceSync(CO.widgetStyles + "\n.box{height:92px;overflow:hidden}.frame{zoom:.9}.body{padding:2px 10px 8px;overflow:hidden}.sRow{display:flex;align-items:center;gap:6px;font-size:12px;margin:3px 0;white-space:nowrap;overflow:hidden}.sRow .pShape{flex:none}");
+        sheet.replaceSync(CO.widgetStyles + "\n.box{height:92px;overflow:hidden}.frame{zoom:.9}.body{padding:2px 10px 8px;overflow:hidden}.sRow{display:flex;align-items:center;gap:6px;font-size:12px;margin:3px 0;white-space:nowrap;overflow:hidden}.sRow .pShape{flex:none}.sRow span{overflow:hidden;text-overflow:ellipsis}");
       }
       root.adoptedStyleSheets = [sheet];
     } catch (_) {
