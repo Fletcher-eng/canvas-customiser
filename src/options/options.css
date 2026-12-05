@@ -756,7 +756,12 @@ h3 {
   border-bottom-color: var(--focus);
 }
 
-.embedFull {
-  display: block;
+.embedMore {
   margin: 0 16px 20px;
+  padding-top: 10px;
+  border-top: 1px solid var(--line);
+}
+
+.embedMore .help {
+  margin: 0 0 8px;
 }

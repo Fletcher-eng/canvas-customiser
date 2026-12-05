@@ -107,5 +107,13 @@
     await ext.storage.local.set({ [K.health]: { ts: Date.now(), ...health } });
   }
 
+  // The popup's Customise Canvas, sent by the worker to this frame 0 page.
+  // Quiz pages have no Easel, so nothing answers there.
+  CO.ext.runtime.onMessage.addListener((m, sender, reply) => {
+    if (!m || m.type !== "customise:open" || sender.tab || window.top !== window || CO.integrity.current(document).suspended) return;
+    CO.lazyLoad("customise").then((ok) => reply({ ok: Boolean(ok && CO.customise.open()) }), () => reply({ ok: false }));
+    return true;
+  });
+
   CO.guard(boot, "boot")();
 })();

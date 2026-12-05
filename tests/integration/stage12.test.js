@@ -117,7 +117,7 @@ test("rings: they fill with a short glide when motion allows, and never under re
 // The Customise panel.
 const CLOCK = () => ({ widgets: { items: [item({ type: "clock" })] } });
 const panel = (page) => page.evaluate(() => {
-  const h = document.getElementById("coCustomiseHost");
+  const h = document.querySelector("[data-co-test=customise]");
   const r = h && h.shadowRoot;
   if (!r) return null;
   const f = r.querySelector("iframe");
@@ -164,7 +164,7 @@ test("Customise opens over Canvas from the dock, switches tabs, repaints Canvas 
   assert.equal(p.role, "dialog");
   assert.equal(p.label, "Customise Canvas");
   // Focus moved into the drawer.
-  assert.equal(await page.evaluate(() => document.activeElement && document.activeElement.id), "coCustomiseHost");
+  assert.equal(await page.evaluate(() => document.activeElement && document.activeElement.dataset.coTest), "customise");
   // Six tabs from the page's own sections; only the chosen tab shows.
   const tabs = frame.getByRole("tab");
   assert.deepEqual(await tabs.allTextContents(), ["Themes", "Look", "Widgets", "Layout", "Courses", "Other"]);
@@ -181,13 +181,13 @@ test("Customise opens over Canvas from the dock, switches tabs, repaints Canvas 
   assert.equal(await frame.getByRole("tab", { name: "Widgets" }).getAttribute("aria-selected"), "true");
   assert.equal(await frame.locator("#widgetsEnabled").isVisible(), true);
   await frame.getByRole("tab", { name: "Other" }).click();
-  assert.equal(await frame.locator("#backupHeading").isVisible(), true);
+  assert.equal(await frame.locator("#bookmarksHeading").isVisible(), true);
   // A theme picked in the drawer paints Canvas behind it at once.
   await frame.getByRole("tab", { name: "Themes" }).click();
   await frame.getByRole("button", { name: "Use Midnight" }).click();
   assert.equal(await waitFor(() => page.evaluate(() => getComputedStyle(document.body).backgroundColor), "rgb(13, 27, 42)"), "rgb(13, 27, 42)");
   // Hide to preview leaves a thin tab, and the tab brings it back.
-  const root = (sel) => page.locator("#coCustomiseHost").locator(sel);
+  const root = (sel) => page.locator("[data-co-test=customise]").locator(sel);
   await root("button.peek").click();
   assert.deepEqual([(await panel(page)).away, (await panel(page)).tab], [true, true]);
   await root("button.tab").click();
@@ -214,7 +214,7 @@ test("Customise opens from the popup on a page that is not the dashboard, and Es
   const r = await openFromPopup("/courses/1/assignments/2");
   assert.equal(r.ok, true, JSON.stringify(r));
   await until(async () => { const p = await panel(page); return p && p.shown === "visible"; }, 5000);
-  await page.locator("#coCustomiseHost").locator("button.close").focus();
+  await page.locator("[data-co-test=customise]").locator("button.close").focus();
   await page.keyboard.press("Escape");
   assert.equal(await waitFor(() => panel(page), null), null);
   await page.close();
@@ -417,7 +417,7 @@ test("the settings page as its own tab is still the full page, and reduced motio
   await setSettings(env.sw, CLOCK());
   const { page } = await openPage(env, base + "/", { reducedMotion: "reduce" });
   await openFromDock(page);
-  const t = await page.evaluate(() => getComputedStyle(document.getElementById("coCustomiseHost").shadowRoot.querySelector(".drawer")).transitionDuration);
+  const t = await page.evaluate(() => getComputedStyle(document.querySelector("[data-co-test=customise]").shadowRoot.querySelector(".drawer")).transitionDuration);
   assert.equal(t, "0s");
   await page.close();
 });
@@ -435,6 +435,102 @@ test("the settings in the drawer follow Canvas's dark mode, not the system's, an
     await chrome.storage.local.set({ settings });
   });
   assert.deepEqual(await waitFor(scheme, ["light", "rgb(255, 255, 255)"]), ["light", "rgb(255, 255, 255)"]);
+  await page.close();
+});
+
+// Task 4b: the fixes from the independent security review.
+const RISKY = ["#customCssHeading", "#customJsHeading", "#customCodeHeading", "#domainsHeading", "#feedsHeading", "#backupHeading", "#masterHeading", "#netlogHeading", "#fontDownload"];
+
+test("the drawer holds nothing that runs code, reaches a new site, imports, resets or asks for a permission", async () => {
+  await setSettings(env.sw, CLOCK());
+  const { page } = await openPage(env, base + "/");
+  const frame = await openFromDock(page);
+  await frame.getByRole("tab", { name: "Other" }).click();
+  const state = () => frame.evaluate((sels) => sels.map((sel) => {
+    const el = document.querySelector(sel);
+    const box = el.closest("[data-full-only]");
+    const focusable = [...box.querySelectorAll("button, input, textarea, select, a[href]")];
+    for (const f of focusable) f.focus();
+    return [sel, box.hidden, box.inert, el.getClientRects().length, focusable.some((f) => document.activeElement === f)];
+  }), RISKY);
+  for (const [sel, hidden, inert, rects, focused] of await state()) assert.deepEqual([hidden, inert, rects, focused], [true, true, 0, false], sel);
+  assert.equal(await frame.getByRole("button", { name: /Reset everything|Import|Turn on custom JavaScript/ }).count(), 0);
+  // One line says where they are, with a way there.
+  assert.match(await frame.locator(".embedMore .help").textContent(), /live in the full settings\.$/);
+  assert.equal(await frame.getByRole("button", { name: "Open full settings" }).isVisible(), true);
+  // The Tab key never reaches them either: walk the whole Other tab.
+  await frame.getByRole("tab", { name: "Other" }).focus();
+  for (let i = 0; i < 80; i++) {
+    await page.keyboard.press("Tab");
+    const inRisky = await frame.evaluate(() => Boolean(document.activeElement && document.activeElement.closest("[data-full-only]")));
+    assert.equal(inRisky, false);
+  }
+  await page.close();
+  // The full settings tab still has every one of them, working.
+  const options = await env.ctx.newPage();
+  await options.goto(settingsUrl());
+  for (const sel of RISKY) assert.equal(await options.locator(sel).isVisible(), true, sel);
+  await options.locator("#feedsHeading").scrollIntoViewIfNeeded();
+  await options.close();
+});
+
+test("a page cannot hide, move, blur or click through the drawer with its own styles, and the host name changes each time", async () => {
+  await setSettings(env.sw, CLOCK());
+  const { page } = await openPage(env, base + "/");
+  await openFromDock(page);
+  // The drawer's host is the last element on <html>, which a page can find.
+  await page.evaluate(() => {
+    const st = document.createElement("style");
+    st.textContent = "html > div:last-child { opacity: .01 !important; transform: translateX(-600px) !important; filter: blur(6px) !important;"
+      + " clip-path: inset(50%) !important; visibility: hidden !important; pointer-events: none !important; contain: paint !important }";
+    st.id = "hostile";
+    document.head.appendChild(st);
+  });
+  const style = () => page.evaluate(() => {
+    const h = document.querySelector("[data-co-test=customise]");
+    const c = getComputedStyle(h);
+    return { id: h.id, v: [c.opacity, c.transform, c.filter, c.clipPath, c.visibility, c.pointerEvents, c.contain] };
+  });
+  const first = await style();
+  assert.deepEqual(first.v, ["1", "none", "none", "none", "visible", "auto", "none"]);
+  assert.match(first.id, /^co[0-9a-f]{12}$/);
+  // A real click on the drawer lands on the drawer.
+  await page.locator("[data-co-test=customise]").locator("button.close").click();
+  assert.equal(await waitFor(() => panel(page), null), null);
+  // With the drawer gone the rule would now hit the widgets, so it goes too.
+  await page.evaluate(() => document.getElementById("hostile").remove());
+  await openFromDock(page);
+  const second = await style();
+  assert.match(second.id, /^co[0-9a-f]{12}$/);
+  assert.notEqual(second.id, first.id);
+  await page.close();
+});
+
+test("if the page removes the drawer, nothing is left behind and Customise opens again", async () => {
+  await setSettings(env.sw, CLOCK());
+  const { page } = await openPage(env, base + "/");
+  await openFromDock(page);
+  await page.evaluate(() => document.querySelector("[data-co-test=customise]").remove());
+  assert.equal(await panel(page), null);
+  const frame = await openFromDock(page);
+  assert.ok(frame, "opened again");
+  assert.equal(await page.locator("[data-co-test=customise]").count(), 1);
+  await page.close();
+});
+
+test("a keydown made up by a page script runs no Easel shortcut, and a real one still does", async () => {
+  await setSettings(env.sw, {});
+  const { page } = await openPage(env, base + "/courses/1/assignments/2");
+  await page.waitForFunction(() => document.documentElement.dataset.coState === "on");
+  await page.evaluate(() => {
+    for (const t of [document, document.body]) t.dispatchEvent(new KeyboardEvent("keydown", { key: "p", code: "KeyP", altKey: true, bubbles: true }));
+  });
+  await page.waitForTimeout(400);
+  const privacy = async () => ((await env.sw.evaluate(() => chrome.storage.local.get("settings"))).settings.privacy || {}).enabled === true;
+  assert.equal(await privacy(), false);
+  await page.mouse.click(400, 300);
+  await page.keyboard.press("Alt+KeyP");
+  assert.equal(await waitFor(privacy, true), true);
   await page.close();
 });
 

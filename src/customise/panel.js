@@ -25,7 +25,13 @@
   const CO = globalThis.CO;
   if (!CO || CO.customise) return;
 
-  const HOST_ID = "coCustomiseHost";
+  // A new random id each time, so a page script cannot style or find the
+  // drawer by a name it knew in advance.
+  function newHostId() {
+    const b = new Uint8Array(6);
+    globalThis.crypto.getRandomValues(b);
+    return "co" + Array.from(b, (x) => x.toString(16).padStart(2, "0")).join("");
+  }
   const READY_MS = 2000;
   const TYPES = ["ready", "close"];
 
@@ -92,9 +98,18 @@
   function create(doc, win, opener) {
     const ext = CO.ext;
     const host = doc.createElement("div");
-    host.id = HOST_ID;
+    host.id = newHostId();
+    // The test build marks the host so the tests can find it; the release
+    // build has no fixed name at all.
+    if (CO.openRoots) host.dataset.coTest = "customise";
+    // Inline and important, so a page rule cannot make the drawer see
+    // through, move it, blur it, clip it or let clicks pass to something
+    // laid over it (click redress). A page script could still change this
+    // attribute, which is why the drawer holds no dangerous controls.
     host.style.cssText = "position:fixed!important;top:0!important;right:0!important;width:0!important;height:0!important;z-index:2147483000!important;"
-      + "display:block!important;margin:0!important;padding:0!important;border:0!important;";
+      + "display:block!important;margin:0!important;padding:0!important;border:0!important;"
+      + "opacity:1!important;transform:none!important;filter:none!important;clip-path:none!important;visibility:visible!important;"
+      + "pointer-events:auto!important;contain:none!important;";
     const root = CO.attachRoot(host);
     const sheet = doc.createElement("style");
     sheet.textContent = STYLE;
@@ -193,8 +208,10 @@
     const onStorage = CO.guard((changes, areaName) => {
       if (areaName === "local" && changes[CO.KEYS.safeMode] && changes[CO.KEYS.safeMode].newValue === true) api.close();
     }, "customise safe mode");
+    // Closes when the gate shuts, and when a page script removes the host,
+    // so nothing is left half open and Customise can open again.
     const gate = new win.MutationObserver(CO.guard(() => {
-      if (!mayOpen(doc, win)) api.close();
+      if (!host.isConnected || !mayOpen(doc, win)) api.close();
     }, "customise gate"));
 
     const api = {
@@ -216,7 +233,7 @@
         win.addEventListener("message", onMessage);
         doc.addEventListener("co:teardown", onTeardown);
         ext.storage.onChanged.addListener(onStorage);
-        gate.observe(doc.documentElement, { attributes: true, attributeFilter: ["data-co-state"] });
+        gate.observe(doc.documentElement, { attributes: true, attributeFilter: ["data-co-state"], childList: true });
         drawer.addEventListener("keydown", onKey);
         tab.addEventListener("keydown", onKey);
         close.addEventListener("click", () => api.close());
@@ -271,6 +288,7 @@
     const doc = globalThis.document;
     const win = globalThis.window;
     if (!doc || !mayOpen(doc, win)) return false;
+    if (current && !current.host.isConnected) current.close();
     if (current) {
       const t = CO.rootOf(current.host);
       const away = t && t.querySelector(".drawer.away");
@@ -287,5 +305,5 @@
     if (current) current.close();
   }
 
-  CO.customise = { HOST_ID, READY_MS, TYPES, readMessage, mayOpen, open, close, isOpen: () => Boolean(current) };
+  CO.customise = { READY_MS, TYPES, readMessage, mayOpen, open, close, isOpen: () => Boolean(current) };
 })();

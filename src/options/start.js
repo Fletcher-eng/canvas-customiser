@@ -96,7 +96,11 @@
   if (!panel || !framed) return;
   const nonce = new URLSearchParams(location.search).get("nonce");
   if (!nonce || !CO || !CO.ext || !CO.ext.runtime) return;
-  Promise.resolve(CO.ext.runtime.sendMessage({ type: "customise:claim", nonce })).then((r) => {
+  // Who framed this page, as Chrome saw it, so the worker can check the
+  // frame sits right inside the Canvas page the nonce was made for.
+  // Firefox has no ancestorOrigins and sends null.
+  const ancestors = location.ancestorOrigins ? Array.from(location.ancestorOrigins) : null;
+  Promise.resolve(CO.ext.runtime.sendMessage({ type: "customise:claim", nonce, ancestors })).then((r) => {
     if (!r || r.ok !== true || typeof r.parentOrigin !== "string") return;
     CO.embed = Object.freeze({ parentOrigin: r.parentOrigin });
     root.classList.add("embed");

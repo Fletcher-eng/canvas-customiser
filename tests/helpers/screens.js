@@ -189,13 +189,13 @@ async function main() {
   const openPanel = (tab, away) => async (pg) => {
     await pg.locator("[data-co=customise]").click();
     await pg.waitForFunction(() => {
-      const h = document.getElementById("coCustomiseHost");
+      const h = document.querySelector("[data-co-test=customise]");
       const f = h && h.shadowRoot && h.shadowRoot.querySelector("iframe");
       return f && f.style.visibility === "visible";
     }, null, { timeout: 6000 });
     const frame = pg.frames().find((f) => /options\/embed\.html\?nonce=/.test(f.url()));
     if (tab) await frame.getByRole("tab", { name: tab }).click();
-    if (away) await pg.locator("#coCustomiseHost").locator("button.peek").click();
+    if (away) await pg.locator("[data-co-test=customise]").locator("button.peek").click();
     await sleep(500);
   };
   for (const [suffix, extra] of [["", {}], ["Dark", DARK]]) {

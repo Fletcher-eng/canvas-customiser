@@ -29,6 +29,7 @@ function memoryArea() {
 const CO = loadCO(["core/ns.js", "core/colour.js", "config/selectors.js", "core/tokens.js", "core/gradient.js", "core/keys.js", "config/schema.js", "core/route.js", "background/lazy.js", "background/customise.js"], { URL, btoa, crypto: globalThis.crypto });
 const settings = CO.schema.defaults();
 const tabSender = (over = {}) => ({ tab: { id: 7 }, frameId: 0, url: "https://school.instructure.com/courses/1", ...over });
+const CANVAS = ["https://school.instructure.com"];
 const frameSender = (over = {}) => ({ tab: { id: 7 }, frameId: 3, url: PANEL + "?nonce=x", ...over });
 
 function setup(clock = { t: 1000 }) {
@@ -45,17 +46,17 @@ test("a nonce is minted for an instructure.com tab, carried in the frame address
   const nonce = new URL(r.url).searchParams.get("nonce");
   assert.match(nonce, CO.customiseBg.NONCE_RE);
   assert.ok(r.url.startsWith(PANEL + "?nonce="));
-  const first = await bg.claim({ message: { nonce }, sender: frameSender() });
+  const first = await bg.claim({ message: { nonce, ancestors: CANVAS }, sender: frameSender() });
   assert.equal(first.ok, true);
   assert.equal(first.parentOrigin, "https://school.instructure.com");
-  const second = await bg.claim({ message: { nonce }, sender: frameSender() });
+  const second = await bg.claim({ message: { nonce, ancestors: CANVAS }, sender: frameSender() });
   assert.equal(second.ok, false, "a nonce never works twice");
 });
 
 test("two claims racing for one nonce: only one wins", async () => {
   const { bg } = setup();
   const nonce = new URL((await bg.mint({ sender: tabSender(), settings })).url).searchParams.get("nonce");
-  const both = await Promise.all([bg.claim({ message: { nonce }, sender: frameSender() }), bg.claim({ message: { nonce }, sender: frameSender() })]);
+  const both = await Promise.all([bg.claim({ message: { nonce, ancestors: CANVAS }, sender: frameSender() }), bg.claim({ message: { nonce, ancestors: CANVAS }, sender: frameSender() })]);
   assert.deepEqual(both.map((r) => r.ok).sort(), [false, true]);
 });
 
@@ -73,14 +74,14 @@ test("a claim fails from another tab, from the top frame, from another page, whe
   ];
   for (const sender of cases) {
     const nonce = await mint();
-    assert.equal((await bg.claim({ message: { nonce }, sender })).ok, false, JSON.stringify(sender));
-    assert.equal((await bg.claim({ message: { nonce }, sender: frameSender() })).ok, false, "spent by the failed try");
+    assert.equal((await bg.claim({ message: { nonce, ancestors: CANVAS }, sender })).ok, false, JSON.stringify(sender));
+    assert.equal((await bg.claim({ message: { nonce, ancestors: CANVAS }, sender: frameSender() })).ok, false, "spent by the failed try");
   }
   const old = await mint();
   clock.t += CO.customiseBg.TTL_MS + 1;
-  assert.equal((await bg.claim({ message: { nonce: old }, sender: frameSender() })).ok, false, "stale");
+  assert.equal((await bg.claim({ message: { nonce: old, ancestors: CANVAS }, sender: frameSender() })).ok, false, "stale");
   for (const nonce of [undefined, "", "short", "x".repeat(32) + "!", "A".repeat(32), { toString: () => "x" }]) {
-    assert.equal((await bg.claim({ message: { nonce }, sender: frameSender() })).ok, false, String(nonce));
+    assert.equal((await bg.claim({ message: { nonce, ancestors: CANVAS }, sender: frameSender() })).ok, false, String(nonce));
   }
 });
 
@@ -100,10 +101,38 @@ test("a mint racing a claim never writes the claimed nonce back", async () => {
   };
   const minting = bg.mint({ sender: tabSender(), settings });
   await new Promise((r) => setImmediate(r));
-  assert.equal((await bg.claim({ message: { nonce }, sender: frameSender() })).ok, true);
+  assert.equal((await bg.claim({ message: { nonce, ancestors: CANVAS }, sender: frameSender() })).ok, true);
   release();
   await minting;
   assert.equal(Object.hasOwn(area.store[CO.customiseBg.KEY], nonce), false);
+});
+
+test("a claim must come from a frame sitting directly in the Canvas page the nonce was made for", async () => {
+  const { bg } = setup();
+  const mint = async () => new URL((await bg.mint({ sender: tabSender(), settings })).url).searchParams.get("nonce");
+  for (const ancestors of [
+    [], ["https://evil.example"], ["https://school.instructure.com", "https://evil.example"],
+    ["https://evil.example", "https://school.instructure.com"], ["https://other.instructure.com"], undefined, "https://school.instructure.com",
+  ]) {
+    const nonce = await mint();
+    assert.equal((await bg.claim({ message: { nonce, ancestors }, sender: frameSender() })).ok, false, JSON.stringify(ancestors));
+  }
+  // Firefox has no ancestorOrigins, so it sends null and the other checks apply alone.
+  assert.equal((await bg.claim({ message: { nonce: await mint(), ancestors: null }, sender: frameSender() })).ok, true);
+  assert.equal((await bg.claim({ message: { nonce: await mint(), ancestors: CANVAS }, sender: frameSender() })).ok, true);
+});
+
+test("the popup's Customise Canvas only asks Easel's own page script in frame 0, and injects nothing", async () => {
+  const sent = [];
+  const ext = fakeExt();
+  ext.scripting = { executeScript: async () => { throw new Error("must not inject"); } };
+  ext.tabs.sendMessage = async (tabId, m, o) => { sent.push([tabId, m, o]); return tabId === 7 ? { ok: true } : undefined; };
+  const bg = CO.customiseBg.create(ext, { area: memoryArea() });
+  assert.deepEqual({ ...(await bg.openInTab({ tabId: 7 })) }, { ok: true });
+  // A quiz page has no Easel, so nothing answers and the popup is told no.
+  await assert.rejects(bg.openInTab({ tabId: 9 }));
+  await assert.rejects(bg.openInTab({ tabId: "7" }));
+  assert.deepEqual(JSON.parse(JSON.stringify(sent)), [[7, { type: "customise:open" }, { frameId: 0 }], [9, { type: "customise:open" }, { frameId: 0 }]]);
 });
 
 test("nonces are random, and a page asking in a loop cannot fill storage", async () => {
@@ -158,14 +187,14 @@ test("the panel accepts only ready and close, from its own frame, from the exten
 });
 
 // options/start.js under its two names, with fake browser objects.
-function runStart({ framed, page = "embed.html", search = "", reply }) {
+function runStart({ framed, page = "embed.html", search = "", reply, ancestorOrigins }) {
   const appended = [];
   const sent = [];
   const root = { style: { display: "" }, classList: { add(c) { root.cls = c; } } };
   const win = {};
   win.top = framed ? {} : win;
   const context = vm.createContext({
-    window: win, location: { search, pathname: "/options/" + page }, URLSearchParams,
+    window: win, location: { search, pathname: "/options/" + page, ancestorOrigins }, URLSearchParams, Array,
     document: { documentElement: root, createElement: () => ({}), body: { appendChild: (s) => appended.push(s.src) } },
     CO: { ext: { runtime: { sendMessage: async (m) => { sent.push(m); return reply; } } } },
     Promise,
@@ -192,8 +221,10 @@ test("the panel page stays blank and loads nothing unless it is framed and its n
   await new Promise((r) => setImmediate(r));
   assert.equal(top.root.style.display, "none");
   assert.deepEqual([top.appended, top.sent], [[], []]);
-  const good = runStart({ framed: true, search: "?nonce=abc", reply: GOOD });
+  const good = runStart({ framed: true, search: "?nonce=abc", reply: GOOD, ancestorOrigins: { 0: "https://school.instructure.com", length: 1 } });
   await new Promise((r) => setImmediate(r));
+  assert.deepEqual(JSON.parse(JSON.stringify(good.sent)), [{ type: "customise:claim", nonce: "abc", ancestors: ["https://school.instructure.com"] }]);
+  assert.equal(refused.sent[0].ancestors, null, "no ancestorOrigins, as in Firefox: null");
   assert.equal(good.root.style.display, "");
   assert.equal(good.root.cls, "embed");
   assert.ok(good.appended.includes("options.js") && good.appended[good.appended.length - 1] === "embed.js");

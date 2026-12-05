@@ -12,11 +12,7 @@
  *                Every feature that needs it must fail soft.
  * source: where the selector came from, so we know how far to trust it.
  *
- * Probe run 1: a dashboard showing 12 course cards, 2026-12-01. Layout unconfirmed, probably the OLD dashboard.
- * Probe run 2: assignment page, 2026-12-01, with a structure outline.
- * Probe run 3: grades page, 2026-12-01.
- * Probe run 4: a course page, plus an outline of the new dashboard home page with its Courses tab open.
- * Still to do: the new dashboard's Dashboard tab, and a page with the rich text editor.
+ * Which probe runs found what is listed at the top of docs/phase0/probeAll.js.
  */
 (function () {
   const CO = (globalThis.CO = globalThis.CO || {});

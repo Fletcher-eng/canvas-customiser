@@ -195,12 +195,14 @@
           <option value="Arial"></option>
         </datalist>
       </div>
-      <div class="row">
-        <label for="googleFont">Use a Google font</label>
-        <input type="text" id="googleFont" maxlength="60" autocomplete="off" spellcheck="false" placeholder="Open Sans">
-        <button type="button" id="fontDownload">Download and use</button>
+      <div data-full-only>
+        <div class="row">
+          <label for="googleFont">Use a Google font</label>
+          <input type="text" id="googleFont" maxlength="60" autocomplete="off" spellcheck="false" placeholder="Open Sans">
+          <button type="button" id="fontDownload">Download and use</button>
+        </div>
+        <p class="help">A Google font is downloaded once from fonts.googleapis.com and fonts.gstatic.com, then kept on this device. Each download shows in the Network log.</p>
       </div>
-      <p class="help">A Google font is downloaded once from fonts.googleapis.com and fonts.gstatic.com, then kept on this device. Each download shows in the Network log.</p>
       <div class="row">
         <label for="fontSize">Text size</label>
         <input type="range" id="fontSize" min="80" max="140" step="5">
@@ -366,7 +368,7 @@
       <ul id="contrastReport" aria-live="polite"></ul>
     </section>
 
-    <section aria-labelledby="domainsHeading" data-tab="other">
+    <section aria-labelledby="domainsHeading" data-full-only data-tab="other">
       <h2 id="domainsHeading">School domains</h2>
       <p class="help">Addresses ending in instructure.com work already. Add your school address here if it is different.</p>
       <div class="row">
@@ -486,7 +488,7 @@
       <p id="gradesStatus" role="status"></p>
     </section>
 
-    <section aria-labelledby="feedsHeading" id="feedsSection" data-tab="other">
+    <section aria-labelledby="feedsHeading" id="feedsSection" data-full-only data-tab="other">
       <h2 id="feedsHeading">Calendar feeds</h2>
       <p class="help">Add any calendar that gives you an iCal link. For Google Classroom, open Google Calendar on a computer, go to Settings, pick your class calendar on the left, open Integrate calendar, and copy the Secret address in iCal format. Classroom puts assignment due dates on that calendar.</p>
       <p class="help">The link is a secret, like a password. Easel keeps it only on this device, never puts it in exports, and never shows it again after you add it.</p>
@@ -509,7 +511,7 @@
       </div>
     </section>
 
-    <section aria-labelledby="netlogHeading" data-tab="other">
+    <section aria-labelledby="netlogHeading" data-full-only data-tab="other">
       <h2 id="netlogHeading">Network log</h2>
       <p class="help">Every request Easel makes to a site outside your school is listed here. Requests to your own Canvas are not listed, because they go to the page you are already on.</p>
       <ul id="netlogList" class="netlog"></ul>
@@ -518,7 +520,7 @@
       </div>
     </section>
 
-    <section aria-labelledby="customCssHeading" id="customCssSection" data-tab="other">
+    <section aria-labelledby="customCssHeading" id="customCssSection" data-full-only data-tab="other">
       <h2 id="customCssHeading">Custom CSS</h2>
       <p class="help">Your own CSS, added after Easel's theme. It never runs on quiz pages or in safe mode. Any @import line is removed, so CSS cannot load other files through Easel. A url( in your CSS makes the page ask that address for a file.</p>
       <div class="row">
@@ -532,7 +534,7 @@
       </div>
     </section>
 
-    <section aria-labelledby="customJsHeading" id="customJsSection" data-tab="other">
+    <section aria-labelledby="customJsHeading" id="customJsSection" data-full-only data-tab="other">
       <h2 id="customJsHeading">Custom JavaScript</h2>
       <div class="dangerBox">
         <p><strong>Read this first.</strong> Custom code can read everything on the page, including your grades and messages. Only use code you wrote yourself or fully trust. Easel only starts it on pages it may touch, never on a quiz or tool page, and not in safe mode. A script that is already running keeps running until you reload the page; it can call <code>easel.onSuspend(function () { ... })</code> to stop itself when Easel steps back.</p>
@@ -555,7 +557,7 @@
       </div>
     </section>
 
-    <section aria-labelledby="customCodeHeading" id="customCodeSection" data-tab="other">
+    <section aria-labelledby="customCodeHeading" id="customCodeSection" data-full-only data-tab="other">
       <h2 id="customCodeHeading">Custom code files</h2>
       <p class="help">Custom code is never part of Export settings. Share it with its own file instead. Imported code always arrives switched off.</p>
       <div class="row">
@@ -566,7 +568,7 @@
       <p id="customStatus" class="status" role="status" aria-live="polite"></p>
     </section>
 
-    <section aria-labelledby="backupHeading" data-tab="other">
+    <section aria-labelledby="backupHeading" data-full-only data-tab="other">
       <h2 id="backupHeading">Backup</h2>
       <div class="row">
         <button type="button" id="exportSettings">Export settings</button>
@@ -576,7 +578,7 @@
       </div>
     </section>
 
-    <section aria-labelledby="masterHeading" id="masterSection" data-tab="other">
+    <section aria-labelledby="masterHeading" id="masterSection" data-full-only data-tab="other">
       <h2 id="masterHeading">Master reset</h2>
       <p class="help">Master reset deletes everything Easel keeps on this device: settings, notes, themes, fonts, the background picture, calendar feeds and their secret links, grade history, profiles and all custom code. It also gives back the permissions you allowed. Easel then works like a new install. Each school site also keeps a small copy of your colours for a fast start; open tabs drop it at once, and other instructure.com sites the next time you open them. A school address you added yourself keeps its copy until you clear that site's data in the browser. This cannot be undone.</p>
       <div class="row">

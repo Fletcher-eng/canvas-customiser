@@ -111,6 +111,11 @@
       if (!sender || typeof sender.url !== "string" || sender.url.split(/[?#]/)[0] !== panelPage) return { ok: false };
       if (!sender.tab || sender.tab.id !== entry.tabId) return { ok: false };
       if (sender.frameId === 0) return { ok: false };
+      // The frame must sit directly in the page the nonce was made for:
+      // one ancestor, that page's origin. Firefox cannot say (null), so
+      // there only the checks above apply.
+      const anc = message.ancestors;
+      if (anc !== null && (!Array.isArray(anc) || anc.length !== 1 || anc[0] !== entry.origin)) return { ok: false };
       return { ok: true, parentOrigin: entry.origin };
     }
 
@@ -126,23 +131,19 @@
       return { ok: true };
     }
 
-    // The popup's "Customise Canvas": loads the panel into the tab the
-    // student is looking at, through the same checks a page would pass.
-    async function openInTab({ tabId, settings, testHosts }) {
+    // The popup's "Customise Canvas": asks Easel's own page script in the
+    // tab's top frame to open the panel. It loads the module the way every
+    // lazy module loads, bound to that document, and a quiz page has no
+    // Easel to answer, so nothing runs there even if the tab moved on.
+    async function openInTab({ tabId }) {
       if (typeof tabId !== "number") throw new Error("No tab");
-      const tab = await ext.tabs.get(tabId);
-      check({ tab, frameId: 0, url: tab && tab.url }, settings, testHosts);
-      const target = { tabId, frameIds: [0] };
-      await ext.scripting.executeScript({ target, files: CO.lazy.MODULES.customise, world: "ISOLATED" });
-      const [answer] = (await ext.scripting.executeScript({
-        target,
-        world: "ISOLATED",
-        func: () => {
-          const co = globalThis.CO;
-          return Boolean(co && co.customise && co.customise.open());
-        },
-      })) || [];
-      if (!answer || answer.result !== true) throw new Error("The panel cannot open on this page");
+      let answer = null;
+      try {
+        answer = await ext.tabs.sendMessage(tabId, { type: "customise:open" }, { frameId: 0 });
+      } catch (_) {
+        answer = null;
+      }
+      if (!answer || answer.ok !== true) throw new Error("The panel cannot open on this page");
       return { ok: true };
     }
 

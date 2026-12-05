@@ -47,15 +47,31 @@
     bar.appendChild(b);
     return b;
   });
+  // Anything that can run code, reach a new site, import, reset or ask
+  // for a permission (data-full-only in options.html) is not in the drawer
+  // at all: hidden, so it is not drawn and cannot take focus, and inert as
+  // well. A Canvas page can lay things over the drawer, so it must never
+  // be able to steer a click onto one of those. They stay one click away in
+  // the full settings tab, which no page can show or cover.
+  for (const el of document.querySelectorAll("[data-full-only]")) {
+    el.hidden = true;
+    el.inert = true;
+  }
+  const more = document.createElement("div");
+  more.className = "embedMore";
+  const note = document.createElement("p");
+  note.className = "help";
+  note.textContent = "Custom code, school domains, calendar feeds, Google fonts, backup, the network log and Reset everything live in the full settings.";
   const full = document.createElement("button");
   full.type = "button";
-  full.className = "embedFull quiet";
+  full.className = "embedFull";
   full.textContent = "Open full settings";
   full.addEventListener("click", () => {
     Promise.resolve(CO.ext.runtime.openOptionsPage()).catch(() => {});
   });
+  more.append(note, full);
   main.before(bar);
-  main.after(full);
+  main.after(more);
 
   function show(id, focus) {
     for (const b of buttons) {

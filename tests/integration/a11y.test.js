@@ -475,13 +475,13 @@ test("audit: the Customise drawer and each of its tabs, in light and dark", asyn
   await page.setViewportSize({ width: 1100, height: 800 });
   await page.locator("[data-co=customise]").click();
   await until(() => page.evaluate(() => {
-    const r = document.getElementById("coCustomiseHost");
+    const r = document.querySelector("[data-co-test=customise]");
     const f = r && r.shadowRoot.querySelector("iframe");
     return Boolean(f && f.style.visibility === "visible");
   }), 5000);
   const frame = page.frames().find((f) => /options\/embed\.html\?nonce=/.test(f.url()));
   const inFrame = { evaluate: (...a) => frame.evaluate(...a), keyboard: page.keyboard };
-  keep(await audit(page, { scope: "customise drawer", roots: ["#coCustomiseHost"], rules: ["name", "label", "contrast", "role", "tabindex", "heading"] }));
+  keep(await audit(page, { scope: "customise drawer", roots: ["[data-co-test=customise]"], rules: ["name", "label", "contrast", "role", "tabindex", "heading"] }));
   const tabs = await frame.getByRole("tab").allTextContents();
   for (const name of tabs) {
     await frame.getByRole("tab", { name }).click();
@@ -495,7 +495,7 @@ test("audit: the Customise drawer and each of its tabs, in light and dark", asyn
   await page.emulateMedia({ colorScheme: "dark" });
   await sleep(200);
   keep(await audit(inFrame, { scope: "customise dark", rules: ["contrast"] }));
-  keep(await audit(page, { scope: "customise drawer dark", roots: ["#coCustomiseHost"], rules: ["contrast"] }));
+  keep(await audit(page, { scope: "customise drawer dark", roots: ["[data-co-test=customise]"], rules: ["contrast"] }));
   await page.close();
 });
 

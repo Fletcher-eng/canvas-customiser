@@ -80,8 +80,9 @@
     top: scrollTop,
   };
 
+  // Only real key presses: a page script's made up keydown does nothing.
   const onKey = CO.guard((e) => {
-    if (e.repeat || e.isComposing || !combos.length || typingTarget(e) || !pageAllowed()) return;
+    if (!e.isTrusted || e.repeat || e.isComposing || !combos.length || typingTarget(e) || !pageAllowed()) return;
     for (const { name, combo } of combos) {
       if (!CO.keys.matches(combo, e, isMac)) continue;
       e.preventDefault();
