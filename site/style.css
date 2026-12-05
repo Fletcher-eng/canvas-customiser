@@ -1,0 +1,397 @@
+/*
+ * style.css: the Easel site. System fonts only and no outside files, so the
+ * page makes no requests beyond its own folder. Colours live in variables so
+ * the dark scheme is one block, and every text pair is at least 4.5 to 1.
+ */
+:root {
+  --page: #faf9f6;
+  --surface: #ffffff;
+  --text: #1d2125;
+  --muted: #4d555d;
+  --line: #dcdad3;
+  --accent: #2c5d78;
+  --accentHover: #224b62;
+  --onAccent: #ffffff;
+  --focus: #2c5d78;
+  --soft: #eef3f5;
+  --radius: 12px;
+  --wide: 68rem;
+  --narrow: 42rem;
+  color-scheme: light dark;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --page: #16191c;
+    --surface: #1e2226;
+    --text: #e8eaec;
+    --muted: #aab2ba;
+    --line: #353b41;
+    --accent: #8cc3e0;
+    --accentHover: #a9d3ea;
+    --onAccent: #10181d;
+    --focus: #8cc3e0;
+    --soft: #1f2a31;
+  }
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html {
+  -webkit-text-size-adjust: 100%;
+}
+
+body {
+  margin: 0;
+  background: var(--page);
+  color: var(--text);
+  font: 400 1.0625rem/1.6 system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  overflow-wrap: break-word;
+}
+
+img {
+  max-width: 100%;
+  height: auto;
+  display: block;
+}
+
+a {
+  color: var(--accent);
+  text-underline-offset: 0.15em;
+}
+
+a:hover {
+  color: var(--accentHover);
+}
+
+/* One clear focus ring everywhere, drawn outside so it never hides text. */
+:focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: 3px;
+  border-radius: 4px;
+}
+
+.skip {
+  position: absolute;
+  left: 1rem;
+  top: -4rem;
+  z-index: 10;
+  padding: 0.6rem 1rem;
+  background: var(--surface);
+  color: var(--text);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+}
+
+.skip:focus {
+  top: 1rem;
+}
+
+.wrap {
+  width: 100%;
+  max-width: var(--wide);
+  margin: 0 auto;
+  padding: 0 1.25rem;
+}
+
+.siteHeader {
+  border-bottom: 1px solid var(--line);
+}
+
+.siteHeader .wrap {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem 1.5rem;
+  padding-top: 1rem;
+  padding-bottom: 1rem;
+}
+
+.brand {
+  font-weight: 650;
+  font-size: 1.15rem;
+  color: var(--text);
+  text-decoration: none;
+}
+
+.siteNav ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 1.25rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.siteNav a {
+  color: var(--muted);
+  text-decoration: none;
+}
+
+.siteNav a:hover,
+.siteNav a[aria-current="page"] {
+  color: var(--text);
+  text-decoration: underline;
+}
+
+main {
+  display: block;
+}
+
+section {
+  padding: 3.5rem 0;
+}
+
+section + section {
+  border-top: 1px solid var(--line);
+}
+
+h1,
+h2,
+h3 {
+  line-height: 1.25;
+  font-weight: 650;
+  margin: 0 0 0.75rem;
+}
+
+h1 {
+  font-size: clamp(1.9rem, 1.2rem + 3vw, 2.75rem);
+  letter-spacing: -0.01em;
+  max-width: 20ch;
+}
+
+h2 {
+  font-size: 1.6rem;
+}
+
+h3 {
+  font-size: 1.1rem;
+}
+
+p {
+  margin: 0 0 1rem;
+  max-width: var(--narrow);
+}
+
+.lead {
+  font-size: 1.2rem;
+  color: var(--muted);
+}
+
+.hero {
+  padding-top: 4rem;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem 1.25rem;
+  margin: 1.75rem 0 0;
+}
+
+.button {
+  display: inline-block;
+  padding: 0.75rem 1.4rem;
+  border-radius: 999px;
+  background: var(--accent);
+  color: var(--onAccent);
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.button:hover {
+  background: var(--accentHover);
+  color: var(--onAccent);
+}
+
+.note {
+  font-size: 0.95rem;
+  color: var(--muted);
+}
+
+/* Before and after. Without the script the two pictures simply stack with
+   their captions; the script adds .ready and lays them over each other. */
+.compare {
+  margin: 1.5rem 0 0;
+}
+
+.compare figure {
+  margin: 0 0 1.5rem;
+}
+
+.compare img {
+  width: 100%;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+}
+
+.compare figcaption {
+  margin-top: 0.5rem;
+  color: var(--muted);
+  font-size: 0.95rem;
+}
+
+.compare.ready .stage {
+  position: relative;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  overflow: hidden;
+  cursor: ew-resize;
+  /* Sideways drags move the divider; up and down still scroll the page. */
+  touch-action: pan-y;
+}
+
+.compare.ready figure {
+  margin: 0;
+}
+
+.compare.ready img {
+  border: 0;
+  border-radius: 0;
+}
+
+.compare.ready .after {
+  position: absolute;
+  inset: 0;
+  clip-path: inset(0 0 0 var(--pos, 50%));
+}
+
+.compare.ready figcaption {
+  display: none;
+}
+
+.compare .divider {
+  display: none;
+}
+
+.compare.ready .divider {
+  display: block;
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: var(--pos, 50%);
+  width: 2px;
+  margin-left: -1px;
+  background: #ffffff;
+  box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.25);
+  pointer-events: none;
+}
+
+.compare .labels {
+  display: none;
+}
+
+.compare.ready .labels {
+  display: flex;
+  justify-content: space-between;
+  margin-top: 0.75rem;
+  color: var(--muted);
+  font-size: 0.95rem;
+}
+
+.compare .range {
+  display: block;
+  width: 100%;
+  margin: 0.75rem 0 0;
+  accent-color: var(--accent);
+}
+
+.features {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr));
+  gap: 1rem;
+  margin: 1.5rem 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.features li {
+  padding: 1.25rem 1.25rem 0.5rem;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+}
+
+.features p {
+  color: var(--muted);
+}
+
+.plain {
+  padding-left: 1.25rem;
+  max-width: var(--narrow);
+}
+
+.plain li {
+  margin-bottom: 0.5rem;
+}
+
+.panel + h3 {
+  margin-top: 2rem;
+}
+
+.panel {
+  padding: 1.5rem 1.5rem 0.5rem;
+  background: var(--soft);
+  border-radius: var(--radius);
+  max-width: var(--narrow);
+}
+
+.siteFooter {
+  border-top: 1px solid var(--line);
+  padding: 2rem 0 3rem;
+  color: var(--muted);
+  font-size: 0.95rem;
+}
+
+.siteFooter ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 1.25rem;
+  margin: 0 0 0.75rem;
+  padding: 0;
+  list-style: none;
+}
+
+/* The privacy policy is a long read, so it gets a narrower column. */
+.policy {
+  max-width: var(--narrow);
+  padding-top: 3rem;
+  padding-bottom: 3rem;
+}
+
+.policy h2 {
+  margin-top: 2.25rem;
+  font-size: 1.35rem;
+}
+
+.policy code {
+  font-size: 0.95em;
+  overflow-wrap: anywhere;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .button,
+  a {
+    transition: background-color 120ms ease, color 120ms ease;
+  }
+}
+
+@media (max-width: 30rem) {
+  section {
+    padding: 2.5rem 0;
+  }
+
+  .hero {
+    padding-top: 2.5rem;
+  }
+
+  .lead {
+    font-size: 1.1rem;
+  }
+}

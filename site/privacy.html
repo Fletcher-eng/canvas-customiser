@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Privacy policy: Easel</title>
+  <meta name="description" content="What Easel stores, what it reads and what leaves your device.">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <!-- Made from docs/PRIVACY.md. Keep the two in step: change both together. -->
+  <a class="skip" href="#main">Skip to the main content</a>
+
+  <header class="siteHeader">
+    <div class="wrap">
+      <a class="brand" href="index.html">Easel</a>
+      <nav class="siteNav" aria-label="Main">
+        <ul>
+          <li><a href="index.html#features">Features</a></li>
+          <li><a href="privacy.html" aria-current="page">Privacy</a></li>
+          <li><a href="index.html#install">Install</a></li>
+        </ul>
+      </nav>
+    </div>
+  </header>
+
+  <main id="main" tabindex="-1">
+    <article class="wrap policy">
+      <h1>Easel privacy policy</h1>
+      <p>Easel (working name) is a free extension that changes how Canvas LMS looks in your own browser. It is not affiliated with Instructure.</p>
+
+      <h2>What Easel stores</h2>
+      <p>Everything is saved on your device in the browser's local extension storage: your settings, saved themes and widget layout; what your widgets hold (note text, ticked tasks, What if scores); a daily grade history, only if you switch it on; the calendar feed links you paste; a background picture and Google fonts, if you choose them; and a short Network log. Profiles, custom CSS and custom scripts are stored the same way, and so are the names you give your courses ("Show as"), the pictures you choose for course cards (made small on your device first, 400 KB in all at most), a To do streak if you switch it on, and whether you finished Quick setup. Easel never uses sync storage, so it copies nothing to your other devices.</p>
+      <p>Two smaller copies also stay on the device:</p>
+      <ul class="plain">
+        <li>The Canvas page's own storage holds Easel's current page styles and a yes or no for whether Easel may paint that one site, so the theme shows at once. Canvas can read it. It holds no school addresses, grades, names or notes.</li>
+        <li>Canvas data the widgets read is kept in the browser's session storage until the browser closes, and reused for up to five minutes. It is filed under a scrambled code (a hash) of who is signed in, never your Canvas id itself, and it is all deleted when a different person signs in or Canvas says you are signed out. To know who is signed in, Easel asks your school's Canvas once per page (<code>/api/v1/users/self</code>). The words you type in the search box are never stored: they stay in the open tab's memory only.</li>
+      </ul>
+      <p>Theme codes and look codes are text you copy and paste yourself. Easel makes them on your device and reads them on your device; it never sends them anywhere. A code holds only colours, a dark style, a gradient, a font or widget look settings: never course names, course ids, nicknames, pictures or grades (a test checks this). Card pictures only ever come from a file you pick, never from a web address.</p>
+
+      <h2>What Easel reads</h2>
+      <p>Easel reads the Canvas pages you open and your own Canvas data (who is signed in, courses, colours, planner items, assignment groups and, when you search, the open course's assignments and pages) from your school's Canvas site, using the login you already have. It only reads. It never changes anything in Canvas. It switches itself off on quiz taking pages and on course pages that hold a quiz or another tool (New Quizzes start that way); this was tested on copies of Canvas pages, not yet on a real Canvas.</p>
+
+      <h2>What leaves your device</h2>
+      <p>Nothing goes to the developer or to any company. Three things can leave your device:</p>
+      <ul class="plain">
+        <li>Words you type in the search box, sent only to your own school's Canvas site to search the open course.</li>
+        <li>Google font files from fonts.googleapis.com and fonts.gstatic.com, when you pick a Google font.</li>
+        <li>Calendar downloads from the link you paste, when you add a calendar feed.</li>
+      </ul>
+      <p>For fonts and feeds the browser asks for your permission first, except for a feed on an instructure.com address, which Easel can already reach. Each request is listed in the Network log in settings with the time, the site and the reason, never the full address.</p>
+      <p>Custom CSS and JavaScript you write or import yourself can make its own requests, which Easel cannot see or list. Custom scripts were never run in a real browser during testing.</p>
+
+      <h2>What Easel never does</h2>
+      <p>Easel's own panels on Canvas pages (widgets, search, buttons) are closed to the page's own scripts, so a script on the Canvas site cannot read your notes, grades or calendar events out of them.</p>
+      <p>No accounts, analytics, tracking, ads or selling of data, and no code downloaded from anywhere. Everything Easel runs is inside the extension.</p>
+
+      <h2>How to delete everything</h2>
+      <ul class="plain">
+        <li>Reset everything in settings puts every setting back to the start and deletes every saved calendar link with its events. It leaves notes and custom code in storage; use Master reset to delete those too.</li>
+        <li>Delete all calendar links, in the Calendar feeds section, deletes every saved calendar link and its events, also one that no longer shows in the list.</li>
+        <li>Master reset in settings deletes every key Easel stores, the cached Canvas data, and gives back the permissions you allowed.</li>
+        <li>Removing the extension deletes all of its storage. The style copy in the Canvas page's storage goes when you clear that site's data in the browser.</li>
+      </ul>
+
+      <h2>Contact</h2>
+      <p>CONTACT PLACEHOLDER: add an email address or link before publishing.</p>
+
+      <p><a href="index.html">Back to the Easel home page</a></p>
+    </article>
+  </main>
+
+  <footer class="siteFooter">
+    <div class="wrap">
+      <ul>
+        <li><a href="index.html">Home</a></li>
+        <li><a href="index.html#install">Install</a></li>
+      </ul>
+      <p>Easel is not made by or affiliated with Instructure. Canvas is a trademark of Instructure.</p>
+    </div>
+  </footer>
+</body>
+</html>
