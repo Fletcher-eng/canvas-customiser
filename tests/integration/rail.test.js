@@ -238,8 +238,8 @@ test("corner and style settings change the radius, border and shadow of every wi
     await setSettings(env.sw, { layout: { backToTop: false }, widgets: { radius, style, items: [clock] } });
     await until(() => page.evaluate((s) => document.getElementById("coWidgetsHost").shadowRoot.querySelector("[data-co=widget]").dataset.style === s, style));
   };
-  assert.equal((await boxLook(page, clock.id)).radius, "16px");
-  const want = { sharp: "0px", soft: "8px", round: "16px", pill: "28px" };
+  assert.equal((await boxLook(page, clock.id)).radius, "12px");
+  const want = { sharp: "0px", soft: "8px", round: "12px", pill: "28px" };
   for (const [radius, px] of Object.entries(want)) {
     await set(radius, "raised");
     assert.equal((await boxLook(page, clock.id)).radius, px, radius);
@@ -256,7 +256,7 @@ test("corner and style settings change the radius, border and shadow of every wi
   assert.notEqual((await boxLook(page, clock.id)).shadow, "none");
   await set("round", "glass");
   const glass = await boxLook(page, clock.id);
-  assert.match(glass.blur, /blur\(18px\)/);
+  assert.match(glass.blur, /blur\(16px\)/);
   assert.match(glass.bg, /color\(srgb|rgba/);
   await set("round", "gradient");
   assert.match((await boxLook(page, clock.id)).image, /gradient/);
@@ -270,7 +270,9 @@ test("glass turns solid when the browser has no blur or the system asks for less
   assert.match((await boxLook(page, clock.id)).blur, /blur/);
   // No backdrop-filter support, as in an older browser.
   await inContentWorld(page, "CSS.supports = () => false; true");
-  await setSettings(env.sw, { layout: { backToTop: false }, widgets: { style: "glass", motion: "calm", items: [clock] } });
+  // Any real change makes the widgets draw again; calm is now the
+  // default, so the change is to full motion.
+  await setSettings(env.sw, { layout: { backToTop: false }, widgets: { style: "glass", motion: "full", items: [clock] } });
   await until(async () => (await boxLook(page, clock.id)).blur === "none");
   const solid = await boxLook(page, clock.id);
   assert.equal(solid.blur, "none");

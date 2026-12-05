@@ -31,3 +31,29 @@ test("a report without a health check says so", () => {
   assert.match(text, /No page checked yet/);
   assert.match(text, /Safe mode: on/);
 });
+
+// Stage 10: the layout check line and report.
+test("the layout report holds selector names and numbers only", () => {
+  const text = CO.healthReport.buildLayout({
+    version: "0.1.0",
+    userAgent: "Mozilla/5.0 Chrome/140.0.0.0",
+    layout: { verdict: "adjusted", route: "dashboard", anchor: "content", spacer: "padding", bandTop: 96.4, bandHeight: 412, railWidth: 0, railSide: "right",
+      corrections: 2, overlap: 0, overflow: 0, title: "Biology 101", url: "https://school.instructure.com/" },
+  });
+  for (const want of [/Result: adjusted/, /Anchor: content/, /Spacer: padding/, /Band top: 96 px/, /Band height: 412 px/, /Corrections: 2/, /Overlap left: 0 px/]) assert.match(text, want);
+  for (const bad of ["Biology", "instructure", "https"]) assert.ok(!text.includes(bad), bad);
+  const evil = CO.healthReport.buildLayout({ version: "1", userAgent: "", layout: { verdict: "<b>x</b>", anchor: "#content .name", bandTop: "12px" } });
+  assert.match(evil, /Result: unknown/);
+  assert.match(evil, /Anchor: unknown/);
+  assert.match(evil, /Band top: unknown px/);
+  assert.match(CO.healthReport.buildLayout({ version: "1", userAgent: "", layout: null }), /No layout checked yet/);
+});
+
+test("the layout line is plain words for each result", () => {
+  const line = CO.healthReport.layoutLine;
+  assert.equal(line({ verdict: "fit" }), "Widgets fit");
+  assert.equal(line({ verdict: "adjusted" }), "Adjusted spacing");
+  assert.equal(line({ verdict: "overlay" }), "Using overlay mode, tell the developer");
+  assert.match(line(null), /Not checked yet/);
+  assert.match(line({ verdict: "__proto__" }), /Not checked yet/);
+});

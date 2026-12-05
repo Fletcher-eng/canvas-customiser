@@ -36,5 +36,34 @@
     return lines.join("\n");
   }
 
-  CO.healthReport = { build, browserOf };
+  // The layout check's plain words for the popup line.
+  const LAYOUT_WORDS = {
+    fit: "Widgets fit",
+    adjusted: "Adjusted spacing",
+    overlay: "Using overlay mode, tell the developer",
+    overlayChosen: "Widgets float over Canvas, as you chose",
+    noAnchor: "Could not find Canvas's content area, tell the developer",
+  };
+  function layoutLine(layout) {
+    return layout && typeof layout === "object" && Object.prototype.hasOwnProperty.call(LAYOUT_WORDS, layout.verdict) ? LAYOUT_WORDS[layout.verdict] : "Not checked yet. Open your Canvas dashboard.";
+  }
+
+  // The layout report: selector names, numbers and structure only. Every
+  // value is checked to be a plain word or a whole number before it goes in.
+  function buildLayout({ version, userAgent, layout }) {
+    const lines = ["Easel layout report", "Easel version: " + (/^\d{1,5}(\.\d{1,5}){0,3}$/.test(String(version)) ? version : "unknown"),
+      "Browser: " + browserOf(userAgent)];
+    if (!layout || typeof layout !== "object") {
+      lines.push("No layout checked yet. Open your Canvas dashboard first.");
+      return lines.join("\n");
+    }
+    const num = (v) => (Number.isFinite(v) ? String(Math.round(v)) : "unknown");
+    lines.push("Result: " + word(layout.verdict), "Page: " + word(layout.route), "Anchor: " + word(layout.anchor), "Spacer: " + word(layout.spacer),
+      "Band top: " + num(layout.bandTop) + " px", "Band height: " + num(layout.bandHeight) + " px",
+      "Rail width: " + num(layout.railWidth) + " px, side " + word(layout.railSide),
+      "Corrections: " + num(layout.corrections), "Overlap left: " + num(layout.overlap) + " px", "Past the window edge: " + num(layout.overflow) + " px");
+    return lines.join("\n");
+  }
+
+  CO.healthReport = { build, browserOf, buildLayout, layoutLine };
 })();

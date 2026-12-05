@@ -54,7 +54,9 @@
     <h2>Page health</h2>
     <ul id="health" aria-live="polite"></ul>
     <button type="button" id="copyReport">Copy health report</button>
-    <label for="healthReportText" class="help" id="reportLabel" hidden>Health report (no addresses or names)</label>
+    <p id="layoutCheck"><span>Layout check: </span><span class="state" id="layoutState"></span></p>
+    <button type="button" id="copyLayout">Copy layout report</button>
+    <label for="healthReportText" class="help" id="reportLabel" hidden>Report to copy (no addresses or names)</label>
     <textarea id="healthReportText" rows="8" readonly hidden></textarea>
   </main>
   <script src="../core/ns.js"></script>

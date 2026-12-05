@@ -150,8 +150,14 @@
   }
 
   async function showHealth() {
-    const got = await area.get([CO.KEYS.health]);
+    const got = await area.get([CO.KEYS.health, CO.KEYS.layoutCheck]);
     renderHealth(got[CO.KEYS.health]);
+    renderLayout(got[CO.KEYS.layoutCheck]);
+  }
+
+  // The widgets' own layout check, in plain words.
+  function renderLayout(layout) {
+    document.getElementById("layoutState").textContent = CO.healthReport.layoutLine(layout);
   }
 
   ext.storage.onChanged.addListener((changes, areaName) => {
@@ -161,6 +167,7 @@
       showPrivacyState();
     }
     if (changes[CO.KEYS.health]) renderHealth(changes[CO.KEYS.health].newValue);
+    if (changes[CO.KEYS.layoutCheck]) renderLayout(changes[CO.KEYS.layoutCheck].newValue);
     if (changes[CO.KEYS.settings]) showWidgets().catch(() => {});
   });
 
@@ -204,21 +211,29 @@
   showProfiles().catch(() => {});
   // The report is shown as well as copied, so it can still be copied by
   // hand where the clipboard is blocked.
-  document.getElementById("copyReport").addEventListener("click", async () => {
-    const got = (await area.get([CO.KEYS.health, CO.KEYS.safeMode])) || {};
-    const text = CO.healthReport.build({
-      version: ext.runtime.getManifest().version, userAgent: navigator.userAgent, health: got[CO.KEYS.health], safe: got[CO.KEYS.safeMode] === true,
-    });
+  async function copyText(text, done) {
     const box = document.getElementById("healthReportText");
     box.value = text;
     box.hidden = false;
     document.getElementById("reportLabel").hidden = false;
     try {
       await navigator.clipboard.writeText(text);
-      popupStatus.textContent = "Health report copied.";
+      popupStatus.textContent = done;
     } catch (_) {
       box.select();
       popupStatus.textContent = "Select the report below and copy it.";
     }
+  }
+  document.getElementById("copyReport").addEventListener("click", async () => {
+    const got = (await area.get([CO.KEYS.health, CO.KEYS.safeMode])) || {};
+    await copyText(CO.healthReport.build({
+      version: ext.runtime.getManifest().version, userAgent: navigator.userAgent, health: got[CO.KEYS.health], safe: got[CO.KEYS.safeMode] === true,
+    }), "Health report copied.");
+  });
+  document.getElementById("copyLayout").addEventListener("click", async () => {
+    const got = (await area.get([CO.KEYS.layoutCheck])) || {};
+    await copyText(CO.healthReport.buildLayout({
+      version: ext.runtime.getManifest().version, userAgent: navigator.userAgent, layout: got[CO.KEYS.layoutCheck],
+    }), "Layout report copied.");
   });
 })();

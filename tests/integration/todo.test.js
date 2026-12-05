@@ -174,7 +174,7 @@ test("rows can be a list, cards or chips, and the check box can be three shapes"
   const cards = await look();
   assert.equal(cards.view, "cards");
   assert.equal(cards.rowBorder, "3px");
-  assert.equal(cards.rowRadius, "12px");
+  assert.equal(cards.rowRadius, "10px", "the inner radius follows the 12px round corners");
   assert.equal(cards.cb, "2px");
   const set = async (config) => {
     await setSettings(env.sw, { widgets: { items: [{ ...todo, config }] } });
@@ -244,8 +244,11 @@ function measureRows(box) {
 
 test("at 225 pixels titles break only between words and the due chip moves under the title", async () => {
   const { page, box, todo, errors } = await todoPage();
+  // The calm look hides the row chips (the group heading says it), so this
+  // test asks for coloured chips to see where they sit.
+  const chipsOn = { name: "custom", dueStyle: "chips" };
   for (const view of ["list", "cards"]) {
-    await setSettings(env.sw, { widgets: { items: [{ ...todo, config: { view } }] } });
+    await setSettings(env.sw, { widgets: { look: chipsOn, items: [{ ...todo, config: { view } }] } });
     await until(() => box.locator('.todo[data-view="' + view + '"] .todoRow[data-key]').count());
     assert.equal(await atWidth(page, box, 225), 225);
     const narrow = await measureRows(box);
@@ -261,7 +264,7 @@ test("at 225 pixels titles break only between words and the due chip moves under
     assert.equal(wide.beside, wide.rows, view + ": chips beside the titles when wide");
   }
   // Chips stay one line and never push the widget wider.
-  await setSettings(env.sw, { widgets: { items: [{ ...todo, config: { view: "chips" } }] } });
+  await setSettings(env.sw, { widgets: { look: chipsOn, items: [{ ...todo, config: { view: "chips" } }] } });
   await until(() => box.locator('.todo[data-view="chips"] .todoRow[data-key]').count());
   assert.equal(await atWidth(page, box, 225), 225);
   const chips = await box.locator(".todo").evaluate((t) => {

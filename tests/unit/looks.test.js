@@ -139,7 +139,7 @@ test("layout check: a page that fits needs nothing", () => {
   assert.equal(d.act, false);
 });
 
-test("layout check: a small overlap grows the room, at most three times, then falls back", () => {
+test("layout check: a small overlap grows the room, at most three times, then padding, margin and overlay", () => {
   let s = start;
   for (let i = 1; i <= 3; i++) {
     const d = LC.decide(s, { ...base, bandOverlap: 30 });
@@ -150,6 +150,8 @@ test("layout check: a small overlap grows the room, at most three times, then fa
   }
   let d = LC.decide(s, { ...base, bandOverlap: 30 });
   assert.equal(d.state.mode, "padding");
+  d = LC.decide(d.state, { ...base, bandOverlap: 30 });
+  assert.equal(d.state.mode, "margin", "a top margin moves even a heading Canvas positioned");
   d = LC.decide(d.state, { ...base, bandOverlap: 30 });
   assert.equal(d.state.mode, "overlay");
   assert.equal(d.verdict, "overlay");
@@ -162,6 +164,8 @@ test("layout check: a spacer that does not move the content goes straight to pad
   const d = LC.decide(start, { ...base, bandOverlap: 280, moved: 0 });
   assert.equal(d.state.mode, "padding");
   assert.equal(d.state.corrections, 0);
+  const again = LC.decide(d.state, { ...base, bandOverlap: 280, moved: 0 });
+  assert.equal(again.state.mode, "margin");
 });
 
 test("layout check: no anchor and overlay by choice are reported, not fixed", () => {

@@ -344,11 +344,15 @@
       + ".frame[data-td-kinds='0'] .todo .todoKind,.frame[data-td-counts='0'] .todo h3 .chip{display:none}",
     // Check boxes drawn by Easel, so their shape can follow the setting:
     // a circle, a rounded square or a square. The tick is an SVG on top.
-    ".cb{position:relative;flex:none;display:inline-grid;place-items:center;width:20px;height:20px;margin-top:1px}",
-    ".cb input{-webkit-appearance:none;appearance:none;margin:0;width:20px;height:20px;border:2px solid " + tint(TEXT, 40) + ";border-radius:50%;background:" + SURFACE + ";cursor:pointer}",
-    ".cb input:hover{border-color:" + ACCENT + "}",
-    ".cb input:checked{background:" + ACCENT + ";border-color:" + ACCENT + "}",
-    ".cb svg{position:absolute;inset:0;width:20px;height:20px;pointer-events:none;fill:none;stroke:" + ON_ACCENT + ";stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round;opacity:0}",
+    // The tick box looks 20 pixels wide but takes a 24 pixel click: the
+    // ring is an inset shadow inside a clear 2 pixel border, so a row
+    // scrolled half under the title row still leaves room to the tools.
+    ".cb{position:relative;flex:none;display:inline-grid;place-items:center;width:24px;height:24px;margin:-1px -2px -2px}",
+    ".cb input{-webkit-appearance:none;appearance:none;margin:0;width:24px;height:24px;border:2px solid transparent;box-shadow:inset 0 0 0 2px " + tint(TEXT, 40) + ";border-radius:50%;background:" + SURFACE + " padding-box;cursor:pointer}",
+    ".cb input:hover{box-shadow:inset 0 0 0 2px " + ACCENT + "}",
+    ".cb input:checked{background:" + ACCENT + " padding-box;box-shadow:inset 0 0 0 2px " + ACCENT + "}",
+    "@media (forced-colors:active){.cb input{border-color:CanvasText}}",
+    ".cb svg{position:absolute;inset:2px;width:20px;height:20px;pointer-events:none;fill:none;stroke:" + ON_ACCENT + ";stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round;opacity:0}",
     ".cb input:checked+svg{opacity:1}",
     "[data-check=rounded] .cb input{border-radius:6px}",
     "[data-check=square] .cb input{border-radius:2px}",
@@ -363,7 +367,8 @@
     ".todo[data-view=chips] .todoMain{display:flex;align-items:center;gap:6px;min-width:0}",
     ".todo[data-view=chips] .todoTitle{display:block;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:13px}",
     ".todo[data-view=chips] .todoSide{flex-direction:row}",
-    ".todo[data-view=chips] .cb,.todo[data-view=chips] .cb input,.todo[data-view=chips] .cb svg{width:18px;height:18px;margin:0}",
+    ".todo[data-view=chips] .cb,.todo[data-view=chips] .cb input{width:22px;height:22px;margin:0}",
+    ".todo[data-view=chips] .cb svg{width:18px;height:18px}",
     // A narrow To do: beside the title there is only room for a few letters,
     // so the due chip and points move to their own line under it, the kind
     // icon steps under the tick box, and the title gets the whole width.

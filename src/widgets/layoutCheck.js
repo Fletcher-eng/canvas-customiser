@@ -7,7 +7,9 @@
  * the window, and whether the spacer really moved the content down.
  *
  * It fixes what it can, in small bounded steps: more room (at most three
- * times), then the padding spacer, then overlay mode with no push. It never
+ * times), then the padding spacer, then a top margin on the content area
+ * (which also moves a heading Canvas positioned inside it), then overlay
+ * mode with no push. It never
  * hides, moves or restyles Canvas content beyond the one spacer rule, never
  * loops (each page gets a fixed number of steps, checks are spaced out and
  * paused in a hidden tab) and writes what it measured for the popup.
@@ -44,8 +46,10 @@
       if (rail > 1) s.extraRail = Math.min(MAX_EXTRA, s.extraRail + Math.ceil(rail) + 4);
       return { state: s, verdict: "adjusted", act: true };
     }
-    if (s.mode === "auto") {
-      s.mode = "padding";
+    // The next kind of spacer, each starting again from no extra room.
+    const next = { auto: "padding", padding: "margin" }[s.mode];
+    if (next) {
+      s.mode = next;
       s.extra = 0;
       return { state: s, verdict: "adjusted", act: true };
     }
@@ -123,7 +127,7 @@
         route: String(h.route() || "unknown"),
         anchor: m.key,
         verdict,
-        spacer: !m.wanted ? "off" : state.mode === "overlay" ? "overlay" : state.mode === "padding" || (h.anchor() && !h.anchor().block) ? "padding" : "spacer",
+        spacer: !m.wanted ? "off" : state.mode === "overlay" || state.mode === "margin" ? state.mode : state.mode === "padding" || (h.anchor() && !h.anchor().block) ? "padding" : "spacer",
         bandTop: m.bandTop, bandHeight: m.bandHeight,
         railWidth: m.railWidth, railSide: h.railSide(),
         corrections: state.corrections,

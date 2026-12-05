@@ -429,7 +429,7 @@
         // A block container takes the spacer as its first line; anything
         // else (flex, grid) gets extra padding instead.
         const block = /^(block|flow-root|list-item)$/.test(cs.display);
-        if (anchor.el !== el || anchor.block !== block) anchor = { el, block, padTop: px("paddingTop") };
+        if (anchor.el !== el || anchor.block !== block) anchor = { el, block, padTop: px("paddingTop"), marginTop: px("marginTop") - marginAdded };
         const padTop = block && fix.mode !== "padding" ? px("paddingTop") : anchor.padTop;
         // Canvas's own side padding, without the room the rail asked for.
         const left = railSide() === "left";
@@ -437,7 +437,9 @@
         const padLeft = Math.max(0, px("paddingLeft") - (left ? reserved : 0));
         anchor.padRight = padRight;
         anchor.padLeft = padLeft;
-        const top = r.top + sy + px("borderTopWidth") + padTop;
+        // In margin mode the band sits in the margin Easel added above
+        // the content area, so it is measured from where the box was.
+        const top = r.top + sy + px("borderTopWidth") + padTop - marginAdded;
         return {
           mode: "content", block: block && fix.mode !== "padding", top, key: anchorKey, el,
           left: r.left + sx + px("borderLeftWidth") + padLeft,
@@ -479,6 +481,8 @@
     // How much right padding the spacer sheet added to #content, so the
     // next measure can take it away again.
     let reserved = 0;
+    // The top margin the layout check's margin mode added, likewise.
+    let marginAdded = 0;
     function positionBand() {
       const at = measure();
       placed = at;
@@ -505,12 +509,18 @@
       const at = placed || positionBand();
       let css = "";
       let pad = 0;
+      let margin = 0;
       // Overlay mode, chosen by the student or by the layout check when no
       // spacer works, reserves nothing.
       if (at.mode === "content" && settings.widgets.pushPage && fix.mode !== "overlay" && (h > 0 || rh > 0)) {
         const sel = CO.selectors.elements[at.key || "content"].css.split(",")[0].trim();
         css = ":root{--co-band:" + (h > 0 ? h + BELOW + fix.extra : 0) + "px}";
-        if (h > 0) {
+        if (h > 0 && fix.mode === "margin") {
+          // The last spacer before overlay: the whole content area moves
+          // down, with anything Canvas positioned inside it.
+          margin = h + BELOW + fix.extra;
+          css += sel + "{margin-top:" + (margin + (anchor.marginTop || 0)) + "px!important}";
+        } else if (h > 0) {
           css += at.block
             ? sel + "::before{content:\"\"!important;display:block!important;height:var(--co-band,0px)!important;float:none!important;margin:0!important;padding:0!important}"
             : sel + "{padding-top:calc(var(--co-band,0px) + " + anchor.padTop + "px)!important}";
@@ -526,8 +536,13 @@
       if (css === spacerCss) return;
       spacerCss = css;
       reserved = pad;
+      const moved = margin !== marginAdded;
+      marginAdded = margin;
       if (css) spacer.set(css);
       else spacer.clear();
+      // A new margin moves the content box itself, which no resize
+      // observer sees, so the band is placed again from it.
+      if (moved) positionBand();
     }
 
     // The rail follows the window once its top scrolls away, the way
@@ -798,6 +813,7 @@
       spacer.clear();
       spacerCss = "";
       reserved = 0;
+      marginAdded = 0;
       host.remove();
     }
 
