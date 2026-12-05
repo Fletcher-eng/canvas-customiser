@@ -17,10 +17,11 @@ const CO = loadCO(["core/ns.js", "core/colour.js", "config/selectors.js", "core/
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 // A gallery theme as the settings Use would save, plus anything extra.
+// With no id, Easel's own default colours (the plain Calm top band).
 function themed(id, extra = {}) {
-  const item = CO.galleryThemes.get(id);
-  const s = plain(CO.themeLib.applyToSettings(CO.schema.defaults(), item.theme));
-  s.activeThemeId = CO.themeLib.stockId(item.theme);
+  const item = id && CO.galleryThemes.get(id);
+  const s = item ? plain(CO.themeLib.applyToSettings(CO.schema.defaults(), item.theme)) : plain(CO.schema.defaults());
+  if (item) s.activeThemeId = CO.themeLib.stockId(item.theme);
   s.setup = { done: true };
   // Canvas's own right hand column is hidden (an Easel layout switch), so
   // the widgets have room to breathe at 1280 wide.
@@ -112,10 +113,12 @@ async function main() {
   };
 
   const SHOTS = [
-    ["1themes", "Give Canvas a calm new look in one click", (dark) => canvas(dark ? themed("fjord", { ...widgets(), ...DARK }) : themed("sage", widgets()), { dark })],
-    ["2customise", "Change it right on the page you are looking at", (dark) => canvas({ ...themed("arctic", widgets()), ...(dark ? DARK : {}) }, { dark, before: openDrawer })],
+    // The order is the plan's: Calm top band, rail rings, gallery, the
+    // Customise drawer, privacy.
+    ["1calm", "A calm band of widgets above your Canvas dashboard", (dark) => canvas({ ...themed(null, widgets()), ...(dark ? DARK : {}) }, { dark })],
+    ["2rings", "See what is due and how far along each class is", (dark) => canvas(dark ? themed("fjord", { ...widgets(), ...DARK }) : themed("sage", widgets()), { dark })],
     ["3gallery", "Thirty themes to search, favourite, remix and share", (dark) => settingsPage({ setup: { done: true }, ...(dark ? DARK : {}) }, { dark, scrollTo: "themesHeading" })],
-    ["4progress", "See what is due and how far along each class is", (dark) => canvas({ ...themed("ink", widgets()), ...(dark ? DARK : {}) }, { dark })],
+    ["4customise", "Change it right on the page you are looking at", (dark) => canvas({ ...themed("arctic", widgets()), ...(dark ? DARK : {}) }, { dark, before: openDrawer })],
     ["5privacy", "Blur grades in one key press when someone is looking", (dark) => canvas({ ...themed("moss", widgets()), ...(dark ? DARK : {}), privacy: { enabled: true } }, { dark })],
   ];
   const raw = {};
@@ -131,7 +134,7 @@ async function main() {
   // (nothing changed) and with a theme and widgets.
   const plainCanvas = await canvas({}, { height: H - CAPTION_H, local: { safeMode: true } });
   await compose(framePage(plainCanvas, "Before: Canvas as it comes", false), W, H, "before");
-  await compose(framePage(raw["1themes"], "After: the same page with Easel", false), W, H, "after");
+  await compose(framePage(raw["2rings"], "After: the same page with Easel", false), W, H, "after");
 
   // Promo tile and marquee: the name, one line and a real screenshot.
   const img = (png) => "data:image/png;base64," + png.toString("base64");
@@ -148,12 +151,12 @@ async function main() {
   const k = 0.62;
   const crop = `<div style="position:absolute;left:232px;top:36px;width:${Math.round(300 * k)}px;height:${Math.round(352 * k)}px;overflow:hidden;`
     + `border-radius:12px;box-shadow:0 18px 40px -18px rgba(16,24,40,.45);border:1px solid rgba(16,24,40,.08);background:#fff">`
-    + `<img src="${img(raw["1themes"])}" style="position:static;display:block;margin:${-Math.round(22 * k)}px 0 0 ${-Math.round(929 * k)}px;`
+    + `<img src="${img(raw["2rings"])}" style="position:static;display:block;margin:${-Math.round(22 * k)}px 0 0 ${-Math.round(929 * k)}px;`
     + `width:${Math.round(1280 * k)}px;border:0;border-radius:0;box-shadow:none"></div>`;
   await compose(promo(440, 280, crop, "Easel", "A calm, customisable Canvas"), 440, 280, "promoTile");
   await compose(promo(1400, 560,
-    `<img src="${img(raw["1themesDark"])}" style="left:600px;top:56px;width:600px">`
-    + `<img src="${img(raw["2customise"])}" style="left:770px;top:176px;width:580px">`,
+    `<img src="${img(raw["2ringsDark"])}" style="left:600px;top:56px;width:600px">`
+    + `<img src="${img(raw["4customise"])}" style="left:770px;top:176px;width:580px">`,
     "Easel", "A calm, customisable Canvas, in your own browser."), 1400, 560, "marquee");
 
   await env.close();
