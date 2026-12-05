@@ -162,3 +162,66 @@ test("the To do settings fall back to calm defaults and refuse junk", () => {
   assert.equal(P.DEFAULTS.streak, false);
   assert.equal(P.DEFAULTS.progress, "look");
 });
+
+// Stage 12: the concentric rings shape.
+const cls = (n, done, total) => ({ courseId: String(100 + n), name: "Class " + n, done, total, missing: 0 });
+
+test("rings: one ring per class, first class outermost, the percent and the count", () => {
+  for (let n = 1; n <= 6; n++) {
+    const list = Array.from({ length: n }, (_, i) => cls(i, 1, 4));
+    const r = P.ringsOf(list);
+    assert.equal(r.rings.length, n);
+    assert.equal(r.rings[0].name, "Class 0");
+    assert.deepEqual([r.done, r.total, r.pct], [n, 4 * n, 25]);
+    const geo = plain(P.ringGeometry(n));
+    assert.equal(geo.length, n);
+    // Outer ring first, each ring inside the one before, none overlapping,
+    // and a hole left for the numbers.
+    for (let i = 1; i < n; i++) assert.ok(geo[i - 1].r - geo[i].r >= geo[i].w, "ring " + i + " of " + n);
+    assert.ok(geo[n - 1].r - geo[n - 1].w / 2 >= 120 * 0.22 - 0.01, "hole for " + n);
+    assert.ok(geo[0].r + geo[0].w / 2 <= 60.01, "fits for " + n);
+  }
+});
+
+test("rings: 0 of 0, the percent maths, and never 100% until everything is done", () => {
+  assert.deepEqual(plain(P.ringsOf([])), { rings: [], done: 0, total: 0, pct: 0 });
+  assert.equal(P.ringsOf([cls(1, 0, 0)]).pct, 0);
+  assert.equal(P.ringsOf([cls(1, 2, 8)]).pct, 25);
+  assert.equal(P.ringsOf([cls(1, 199, 200)]).pct, 99);
+  assert.equal(P.ringsOf([cls(1, 1, 300)]).pct, 1);
+  assert.equal(P.ringsOf([cls(1, 5, 5)]).pct, 100);
+  const empty = P.donut(P.ringsOf([cls(1, 0, 0)]), ["#123456"]);
+  const texts = empty.filter((k) => Array.isArray(k) && k[0] === "s:text").map((k) => k[2]);
+  assert.deepEqual(plain(texts), ["0", "nothing due"]);
+});
+
+test("rings: more than six classes merge the smallest into a grey Other ring", () => {
+  const list = [cls(0, 1, 9), cls(1, 0, 1), cls(2, 2, 8), cls(3, 0, 2), cls(4, 1, 7), cls(5, 1, 6), cls(6, 3, 5), cls(7, 0, 1)];
+  const r = P.ringsOf(list);
+  assert.equal(r.rings.length, P.MAX_RINGS);
+  const other = r.rings[r.rings.length - 1];
+  assert.equal(other.name, "Other (3 classes)");
+  assert.deepEqual([other.done, other.total], [0, 4]);
+  // The kept rings stay in list order.
+  assert.deepEqual(plain(r.rings.slice(0, -1).map((c) => c.name)), ["Class 0", "Class 2", "Class 4", "Class 5", "Class 6"]);
+  assert.deepEqual([r.done, r.total], [8, 39]);
+  const tree = P.donut(r, ["#111111", "#222222", "#333333", "#444444", "#555555"]);
+  const fills = tree.filter((k) => Array.isArray(k) && /pFill/.test(k[1].class || ""));
+  assert.equal(fills.length, 6);
+  assert.match(fills[5][1].class, /pOther/);
+  assert.equal(fills[5][1].style, "");
+  assert.equal(fills[0][1].style, "--dot:#111111");
+  // Every ring starts at 12 o'clock and fills clockwise.
+  for (const f of fills) assert.match(f[1].transform, /^rotate\(-90 60 60\)$/);
+  assert.equal(fills[0][1]["stroke-dasharray"], "11.1 100");
+  const words = P.donutLabel(r, "week");
+  assert.match(words, /^Class progress rings, outside in\. 20% done this week, 8 of 39\. Class 0 1 of 9, /);
+  assert.match(words, /Other \(3 classes\) 0 of 4\.$/);
+});
+
+test("rings is a ring style everywhere the style can be picked", () => {
+  assert.ok(P.SHAPES.includes("rings"));
+  const field = P.FIELDS.find((f) => f.key === "shape");
+  assert.ok(field.options.some((o) => o.value === "rings"));
+  assert.equal(P.shape("rings", 1, 2)[0], "span");
+});

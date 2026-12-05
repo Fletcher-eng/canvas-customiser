@@ -50,7 +50,7 @@
     ]],
     ["todo", "To do", "What each To do row shows, and class progress above the list.", [
       ["progress", "check", "Class progress above the list"],
-      ["ringShape", "select", "Ring style", opts("ring=Ring", "donut=Donut with number", "square=Filling square", "bar=Bar", "dots=Dots", "none=Numbers only")],
+      ["ringShape", "select", "Ring style", opts("ring=Ring", "donut=Donut with number", "square=Filling square", "bar=Bar", "dots=Dots", "rings=One ring per class", "none=Numbers only")],
       ["dueChips", "check", "Due chips"],
       ["points", "check", "Points"],
       ["dots", "check", "Course dots"],

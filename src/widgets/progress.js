@@ -13,7 +13,10 @@
   if (CO.progress) return;
 
   const DAY = 86400000;
-  const SHAPES = ["ring", "donut", "square", "bar", "dots", "none"];
+  const SHAPES = ["ring", "donut", "square", "bar", "dots", "rings", "none"];
+  // One thin ring per class fits a small donut up to this many; the
+  // classes with the fewest items share one grey ring after that.
+  const MAX_RINGS = 6;
   // More dots than this would not fit a small tile, so a bar stands in.
   const MAX_DOTS = 10;
   const o = (...pairs) => pairs.map((p) => {
@@ -25,7 +28,7 @@
   // defaults. "look" means "follow the widget look" (Calm off, Vivid on).
   const FIELDS = [
     { key: "progress", group: "Class progress", quick: { label: "Add class progress", value: "on" }, label: "Class progress", kind: "select", options: o("look=Match the look", "on=On", "off=Off") },
-    { key: "shape", group: "Class progress", label: "Ring style", kind: "select", options: o("look=Match the look", "ring=Ring", "donut=Donut with number", "square=Filling square", "bar=Bar", "dots=Dots", "none=Numbers only") },
+    { key: "shape", group: "Class progress", label: "Ring style", kind: "select", options: o("look=Match the look", "ring=Ring", "donut=Donut with number", "square=Filling square", "bar=Bar", "dots=Dots", "rings=One ring per class", "none=Numbers only") },
     { key: "showFor", group: "Class progress", label: "Show for", kind: "select", options: o("open=Classes with open tasks", "all=All classes") },
     { key: "count", group: "Class progress", label: "Count toward progress", kind: "select", options: o("all=All items", "points=Only items with points") },
     { key: "timeframe", group: "Class progress", label: "Timeframe", kind: "select", options: o("today=Today", "3days=Next 3 days", "week=This week", "2weeks=Next 2 weeks", "month=This month") },
@@ -128,6 +131,77 @@
     return n > 0 ? n + (n === 1 ? " day" : " days") + " in a row" : "0 days, start fresh any time";
   }
 
+  // The concentric donut: the classes in list order, the first outermost,
+  // and the overall done percent. Past MAX_RINGS the classes with the
+  // fewest items merge into one "Other" ring, so every ring stays thick
+  // enough to see and the label says how many it holds.
+  function ringsOf(list) {
+    const all = Array.isArray(list) ? list : [];
+    let shown = all;
+    let other = null;
+    if (all.length > MAX_RINGS) {
+      const keep = new Set(all.map((c, i) => [c, i]).sort((a, b) => b[0].total - a[0].total || a[1] - b[1]).slice(0, MAX_RINGS - 1).map((p) => p[0]));
+      shown = all.filter((c) => keep.has(c));
+      const rest = all.filter((c) => !keep.has(c));
+      other = { courseId: null, other: rest.length, name: "Other (" + rest.length + " classes)", done: 0, total: 0, missing: 0 };
+      for (const c of rest) {
+        other.done += c.done;
+        other.total += c.total;
+        other.missing += c.missing || 0;
+      }
+    }
+    const done = all.reduce((n, c) => n + c.done, 0);
+    const total = all.reduce((n, c) => n + c.total, 0);
+    // Rounded down, so 99.6% never reads as all done, and at least 1 once
+    // anything is done, so a first tick always shows.
+    const pct = !total ? 0 : done >= total ? 100 : Math.max(done ? 1 : 0, Math.floor((done / total) * 100));
+    return { rings: other ? [...shown, other] : shown, done, total, pct };
+  }
+
+  // Radius and stroke for each of n rings in a box of size, the outer ring
+  // touching the edge and a hole left in the middle for the numbers.
+  function ringGeometry(n, size = 120) {
+    const half = size / 2;
+    const hole = size * 0.22;
+    const gap = n > 1 ? size * 0.018 : 0;
+    const w = Math.min(size * 0.06, (half - hole - gap * (n - 1)) / Math.max(1, n));
+    const out = [];
+    for (let i = 0; i < n; i++) out.push({ r: +(half - w / 2 - i * (w + gap)).toFixed(2), w: +w.toFixed(2) });
+    return out;
+  }
+
+  // The donut as a plain tree. colours[i] is the colour of rings[i]; the
+  // Other ring stays grey. from[i], when given, is the share a ring showed
+  // before, so a redraw can glide from there instead of from empty.
+  function donut(info, colours = [], size = 120) {
+    const c = size / 2;
+    const geo = ringGeometry(info.rings.length, size);
+    const kids = [];
+    info.rings.forEach((ring, i) => {
+      const { r, w } = geo[i];
+      const f = ring.total ? Math.min(1, ring.done / ring.total) : 0;
+      kids.push(["s:circle", { cx: c, cy: c, r, class: "pTrack", "stroke-width": w }]);
+      kids.push(["s:circle", {
+        cx: c, cy: c, r, class: "pFill" + (ring.other ? " pOther" : "") + (f ? "" : " pNone"), "stroke-width": w, pathLength: 100,
+        "stroke-dasharray": (f * 100).toFixed(1) + " 100", transform: "rotate(-90 " + c + " " + c + ")",
+        "data-share": (f * 100).toFixed(1), style: ring.other ? "" : "--dot:" + (colours[i] || ""),
+      }]);
+    });
+    const empty = !info.total;
+    kids.push(["s:text", { x: c, y: c - size * 0.04, class: "pPct", "text-anchor": "middle", "dominant-baseline": "central" }, empty ? "0" : info.pct + "%"]);
+    kids.push(["s:text", { x: c, y: c + size * 0.13, class: "pOf", "text-anchor": "middle", "dominant-baseline": "central" }, empty ? "nothing due" : info.done + " of " + info.total]);
+    return ["s:svg", { class: "pDonut", viewBox: "0 0 " + size + " " + size, focusable: "false", "aria-hidden": "true" }, ...kids];
+  }
+
+  // The words a screen reader hears for the whole donut: the total, then
+  // every ring from the outside in.
+  function donutLabel(info, timeframe) {
+    const when = WORDS[timeframe] || WORDS.week;
+    const head = info.total ? info.pct + "% done " + when + ", " + info.done + " of " + info.total : "Nothing due " + when;
+    const rings = info.rings.map((r) => r.name + " " + r.done + " of " + r.total);
+    return "Class progress rings, outside in. " + head + (rings.length ? ". " + rings.join(", ") + "." : ".");
+  }
+
   // A plain tree for one shape: [tag, attrs, ...children]. Tags that start
   // with "s:" are SVG. Every shape is hidden from screen readers; the label
   // carries the words.
@@ -155,6 +229,8 @@
     }
     if (kind === "square") return ["span", base, ["span", { style: "height:" + pct + "%" }]];
     if (kind === "none") return null;
+    // In the rings layout each class button carries a colour key instead.
+    if (kind === "rings") return ["span", base];
     // A bar, and dots that would not fit.
     return ["span", { ...base, class: base.class.replace("p-dots", "p-bar") }, ["span", { style: "width:" + pct + "%" }]];
   }
@@ -176,5 +252,5 @@
     return el;
   }
 
-  CO.progress = { FIELDS, DEFAULTS, SHAPES, MAX_DOTS, WORDS, windowOf, range, count, label, streak, streakText, shape, build };
+  CO.progress = { FIELDS, DEFAULTS, SHAPES, MAX_DOTS, MAX_RINGS, WORDS, ringsOf, ringGeometry, donut, donutLabel, windowOf, range, count, label, streak, streakText, shape, build };
 })();

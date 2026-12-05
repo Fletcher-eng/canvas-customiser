@@ -106,6 +106,8 @@
       const relFmt = new Intl.RelativeTimeFormat(undefined, { numeric: "auto" });
       // The class the strip is filtering the list to, if any.
       let only = null;
+      // What each ring showed last time, so a redraw glides from there.
+      const shares = new Map();
 
       const data = () => readData(ctx.data.get());
       const save = (d) => ctx.data.set(d);
@@ -382,6 +384,10 @@
           row.setAttribute("role", "group");
           row.setAttribute("aria-label", "Class progress, pick a class to show only its tasks");
           if (only && !list.some((c) => c.courseId === only)) only = null;
+          const rings = kind === "rings" ? P.ringsOf(list) : null;
+          // Classes folded into the grey Other ring get a grey key too.
+          const merged = new Set(rings ? list.filter((c) => !rings.rings.includes(c)).map((c) => c.courseId) : []);
+          if (rings && list.length) parts.push(donutOf(rings));
           let done = 0;
           let total = 0;
           for (const c of list) {
@@ -393,11 +399,11 @@
             b.title = words;
             b.setAttribute("aria-label", words);
             b.setAttribute("aria-pressed", String(only === c.courseId));
-            b.style.setProperty("--dot", W.colourFor(c.courseId));
+            if (!merged.has(c.courseId)) b.style.setProperty("--dot", W.colourFor(c.courseId));
             const s = P.build(doc, P.shape(kind, c.done, c.total));
             if (s) b.appendChild(s);
             const nm = make("span", "progName", c.name);
-            const num = make("span", "progNum", c.done + "/" + c.total);
+            const num = make("span", "progNum", rings ? c.done + " of " + c.total : c.done + "/" + c.total);
             nm.setAttribute("aria-hidden", "true");
             num.setAttribute("aria-hidden", "true");
             b.append(nm, num);
@@ -441,6 +447,30 @@
           parts.push(chip);
         }
         strip.replaceChildren(...parts);
+      }
+
+      // One donut, a thin ring per class, with a text alternative that
+      // names every ring. Rings glide from their last share only when the
+      // look's ring animation is on and the system allows motion.
+      function donutOf(rings) {
+        const wrap = make("div", "pDonutWrap");
+        wrap.setAttribute("role", "img");
+        wrap.setAttribute("aria-label", P.donutLabel(rings, config.timeframe));
+        const svg = P.build(doc, P.donut(rings, rings.rings.map((r) => (r.other ? "" : W.colourFor(r.courseId)))));
+        wrap.appendChild(svg);
+        const win = doc.defaultView;
+        const still = !W.anim("ringAnim") || !win || !win.matchMedia || win.matchMedia("(prefers-reduced-motion: reduce)").matches;
+        const fills = [...svg.querySelectorAll(".pFill")];
+        const keys = rings.rings.map((r) => (r.other ? "other" : r.courseId));
+        fills.forEach((f, i) => {
+          const to = f.getAttribute("data-share");
+          const from = shares.has(keys[i]) ? shares.get(keys[i]) : "0";
+          shares.set(keys[i], to);
+          if (still || from === to) return;
+          f.setAttribute("stroke-dasharray", from + " 100");
+          win.requestAnimationFrame(() => win.requestAnimationFrame(() => f.setAttribute("stroke-dasharray", to + " 100")));
+        });
+        return wrap;
       }
 
       // The groups the list is cut into: by day (the default), by class,

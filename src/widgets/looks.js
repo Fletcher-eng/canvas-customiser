@@ -33,7 +33,7 @@
     rings: B,
     // Class progress above the To do list, and the shape it is drawn in.
     progress: B,
-    ringShape: ["ring", "donut", "square", "bar", "dots", "none"],
+    ringShape: ["ring", "donut", "square", "bar", "dots", "rings", "none"],
     dueStyle: ["quiet", "chips"],
     dueChips: B, points: B, dots: B, kinds: B, counts: B, hideDone: B,
     hour12: B, seconds: B, greeting: B, dateStyle: ["long", "short"],
@@ -64,7 +64,7 @@
     calm: { ...BASE },
     minimal: { ...BASE, radius: "soft", style: "outlined", density: "cosy", icons: "none", shadow: "none", border: "hairline", text: "small", ringShape: "bar" },
     cosy: { ...BASE, radius: "pill", density: "roomy", tint: true, rings: true, ringShape: "donut", text: "large", lift: true },
-    vivid: { ...BASE, motion: "full", header: "bar", icons: "chip", stripe: true, shadow: "strong", border: "hairline", sheen: true, rings: true, progress: true, dueStyle: "chips", ...ANIMS.full },
+    vivid: { ...BASE, motion: "full", header: "bar", icons: "chip", stripe: true, shadow: "strong", border: "hairline", sheen: true, rings: true, progress: true, ringShape: "rings", dueStyle: "chips", ...ANIMS.full },
     glass: { ...BASE, style: "glass", border: "hairline", opacity: 72, blur: 16 },
   };
   const NAMES = { calm: "Calm", minimal: "Minimal", cosy: "Cosy", vivid: "Vivid", glass: "Glass", custom: "Custom" };
