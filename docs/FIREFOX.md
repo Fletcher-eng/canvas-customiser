@@ -48,6 +48,7 @@ Other things that were not checked and could differ in Firefox:
 * `sender.documentId` in messages. When it is missing, the service worker first asks the top frame of the tab whether it is still the Canvas page that asked, with its integrity gate open, and only then loads the module there (`frameIds: [0]`). Each module also checks the gate again when it starts.
 * The `Alt+Shift+S` command, the options page in a tab, and permission prompts from the settings page.
 * Fonts loaded with `FontFace` from stored bytes, and the background picture drawn on a canvas.
+* The Customise drawer (Stage 12) behaves differently by design: Firefox has no `location.ancestorOrigins`, so the framed settings page sends `null` and the service worker skips the ancestry check, keeping only the tab, sub frame, address, age and single use checks. Not checked at all: whether Firefox fills `sender.tab` for a message from a web accessible extension frame on a web page (if it does not, every claim fails and the drawer falls back to the small window after 2 seconds), whether `event.source` compares equal to the frame's window through Firefox's wrappers (if not, the drawer never hears `ready` and also falls back to the window), and whether `windows.create` opens a popup window as in Chrome. The theme gallery and the rings use nothing new.
 
 ## What to do in Firefox
 

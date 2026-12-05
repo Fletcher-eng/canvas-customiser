@@ -103,6 +103,12 @@ Tips:
 | Look, Gradient header, on the main menu | The menu shows the gradient (unverified: main menu gradient target) | [ ] |
 | Look, Background image, with blur and tint | The picture shows behind content; note any white part covering it (unverified: see through wrappers) | [ ] |
 | Look, Font: a font on your computer, then a Google font with Download and use | Chrome asks first; the font changes; Network log lists the download (unverified: font targets) | [ ] |
+| Themes gallery: search, a tag chip, Favourites, Show all, Surprise me then Undo | Cards filter at once; the count line matches; Undo brings the old theme back | [ ] |
+| Gallery: Use, Remix, Share code on one card | Use paints Canvas; Remix opens a copy to edit; Share code fills the code box and the clipboard | [ ] |
+| Customise button on the dashboard (Stage 12) | A drawer opens on the right with the settings inside in under 2 seconds; changing a colour paints the page behind it. If a small window opens instead, note it: the frame was blocked on your Canvas | [ ] |
+| Customise from the popup, and with Canvas in dark mode | Same drawer; it is dark when Canvas is dark; Escape and Close shut it | [ ] |
+| Customise on a quiz or New Quiz page | Nothing opens | [ ] |
+| To do, class progress shape Rings | One ring per class around a centre number; each ring's button reads the whole sentence | [ ] |
 | Look, Text size above 100% | Text grows; check that pop ups and menus still open in the right place | [ ] |
 
 ## 5. Grades

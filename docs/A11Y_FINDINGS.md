@@ -140,6 +140,8 @@ Starting Quick setup moves the focus to its heading, so a screen reader reads th
 
 Stage 11 added these to the audit, in light and dark where colour matters: the Quick setup banner and screen, the popup's "Set up Easel" button (part of the popup audit), the To do widget with class progress (donut) and a streak, with its gear form, and the Courses widget with grades shown on pointing, with its gear form. The theme and look code boxes and the Per course nickname and picture controls are inside sections the options audit already walks. Each class progress indicator is a real button with the whole sentence as its name ("Biology: 3 of 5 done this week, 1 missing") and `aria-pressed` for the class filter; the drawn shape, the short name, the number and the hover line are `aria-hidden`, so nothing is read twice. `KNOWN_PROBLEMS` stays empty.
 
+Stage 12 added these to the audit, in light and dark: the theme gallery with all thirty cards shown, a tag chip pressed and a favourite starred, and the Customise drawer on a Canvas page with each of its four tabs open, including a keyboard walk of each tab (the walk allows up to 300 presses there). The audit found four things, all fixed before commit: the drawer's page started at an h2 (the h1 is now visually hidden instead of removed); the Look tab began at an h3 (the Widgets h2 now shows in both tabs); the favourite star was too light on white (now a darker amber, `--star`); and the tab buttons lost their ring inside the frame edge (the ring is now drawn inside). The concentric rings are one button per class, like the other shapes, with the drawing `aria-hidden`. `KNOWN_PROBLEMS` stays empty.
+
 ## Counts
 
 * Blocks use: 1 (problem 1). Fixed.

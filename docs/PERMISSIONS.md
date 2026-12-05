@@ -27,6 +27,10 @@ Most schools host Canvas at an address ending in `instructure.com`. Easel needs 
 
 Two content scripts run on `https://*.instructure.com/*`: a small early script that applies the theme before the page draws, and an idle script that checks page health and loads features. Both are excluded from classic quiz taking pages (`https://*/courses/*/quizzes/*/take*`). New Quizzes run inside a tool frame on an assignment page, so the scripts also check every course page for a tool or quiz frame and switch everything off when they find one. That frame check was only tested on copies of Canvas pages.
 
+### Web accessible resource `options/embed.html` (Stage 12)
+
+Not a permission, and Chrome shows no warning for it, but the store form asks about it. The Customise drawer shows Easel's own settings page in a frame on a Canvas page, so one file, `options/embed.html` (a build copy of the settings page), is web accessible, matched only to `https://*.instructure.com/*`. It stays blank unless it is inside a frame and the service worker accepts a single use code minted for that tab in the last 60 seconds; risky sections (custom code, school domains, calendar feeds, backup, reset, the Network log, Google fonts) are hidden in it. The settings page itself, `options/options.html`, is not web accessible. Opening the drawer from the popup uses `tabs.sendMessage` to the active tab, and the fallback window uses `windows.create`; neither needs a permission. No permission was added or removed in Stage 12. Details: `docs/CUSTOMISE_PANEL_SECURITY.md`.
+
 ### `commands`
 
 One keyboard command, Alt+Shift+S, turns safe mode on or off, so the student can always switch Easel off if a page looks broken. (In the manifest `commands` is a key of its own, not an entry in `permissions`, and Chrome shows no warning for it.)

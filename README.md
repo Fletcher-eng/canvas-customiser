@@ -9,8 +9,9 @@ Easel is not affiliated with Instructure. Canvas is a trademark of Instructure.
 Look
 
 * Your own colours for all 16 colour roles, light and dark, with a contrast report
-* Eight ready made themes, a library of your own themes, theme files and short theme codes (`easel1:`) to share; widget looks share as look codes (`easelLook1:`)
+* A gallery of thirty ready made themes (search, tags, favourites, Surprise me with Undo, Remix and Share code), a library of your own themes, theme files and short theme codes (`easel1:`) to share; widget looks share as look codes (`easelLook1:`)
 * Paste colour codes to get a readable palette
+* A Customise drawer on the Canvas page (button or popup) with Easel's settings in Look, Widgets, Layout and Other tabs; it follows Canvas's dark mode, and risky settings stay in the full settings tab
 * Gradient headers, a background picture (blur, strength, tint, fit), fonts from your computer or Google Fonts, text size, weight and line spacing
 
 Dark mode
@@ -22,6 +23,7 @@ Dark mode
 Dashboard widgets
 
 * Clock, Notes (simple Markdown), Countdown, Courses, To do, Agenda, GPA, What if, Grade trend
+* Class progress in the To do widget, including concentric rings (one ring per class, up to six)
 * Edit mode to add, move and resize widgets with the mouse or keyboard
 * A right rail beside the dashboard that stays in view while you scroll
 * Calm by default: quiet headers, plain line icons, colour only for overdue and due today, a short fade and no loops
@@ -127,6 +129,8 @@ Everything is stored on your device. Easel reads Canvas pages and your own Canva
 * [`docs/STORE_LISTING.md`](docs/STORE_LISTING.md): store texts and screenshot list
 * [`docs/TEST_CHECKLIST.md`](docs/TEST_CHECKLIST.md): manual checks for a real Canvas
 * [`docs/FIREFOX.md`](docs/FIREFOX.md): the Firefox build and its open questions
+* [`docs/CUSTOMISE_PANEL_SECURITY.md`](docs/CUSTOMISE_PANEL_SECURITY.md): how the Customise drawer is kept safe
+* [`docs/store/`](docs/store/README.md): store screenshots, promo tile and marquee (mock Canvas)
 * [`docs/COMPETITOR_NOTES.md`](docs/COMPETITOR_NOTES.md): what other Canvas extensions offer, and the licence caution
 * `docs/PHASE1_REPORT.md` and later: what each stage built
 

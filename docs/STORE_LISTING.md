@@ -26,7 +26,9 @@ Easel lets you make Canvas LMS look and work the way you like, in your own brows
 
 **Look**
 * Your own colours for every part of the page, with a contrast report
-* Eight ready made themes, your own saved themes, and theme files to share
+* A gallery of thirty ready made themes to search, filter by tag, star, remix and share, plus a Surprise me button
+* Your own saved themes, and theme files to share
+* A Customise drawer that opens your settings right on the Canvas page
 * Paste any colour codes and get a readable palette
 * Gradient headers, a background picture with blur and tint, and fonts (from your computer or Google Fonts)
 
@@ -90,7 +92,17 @@ Easel lets you make Canvas LMS look and work the way you like, in your own brows
 
 The data categories are ticked "not collected" because Chrome counts data as collected only when it leaves the device for the developer or someone else. Google font and calendar downloads go straight to the site the student picked, are switched on by the student, and carry no Canvas data.
 
-## Screenshots to take (1280 by 800)
+## Store images (ready, Stage 12)
+
+`docs/store/` holds finished images, all of the mock Canvas the tests use with made up course names, never a real school (see `docs/store/README.md`; remake them with `node tests/helpers/storeAssets.js`):
+
+* Five 1280 by 800 screenshots, each in light and dark, with a caption bar: the dashboard with the Calm top band, the right rail To do with class rings, the theme gallery, the Customise drawer over Canvas, and Privacy mode.
+* `promoTile.png` (440 by 280) and `marquee.png` (1400 by 560).
+* `before.png` and `after.png`: the same mock dashboard without and with Easel.
+
+The store shows at most five screenshots, so pick the light set, the dark set or a mix. They show a mock Canvas, so the real submission should use shots of the real Canvas taken as below, with names and grades covered.
+
+## Screenshots to take on a real Canvas (1280 by 800)
 
 Before each one, turn on Privacy mode or use a test account, and check that no real name, picture, grade or course name a classmate could know is visible.
 

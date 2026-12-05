@@ -14,6 +14,7 @@ Three honest warnings first:
 * **Dark mode:** on, off or on a schedule (times or sunset), four dark presets, a pass that darkens hard coded white boxes, and darker tool frames.
 * **Look:** gradients (also moving), a background picture, Google fonts (after you agree), text size.
 * **New in Stage 11:** class progress (a ring, donut, square, bar or dots per class) and an optional streak in the To do widget; hide Canvas's own To Do while an Easel To do shows; theme and look codes to share by copy and paste; your own course names ("Show as"); card pictures from a file in the Courses widget; the grade on cards always, on pointing or never; and a one screen Quick setup.
+* **New in Stage 12:** a theme gallery of thirty themes (search, tags, favourites, Surprise me with Undo, Use, Remix, Share code); concentric class rings in the To do widget; and a Customise drawer that opens Easel's settings on the Canvas page itself, in tabs, following Canvas's dark mode.
 * **Widgets:** clock, notes (simple markdown), countdown, course cards, to do, agenda, GPA, What if grades, grade trend, Next due, Quick links, and a cat that walks along the page. They sit on a 12 column grid at the top of the dashboard and push Canvas's own content down. Customise widgets lets you drag them by the header, resize them in whole cells, use the keyboard, add more, or start from a ready made layout. A right rail beside the dashboard holds widgets too (it stays in view as you scroll), and every widget can have sharp, soft, round or pill corners and a flat, outlined, raised, glass or gradient style. The To do widget groups items into Overdue, Today, Tomorrow, This week and Later, shows as a list, cards or chips, and gives a preview when you point at a row.
 * **Grades:** GPA with your scale, credits and Honors or AP; What if scores and a target finder; an optional daily grade history.
 * **Calendar feeds:** any iCal link (for example Google Classroom) in the Agenda and To do widgets.
@@ -36,6 +37,8 @@ Three honest warnings first:
 5. For custom scripts: Chrome 135 or newer. In Chrome 138 and newer also turn on "Allow User Scripts" on Easel's Details page.
 
 ## Real numbers
+
+After Stage 12: `npm test` 659 passed, 0 failed; `npm run test:int` 349 passed, 0 failed; `node tools/audit.mjs` 0 findings; core scripts 149.9 KB of 150 KB, lazy modules 415.6 KB of 420 KB (the limit was 410 KB before this stage), package 926.4 KB of 1 MB. `KNOWN_PROBLEMS` is still empty.
 
 After Stage 11: `npm test` 621 passed, 0 failed; `npm run test:int` 324 passed, 0 failed; `node tools/audit.mjs` 0 findings; core scripts 149.8 KB of 150 KB, lazy modules 397.8 KB of 410 KB (the limit was 380 KB before this stage), package 841.6 KB of 1 MB. `KNOWN_PROBLEMS` is still empty.
 
@@ -72,7 +75,8 @@ Do them in this order. For each one, if it goes wrong, send back a screenshot (w
 10. **Search** (Ctrl+K) for an assignment in a course. *Failure:* nothing found that Canvas's own search finds.
 11. **Custom scripts** (if you want them): save `document.title = "Easel test";`, turn it on, reload. *Failure:* the title does not change, or the panel never says ready. Send the panel text and your Chrome version.
 12. **Class progress and Canvas's To Do (Stage 11).** In the To do widget's gear press "Add class progress" and compare each class's "3 of 5 done" with your planner. Then switch on Layout, "Hide Canvas's own To Do list". *Failure:* counts that do not match what you handed in, or Canvas's To Do still showing (the popup then says "Could not find Canvas's To Do"). Send the layout report and a screenshot.
-13. **Firefox** (only if you want a Firefox version later).
+13. **The Customise drawer (Stage 12).** On the dashboard press Customise, and also try it from the popup. The settings must show in a drawer on the right within about 2 seconds, and a colour change must paint the page behind it. *Failure:* a small window opens instead (your Canvas blocked the frame; note it, the window still works), the drawer is blank, or it opens on a quiz page. Send the health report and a screenshot.
+14. **Firefox** (only if you want a Firefox version later).
 
 Everything else is in `docs/TEST_CHECKLIST.md`, section by section.
 
@@ -127,6 +131,26 @@ Everything else is in `docs/TEST_CHECKLIST.md`, section by section.
 5. Upload `dist/easelChrome.zip`.
 
 ## Decisions the builder made
+
+### Stage 12: gallery, rings and the Customise drawer
+
+What changed:
+
+* **Space (Task 1).** About 2.9 KB of lazy code and 0.1 KB of core freed by trimming repeated code and comments, before anything new was added.
+* **Concentric rings (Task 2).** A new class progress shape, Rings: one ring per class (up to six; past that the smallest classes share one ring), the overall percent in the centre, and each class still its own button with the whole sentence as its name.
+* **Theme gallery (Task 3).** The eight stock themes became a gallery of thirty (`src/options/galleryThemes.js`, written by a helper agent): a small drawn preview per card, search, tag chips, Favourites (kept on the device, removed by Reset everything), a count line, nine cards first and then Show all, Surprise me with Undo, and Use, Remix and Share code on every card. The old `stockThemes.json` moved to the test fixtures.
+* **Customise drawer (Task 4 and 4b).** A Customise button in the widget dock and in the popup opens Easel's settings in a drawer on the Canvas page, in tabs (Themes, Look, Widgets, Layout, Courses, Other). Settings that run code, reach a new site, import, reset or ask for a permission stay in the full settings tab, with one line and an "Open full settings" button. The drawer follows Canvas's dark mode. It uses a single use code per open, checked by the service worker; `docs/CUSTOMISE_PANEL_SECURITY.md` lists every threat and check. If the frame cannot load in 2 seconds, or on a school's own domain, the settings open in a small window instead.
+* **Store images (Task 5).** `docs/store/` holds five screenshots in light and dark, a promo tile, a marquee and a before and after pair, all of the mock Canvas. They are stand ins: the real submission needs real Canvas shots with names and grades covered.
+
+Deviations from the plan:
+
+* The settings page ships a second time as `options/embed.html` (about 30 KB of package), the only web accessible file, so `options.html` itself is never web accessible. The reasons are in the security notes.
+* The plan's `size` message from the frame was dropped; the drawer has a fixed size.
+* The gallery shows nine cards, then Show all, so the page stays short.
+* The drawer follows Canvas's dark mode setting, which the plan did not ask for, because a white drawer over a dark Canvas looked wrong.
+* The lazy limit was raised from 410 KB to 420 KB for the gallery and the drawer. The core limit was not raised.
+
+Unverified: a real Canvas (including whether its Content Security Policy lets the frame through; Chrome let it through `frame-src 'none'` in tests, and the window takes over if not), Firefox (no `ancestorOrigins`, `sender.tab` and `event.source` behaviour), and Resource Timing exposure of the frame address.
 
 ### Stage 11: class progress, hide Canvas's To Do, sharing, per course extras and Quick setup
 
