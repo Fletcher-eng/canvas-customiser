@@ -1,0 +1,32 @@
+[
+  {
+    "id": "101", "name": "Biology", "course_code": "BIO 101", "workflow_state": "available", "course_color": "#336699",
+    "hide_final_grades": false,
+    "enrollments": [{ "type": "student", "computed_current_score": null, "computed_final_score": null }]
+  },
+  {
+    "id": "102", "name": "Chemistry", "friendly_name": "Chem", "course_code": "CHEM 201", "workflow_state": "available",
+    "hide_final_grades": true,
+    "enrollments": [{ "type": "student", "computed_current_score": 88.2, "computed_current_grade": "B+" }]
+  },
+  {
+    "id": "103", "name": "World History", "course_code": "HIS 101", "workflow_state": "available",
+    "hide_final_grades": false,
+    "enrollments": [
+      { "type": "observer", "computed_current_score": 10, "computed_current_grade": "F" },
+      { "type": "student", "computed_current_score": 77.456, "computed_current_grade": "C+" }
+    ]
+  },
+  {
+    "id": "104", "name": "Homeroom", "course_code": "HR", "workflow_state": "available", "homeroom_course": true,
+    "enrollments": [{ "type": "student", "computed_current_score": 100 }]
+  },
+  {
+    "id": "105", "name": "Art and Design", "course_code": "ART", "workflow_state": "completed",
+    "enrollments": [{ "type": "student", "computed_current_score": 95 }]
+  },
+  {
+    "id": "106", "name": "Teaching Lab", "course_code": "LAB", "workflow_state": "available",
+    "enrollments": [{ "type": "teacher" }]
+  }
+]

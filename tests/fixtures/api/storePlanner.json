@@ -1,0 +1,32 @@
+[
+  {
+    "plannable_id": "301", "plannable_type": "assignment", "course_id": "101", "context_name": "Biology",
+    "plannable_date": "@min:-30", "html_url": "/courses/101/assignments/301",
+    "plannable": { "id": "301", "points_possible": 15, "title": "Photosynthesis worksheet", "due_at": "@min:-30" },
+    "submissions": { "submitted": false, "missing": true }
+  },
+  {
+    "plannable_id": "302", "plannable_type": "assignment", "course_id": "101", "context_name": "Biology",
+    "plannable_date": "@min:45", "html_url": "/courses/101/assignments/302",
+    "plannable": { "id": "302", "title": "Cell structure quiz", "due_at": "@min:45" },
+    "submissions": { "submitted": false }
+  },
+  {
+    "plannable_id": "303", "plannable_type": "assignment", "course_id": "102", "context_name": "Chemistry",
+    "plannable_date": "@min:190", "html_url": "/courses/102/assignments/303",
+    "plannable": { "id": "303", "points_possible": 25, "title": "Titration lab report", "due_at": "@min:190" },
+    "submissions": { "submitted": false }
+  },
+  {
+    "plannable_id": "304", "plannable_type": "assignment", "course_id": "103", "context_name": "World History",
+    "plannable_date": "@min:3120", "html_url": "/courses/103/assignments/304",
+    "plannable": { "id": "304", "points_possible": 40, "title": "Essay draft: the Silk Road", "due_at": "@min:3120" },
+    "submissions": { "submitted": false }
+  },
+  {
+    "plannable_id": "305", "plannable_type": "assignment", "course_id": "103", "context_name": "World History",
+    "plannable_date": "@min:60", "html_url": "/courses/103/assignments/305",
+    "plannable": { "id": "305", "title": "Handed in already", "due_at": "@min:60" },
+    "submissions": { "submitted": true }
+  }
+]
