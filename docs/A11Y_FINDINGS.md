@@ -130,11 +130,15 @@ Good news first: the popup and the settings page had no problems in light or dar
 * **Element:** the `div` with `role="img"` in `src/widgets/pets.js`.
 * **Fix:** none needed for use, because the cat is decoration. If it should be reachable, make it a `button` with the cat's name as its label.
 
+### 16. The To do tick box crowds the Customise tools (fixed in Stage 10, found by the `target` rule)
+
+After the calm To do rows got shorter, a row scrolled half under the title row left a 20 pixel tick box within 12 pixels of the Move button in Customise mode. The tick box is still drawn at 20 pixels but now takes a 24 pixel click. The new Widget look cards and Fine tune controls on the options page are covered by the existing options page audits, and `KNOWN_PROBLEMS` stays empty.
+
 ## Counts
 
 * Blocks use: 1 (problem 1). Fixed.
 * Hard to use: 7 (problems 2 to 8). All fixed.
-* Polish: 7 (problems 9 to 15). 9 to 14 fixed; 15 needs no fix.
+* Polish: 8 (problems 9 to 16). 9 to 14 and 16 fixed; 15 needs no fix.
 * Open: none.
 
 ## What the checker cannot check
@@ -149,5 +153,5 @@ Good news first: the popup and the settings page had no problems in light or dar
 * Canvas's own pages, tool frames and New Quizzes were not audited, only Easel's own interface.
 * The code boxes in the custom CSS and JavaScript editors type two spaces on Tab. Their hint (read through `aria-describedby`) says to press Escape first, so the walk presses Escape in a box with such a hint before the next Tab, as a person would. A box without that hint is still reported as a trap.
 * The Overdue badges come from the mock planner, whose dates are relative to now. Very close to midnight a row can move between groups, which could change which badges show.
-* Glass widgets blur the page behind them, so the checker measures their text against the 88 percent solid surface, not against what shows through. Over a busy background picture the real contrast can be lower; switch Style to Raised if it is hard to read.
+* Glass widgets blur the page behind them, and the checker cannot see a blurred picture, only colours. The Glass look is 72 percent solid by default (60 to 100 with the Surface opacity slider). Over a busy background picture the real contrast can be lower; raise Surface opacity or switch Style to Raised if it is hard to read.
 * The To do preview card is `aria-hidden`, because the row it belongs to already carries every fact it shows. The audit checks its contrast while it is open.

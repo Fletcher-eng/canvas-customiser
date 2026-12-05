@@ -24,7 +24,10 @@ Dashboard widgets
 * Clock, Notes (simple Markdown), Countdown, Courses, To do, Agenda, GPA, What if, Grade trend
 * Edit mode to add, move and resize widgets with the mouse or keyboard
 * A right rail beside the dashboard that stays in view while you scroll
-* Widget shapes: sharp, soft, round or pill corners, and flat, outlined, raised, glass or gradient styles, for all widgets or one at a time
+* Calm by default: quiet headers, plain line icons, colour only for overdue and due today, a short fade and no loops
+* Five widget looks (Calm, Minimal, Cosy, Vivid, Glass) with a live sample, and Fine tune sections for the header, surface, colour, text, To do, Clock, rail and motion; looks can be exported and imported as small files
+* Widget shapes: sharp, soft, round or pill corners, and flat, outlined, raised, glass or gradient styles, for all widgets or one at a time, plus a title, hidden title and accent colour for each widget
+* The widgets check their own layout on the page, make more room or fall back to floating over Canvas if they would cover it, and show what they measured in the popup's Layout check line
 * To do grouped into Overdue, Today, Tomorrow, This week and Later, as a list, cards or chips, with a preview on hover
 * An optional cat that walks along the bottom of the page
 

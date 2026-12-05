@@ -36,6 +36,8 @@ Three honest warnings first:
 
 ## Real numbers
 
+After Stage 10: `npm test` 597 passed, 0 failed; `npm run test:int` 308 passed, 0 failed; `node tools/audit.mjs` 0 findings; core scripts 149.0 KB of 150 KB, lazy modules 369.8 KB of 380 KB (the limit was 340 KB before this stage), package 776.2 KB of 1 MB. `KNOWN_PROBLEMS` is still empty.
+
 After Stage 9C: `npm test` 580 passed, 0 failed; `npm run test:int` 284 passed, 0 failed; `node tools/audit.mjs` 0 findings; core scripts 149.5 KB of 150 KB, lazy modules 329.2 KB of 340 KB (the limit was 300 KB before this stage), package 723.3 KB of 1 MB. `KNOWN_PROBLEMS` is still empty.
 
 After Stage 9B: `npm test` 569 passed, 0 failed; `npm run test:int` 268 passed, 0 failed; `node tools/audit.mjs` 0 findings; core scripts 149.0 KB of 150 KB, lazy modules 294.6 KB of 300 KB, package 681.9 KB of 1 MB. `KNOWN_PROBLEMS` is still empty.
@@ -182,7 +184,28 @@ Decisions and deviations:
 * Course dots use the colours the Courses widget already loaded; without them each course gets a steady colour made from its id.
 * The gradient style uses the theme's gradient or accent colour, not the course colours.
 * Changed tests, because the behaviour changed on purpose: the To do group headings now carry a count and Tomorrow and This week are their own groups; the request list check sorts the addresses; the schema tests expect version 10 and the `rail` flag; the build and audit tests expect 340 KB.
-* Screenshots of the mock Canvas, not the real one, are in `docs/screens`: `railLight.png`, `railDark.png`, `railCustomise.png` (a widget being dragged into the rail), `todoViews.png` (list, cards and chips) and `widgetShapes.png` (the five styles).
+* Screenshots of the mock Canvas were in `docs/screens`; Stage 10 replaced them with its own set.
+
+### Stage 10: calm by default, very customisable, and a self checking layout
+
+What changed:
+
+* A design critique from screenshots came first (`docs/DESIGN_CRITIQUE.md`): urgency said three times, busy To do rows, loud headers, four surface effects at once, uppercase labels and motion that never rests. The section "What changed" there lists each fix.
+* Calm defaults: title only headers with a muted line icon, no stripe, one soft shadow, 12 pixel corners, sentence case, colour only for overdue and due today, a short fade and no loops. The default motion level is now Calm.
+* Five looks: Calm (default), Minimal (outlined, small, no icons), Cosy (pill corners, roomy, tinted, large text), Vivid (the richer 9C look: chips, stripes, rings, full motion) and Glass (see through with a blur). Picking a look writes the whole bundle; changing one field after that shows Custom.
+* Fine tune, in eight collapsed sections: Header (style, icon, stripe), Surface (corners, style, shadow, border, opacity, blur, soft gradient, tint, density), Colour (accent from theme, school or your own colour, rings, due style), Text (size), To do (due chips, points, course dots, kind icons, group counts, hide completed after a day), Clock (12 hour, seconds, greeting, date style), Rail (side, width, sticky, push content) and Motion (level plus four switches). Looks export and import as small files (4 KB at most, unknown keys dropped). Each widget's gear adds its own title, a hidden title and its own accent colour.
+* The layout self check (`src/widgets/layoutCheck.js`) measures, after each layout, route change, resize or late content, whether the band or rail covers the first block of Canvas's content, whether anything runs past the window and whether the spacer really moved the content. It fixes what it can in bounded steps: more room (three times at most), then a padding spacer, then a top margin on the content area, then overlay mode. Checks are spaced 250 ms apart, at most 30 a minute, paused in a hidden tab. Anchors are tried in order: `#content`, `[role=main]`, `main`, `#wrapper`, `#main`.
+* The popup has a Layout check line (Widgets fit, Adjusted spacing, Using overlay mode, Could not find Canvas's content area) and a Copy layout report button. The report has selector names and numbers only.
+* Screenshots of the mock Canvas, scale 1: `docs/screens/look{Calm,Minimal,Cosy,Vivid,Glass}.png` and their `Dark` versions, `optionsLook.png`, `optionsFineTune.png`, `optionsLookDark.png`, `railStarter.png`, `railStarterDark.png` and `customiseDark.png`.
+
+Decisions and deviations:
+
+* The lazy limit was raised from 340 KB to 380 KB in `tools/build.mjs` and `tools/audit.mjs`, as the plan allows; the build and audit tests expect 380 KB. Core stayed under 150 KB because all new settings live in one object, `widgets.look`, which core only caps and passes through; `src/widgets/looks.js` (lazy) checks every field each time it is used.
+* No settings version bump. Settings from before Stage 10 have no look name: if corners, style and motion are still the old or new defaults the student never chose anything and gets Calm; otherwise their corners, style and motion are kept, the new fields start calm and the options page offers "Try the calm look".
+* Round corners are 12 pixels (were 16).
+* In the quiet due style the To do row chips are hidden, because the group heading already says how soon.
+* A top margin step was added before overlay, because neither spacer moves a heading Canvas positions absolutely inside the content area.
+* Changed tests, because the behaviour changed on purpose: schema defaults (calm motion, `look: {}`), 12 pixel round corners and 16 pixel glass blur, the options shape test now reads the new sample, the options page test opens the Fine tune sections, the narrow To do test asks for coloured chips, and the glass fallback test changes motion to Full to force a redraw.
 
 ## Commit
 

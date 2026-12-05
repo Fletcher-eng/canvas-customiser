@@ -25,4 +25,21 @@ Written before any Stage 10 change, from screenshots of the mock Canvas dashboar
 
 ## What changed
 
-Filled in by Task 5 below, after the new screenshots were taken and looked at.
+Checked against new screenshots at device scale 1, light and dark, over three rounds (`docs/screens`).
+
+1. **Urgency once.** Rings are off by default. Due times are plain muted words unless overdue (red chip) or due today (amber chip). In To do the row chips are gone in the quiet style, because the group heading already says Overdue or Today. Vivid, or Due times set to Coloured chips, brings them back.
+2. **Quieter To do rows.** Kind icons are a muted line icon with no tile, and in a narrow To do they are left out unless icons are coloured chips, so a lone icon never sits on a line of its own. Group counts are muted text. Due chips, points, course dots, kind icons and group counts each have their own switch in Fine tune.
+3. **Headers.** Title only: a small title and one muted line icon, no stripe, no tinted bar, the count as muted words. Full bar, Hidden until you point at it, coloured chips and the stripe are in Fine tune and in Vivid.
+4. **Surfaces.** One soft shadow, no border, 12 pixel corners (Round was 16) and a solid surface. The gradient and inset highlight only come with the Soft gradient switch.
+5. **Course cards.** A flat colour band and a hairline edge; the circle and the gloss only come with the Soft gradient switch.
+6. **Sentence case** labels everywhere ("Good night", "Overdue", "This week").
+7. **Motion.** The new default level is Calm: a short fade when widgets appear, nothing else. No count up, no draining rings, no pulsing dot, no shimmer. Full keeps every 9C animation, Off is still, and the system reduced motion setting always wins. Each animation has its own switch.
+8. **Links.** Titles are in the text colour everywhere and underlined only on hover or focus.
+9. **Clock.** Greeting, time and date stay together and centred without ever running under the title row; the time is at most 48 pixels; the date wraps evenly; the day bar is a muted line; the dot only shows with the Soft gradient switch.
+10. **Dark mode** follows the same rules, so it has two chips at most per list.
+11. **Customise mode**: the Add widget tile uses a lighter dashed line. The tools still take the room of the title on a narrow widget (unchanged, noted below).
+12. **Options.** The widgets section starts with Widget look: five look cards, a live sample drawn with the real widget styles, Reset, Export and Import look. Fine tune follows as eight collapsed sections (Header, Surface, Colour, Text, To do, Clock, Rail, Motion), each with one line saying what it changes, with labels and controls in two tidy columns.
+
+Bugs fixed: the Countdown number now shrinks to fit; GPA course names break only between words; the Agenda dot no longer covers the time. Also found and fixed while looking: the To do tick box now takes a 24 pixel click (it is still drawn at 20), so a row scrolled half under the title row no longer crowds the Customise tools.
+
+Still not perfect: in Cosy with large text a long course name pushes the time onto its own line starting with the separator dot, and in Customise mode a narrow widget's title is cut to a few letters by the four tools.

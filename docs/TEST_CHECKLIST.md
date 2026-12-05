@@ -35,7 +35,7 @@ Tips:
 | Press Escape in the middle of a drag | The widget goes back where it was | [ ] |
 | Make the window narrower than about 1000 px, then about 640 px | Six columns, then one column with the widgets stacked; in one column the up and down buttons move a widget | [ ] |
 | Widget density in settings (Cosy, Comfortable, Roomy) | Rows and gaps get smaller or bigger | [ ] |
-| Widget motion set to Off, and your computer's reduce motion setting | Nothing slides, counts or pulses | [ ] |
+| Fine tune, Motion: Widget motion set to Off, and your computer's reduce motion setting | Nothing slides, counts or pulses; with reduce motion on, even Vivid is still | [ ] |
 | Widgets do not cover Canvas pop ups (open the account menu, a date picker, a dialog) | Canvas pop ups show above widgets (unverified: widgets sit at z index 1000) | [ ] |
 | Collapse and expand Canvas's main menu, and open the dashboard's card or list view | The widgets stay lined up with the dashboard content | [ ] |
 | Customise widgets, Starter layouts, Right rail | Next due and To do sit in a column at the right; the dashboard cards make room and nothing is covered (unverified: the right padding of `#content` on your Canvas) | [ ] |
@@ -43,7 +43,14 @@ Tips:
 | With the rail, scroll a long dashboard | The rail stays in view and stops at the end of the content, without jumping | [ ] |
 | With the rail, make the window narrower than 1000 px | The rail widgets move into the band at the top, two across; widen it again and they go back | [ ] |
 | Customise: drag To do from the band to the rail, then press its "Move to main area" button | It moves each time and stays there after a reload | [ ] |
-| Settings, Widget shapes: try every Corners and Style choice | The sample and the dashboard widgets follow; Glass looks solid when the system asks for less transparency | [ ] |
+| Settings, Widgets and pet, Fine tune, Surface: try every Corners and Style choice | The sample and the dashboard widgets follow; Glass looks solid when the system asks for less transparency | [ ] |
+| First look at the dashboard after updating | Quiet widgets: small titles, grey line icons, no coloured stripes, no rings, nothing moving after a short fade; only overdue (red) and due today (amber) have coloured chips | [ ] |
+| Settings, Widget look: click each of Calm, Minimal, Cosy, Vivid and Glass | The sample and the open dashboard change at once; Vivid brings back chips, stripes, rings and full motion | [ ] |
+| Fine tune: change one thing (for example Header style to Full bar) | The dashboard follows; "Current look" says Custom; clicking a look card puts the whole look back | [ ] |
+| Export look, then pick another look and Import look with that file | The exported look comes back | [ ] |
+| Fine tune, Rail, Rail side Left (with the Right rail starter) | The rail moves to the left of the content and nothing is covered | [ ] |
+| Open the popup on your dashboard | "Layout check" says Widgets fit or Adjusted spacing (unverified: the real `#content` markup). If it says overlay or could not find the content area, press Copy layout report and send the text; it has no names or addresses | [ ] |
+| A widget's gear: give it its own title, hide its title, give it its own accent colour | Only that widget changes; a hidden title shows when you point at the widget | [ ] |
 | A widget's gear, Look: give one widget other corners and style | Only that widget changes; "Match the rest" brings it back | [ ] |
 | To do: try Show as list, cards and chips, and each Check box shape | The list follows each choice; groups say Overdue, Today, Tomorrow, This week and Later with a count | [ ] |
 | To do: point at a row, then tab to it | A preview with the course, due time, kind and points shows, and Escape closes it | [ ] |
