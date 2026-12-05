@@ -17,6 +17,13 @@
   "optional_host_permissions": ["https://*/*"],
   "optional_permissions": ["userScripts"],
 
+  "web_accessible_resources": [
+    {
+      "resources": ["options/embed.html"],
+      "matches": ["https://*.instructure.com/*"]
+    }
+  ],
+
   "content_scripts": [
     {
       "matches": ["https://*.instructure.com/*"],

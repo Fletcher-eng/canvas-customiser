@@ -445,6 +445,39 @@ function expectFocus(name, got, wanted, detail) {
   found.set(id, { id, rule: "focusReturn", where: name, detail: detail + " The focus went to " + got + "." });
 }
 
+// Stage 12: the Customise drawer over Canvas, and the settings inside its
+// frame, tab by tab. The frame is audited through its own document, with
+// the page's keyboard, because key presses go to whatever has focus.
+test("audit: the Customise drawer and each of its tabs, in light and dark", async () => {
+  await setSettings(env.sw, { widgets: { items: [item({ type: "clock" })] } });
+  const { page } = await openPage(env, base + "/");
+  await page.setViewportSize({ width: 1100, height: 800 });
+  await page.locator("[data-co=customise]").click();
+  await until(() => page.evaluate(() => {
+    const r = document.getElementById("coCustomiseHost");
+    const f = r && r.shadowRoot.querySelector("iframe");
+    return Boolean(f && f.style.visibility === "visible");
+  }), 5000);
+  const frame = page.frames().find((f) => /options\/embed\.html\?nonce=/.test(f.url()));
+  const inFrame = { evaluate: (...a) => frame.evaluate(...a), keyboard: page.keyboard };
+  keep(await audit(page, { scope: "customise drawer", roots: ["#coCustomiseHost"], rules: ["name", "label", "contrast", "role", "tabindex", "heading"] }));
+  const tabs = await frame.getByRole("tab").allTextContents();
+  for (const name of tabs) {
+    await frame.getByRole("tab", { name }).click();
+    await sleep(150);
+    keep(await audit(inFrame, { scope: "customise " + name, extensionPage: true, rules: ["name", "label", "contrast", "role", "tabindex", "heading", "lang"] }));
+  }
+  // Reached with the arrow keys, the way a keyboard user gets there.
+  await frame.getByRole("tab", { name: "Other" }).click();
+  await frame.getByRole("tab", { name: "Other" }).press("Home");
+  keep(await audit(inFrame, { scope: "customise keyboard", start: "current", maxTabs: 120 }));
+  await page.emulateMedia({ colorScheme: "dark" });
+  await sleep(200);
+  keep(await audit(inFrame, { scope: "customise dark", rules: ["contrast"] }));
+  keep(await audit(page, { scope: "customise drawer dark", roots: ["#coCustomiseHost"], rules: ["contrast"] }));
+  await page.close();
+});
+
 test("audit: the focus goes somewhere sensible after each panel closes", async () => {
   const clock = item({ type: "clock" });
   await setSettings(env.sw, { widgets: { items: [clock, item({ col: 6, type: "notes" })] }, layout: { backToTop: true } });

@@ -15,7 +15,7 @@ const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
 const PACKAGE_LIMIT = 1024 * 1024;
 const CORE_LIMIT = 150 * 1024;
 // All lazy modules together, not each one.
-const LAZY_LIMIT = 410 * 1024;
+const LAZY_LIMIT = 420 * 1024;
 const TEST_MATCH = "http://127.0.0.1/*";
 const TEST_HOST_PERMISSION = "https://canvas.myschool.test/*";
 // The mock calendar feed host, so the test build never needs a prompt.
@@ -111,6 +111,12 @@ function buildOne(target, OUT) {
   rmSync(OUT, { recursive: true, force: true });
   cpSync(SRC, OUT, { recursive: true });
   writeFileSync(join(OUT, MARKER), "Written by tools/build.mjs. This folder is replaced by the next build.\n");
+  // The Customise panel's frame is the settings page under a second name,
+  // and only that name is web accessible. start.js runs it only inside a
+  // frame whose nonce the service worker accepts, so a website can never
+  // open the real settings page, nor this copy at the top of a window.
+  const settingsPage = join(OUT, "options/options.html");
+  if (existsSync(settingsPage)) cpSync(settingsPage, join(OUT, "options/embed.html"));
 
   const manifestPath = join(OUT, "manifest.json");
   let manifest = JSON.parse(readFileSync(manifestPath, "utf8"));
@@ -118,6 +124,8 @@ function buildOne(target, OUT) {
   if (target === "test") {
     manifest.name += " (TEST BUILD)";
     manifest.host_permissions = [...(manifest.host_permissions || []), TEST_HOST_PERMISSION, TEST_FEED_PERMISSION, TEST_MATCH];
+    // The Customise panel's frame must load on the local test host too.
+    for (const war of manifest.web_accessible_resources || []) war.matches = [...war.matches, TEST_MATCH];
     for (const cs of manifest.content_scripts) {
       cs.matches.push(TEST_MATCH);
       // Mirror the quiz exclusion for plain http so the test build behaves like the real one.
@@ -148,6 +156,7 @@ function buildOne(target, OUT) {
       core.add(f);
     }
   }
+  for (const war of manifest.web_accessible_resources || []) for (const f of war.resources || []) named.add(f);
   for (const f of named) if (!existsSync(join(OUT, f))) problems.push("Missing file named in the manifest: " + f);
   // The worker imports DEPS at run time, so every build must ship them even
   // where the manifest does not name them.
@@ -191,7 +200,7 @@ function buildOne(target, OUT) {
   lines.push("Package size: " + kb(total) + " of " + kb(PACKAGE_LIMIT));
   lines.push("Core scripts: " + kb(coreSize) + " of " + kb(CORE_LIMIT));
   lines.push("Lazy modules: " + kb(lazySize) + " of " + kb(LAZY_LIMIT));
-  if (lazySize > LAZY_LIMIT) problems.push("Lazy modules are over 410 KB");
+  if (lazySize > LAZY_LIMIT) problems.push("Lazy modules are over 420 KB");
   if (total > PACKAGE_LIMIT) problems.push("Package is over 1 MB");
   if (coreSize > CORE_LIMIT) problems.push("Core scripts are over 150 KB");
 

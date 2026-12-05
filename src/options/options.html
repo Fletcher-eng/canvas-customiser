@@ -47,7 +47,7 @@
       </div>
     </div>
 
-    <section aria-labelledby="themesHeading">
+    <section aria-labelledby="themesHeading" data-tab="themes">
       <h2 id="themesHeading">Themes</h2>
       <p id="themeStatus" class="status" role="status" aria-live="polite"></p>
       <h3>Ready made</h3>
@@ -78,7 +78,7 @@
       <p id="paletteCheck"></p>
     </section>
 
-    <section aria-labelledby="profilesHeading" id="profilesSection">
+    <section aria-labelledby="profilesHeading" id="profilesSection" data-tab="other">
       <h2 id="profilesHeading">Profiles</h2>
       <p class="help">A profile saves your whole look (colours, dark mode, widgets, layout and more) so you can switch with one click. Your school addresses, calendar feeds and custom code are never part of a profile.</p>
       <div class="row">
@@ -90,7 +90,7 @@
       <p id="profileStatus" class="status" role="status" aria-live="polite"></p>
     </section>
 
-    <section aria-labelledby="courseMapHeading" id="courseMapSection">
+    <section aria-labelledby="courseMapHeading" id="courseMapSection" data-tab="courses">
       <h2 id="courseMapHeading">Per course</h2>
       <p class="help">Give a course a name of your own, its own look (one of your profiles) or a picture for its card in the Courses widget. Names show on Easel's cards, widgets and search only. Pictures stay on this device, are never part of exports, and are not shown on Canvas's own cards.</p>
       <table class="courseMap">
@@ -108,7 +108,7 @@
       <p id="courseMapStatus" class="status" role="status" aria-live="polite"></p>
     </section>
 
-    <section aria-labelledby="lookHeading" id="lookSection">
+    <section aria-labelledby="lookHeading" id="lookSection" data-tab="themes">
       <h2 id="lookHeading">Look</h2>
       <p id="lookStatus" class="status" role="status" aria-live="polite"></p>
       <h3>Gradient header</h3>
@@ -225,7 +225,7 @@
       </div>
     </section>
 
-    <section aria-labelledby="layoutHeading" id="layoutSection">
+    <section aria-labelledby="layoutHeading" id="layoutSection" data-tab="layout">
       <h2 id="layoutHeading">Layout</h2>
       <p class="help">These hide or move parts of Canvas in your browser only. If a page looks wrong, switch the one you changed back off, or use Safe mode.</p>
       <div id="layoutRows"></div>
@@ -235,7 +235,7 @@
       <p id="layoutStatus" role="status"></p>
     </section>
 
-    <section aria-labelledby="privacyHeading" id="privacySection">
+    <section aria-labelledby="privacyHeading" id="privacySection" data-tab="layout">
       <h2 id="privacyHeading">Privacy mode</h2>
       <p class="help">Blurs names, profile pictures and grades so you can share a screenshot. You can also switch it in the popup, from the widget dock, or with its shortcut.</p>
       <div class="row">
@@ -260,7 +260,7 @@
       </div>
     </section>
 
-    <section aria-labelledby="shortcutsHeading" id="shortcutsSection">
+    <section aria-labelledby="shortcutsHeading" id="shortcutsSection" data-tab="layout">
       <h2 id="shortcutsHeading">Shortcuts</h2>
       <p class="help">Shortcuts work on Canvas pages, but never while you type in a box or the text editor. Click Change, then press the new keys. Each one needs Ctrl, Alt or an F key.</p>
       <div id="shortcutRows"></div>
@@ -271,7 +271,7 @@
       </div>
     </section>
 
-    <section aria-labelledby="bookmarksHeading" id="bookmarksSection">
+    <section aria-labelledby="bookmarksHeading" id="bookmarksSection" data-tab="other">
       <h2 id="bookmarksHeading">Bookmarks</h2>
       <p class="help">Quick links for the search box and the Quick links widget. Use an address that starts with https:// or a Canvas page path that starts with /.</p>
       <div class="row">
@@ -290,7 +290,7 @@
       </div>
     </section>
 
-    <section aria-labelledby="appearanceHeading">
+    <section aria-labelledby="appearanceHeading" data-tab="themes">
       <h2 id="appearanceHeading">Appearance</h2>
       <div class="row">
         <label for="appearanceMode">Dark mode</label>
@@ -341,7 +341,7 @@
       <p class="help" id="appearanceSchoolHelp">Your school's logo is made for its own menu colour. Turn this off to make the menu and buttons dark too.</p>
     </section>
 
-    <section aria-labelledby="coloursHeading">
+    <section aria-labelledby="coloursHeading" data-tab="themes">
       <h2 id="coloursHeading">Colours</h2>
       <fieldset class="editGroup">
         <legend>Editing</legend>
@@ -357,7 +357,7 @@
       <ul id="contrastReport" aria-live="polite"></ul>
     </section>
 
-    <section aria-labelledby="domainsHeading">
+    <section aria-labelledby="domainsHeading" data-tab="other">
       <h2 id="domainsHeading">School domains</h2>
       <p class="help">Addresses ending in instructure.com work already. Add your school address here if it is different.</p>
       <div class="row">
@@ -368,12 +368,13 @@
       <ul id="domainList"></ul>
     </section>
 
-    <section aria-labelledby="widgetsHeading">
+    <section aria-labelledby="widgetsHeading" data-tab="widgets look">
       <h2 id="widgetsHeading">Widgets and pet</h2>
-      <div class="row">
+      <div class="row" data-tab="widgets">
         <label for="widgetsEnabled">Show widgets</label>
         <input type="checkbox" role="switch" id="widgetsEnabled">
       </div>
+      <div data-tab="look">
       <h3 id="widgetLookHeading">Widget look</h3>
       <p class="help" id="widgetLookHelp">Pick a look for every widget at once. Fine tune below changes one thing at a time.</p>
       <div class="lookPicker" id="lookPicker" role="radiogroup" aria-labelledby="widgetLookHeading" aria-describedby="widgetLookHelp"></div>
@@ -395,8 +396,10 @@
       </div>
       <h3 id="fineTuneHeading">Fine tune</h3>
       <div id="fineTune" class="fineTune"></div>
-      <p class="help">Put a widget in the rail with Move to rail in Customise widgets, or drag it there. On a narrow window the rail folds in below the other widgets.</p>
-      <p class="help">Add and move widgets on your Canvas dashboard with Customise widgets.</p>
+      </div>
+      <div data-tab="widgets">
+      <p class="help">Put a widget in the rail with Move to rail in Edit widgets, or drag it there. On a narrow window the rail folds in below the other widgets.</p>
+      <p class="help">Add and move widgets on your Canvas dashboard with Edit widgets.</p>
       <ul id="widgetList"></ul>
       <div class="row">
         <button type="button" id="resetWidgets">Reset widgets</button>
@@ -433,9 +436,10 @@
       <div class="row">
         <button type="button" id="resetPet">Reset pet</button>
       </div>
+      </div>
     </section>
 
-    <section aria-labelledby="gradesHeading" id="gradesSection">
+    <section aria-labelledby="gradesHeading" id="gradesSection" data-tab="courses">
       <h2 id="gradesHeading">Grades</h2>
       <p class="help">Used by the GPA, What if and Grade trend widgets. Grades are read from Canvas when a widget needs them and are never saved or sent anywhere.</p>
       <div class="row">
@@ -473,7 +477,7 @@
       <p id="gradesStatus" role="status"></p>
     </section>
 
-    <section aria-labelledby="feedsHeading" id="feedsSection">
+    <section aria-labelledby="feedsHeading" id="feedsSection" data-tab="other">
       <h2 id="feedsHeading">Calendar feeds</h2>
       <p class="help">Add any calendar that gives you an iCal link. For Google Classroom, open Google Calendar on a computer, go to Settings, pick your class calendar on the left, open Integrate calendar, and copy the Secret address in iCal format. Classroom puts assignment due dates on that calendar.</p>
       <p class="help">The link is a secret, like a password. Easel keeps it only on this device, never puts it in exports, and never shows it again after you add it.</p>
@@ -496,7 +500,7 @@
       </div>
     </section>
 
-    <section aria-labelledby="netlogHeading">
+    <section aria-labelledby="netlogHeading" data-tab="other">
       <h2 id="netlogHeading">Network log</h2>
       <p class="help">Every request Easel makes to a site outside your school is listed here. Requests to your own Canvas are not listed, because they go to the page you are already on.</p>
       <ul id="netlogList" class="netlog"></ul>
@@ -505,7 +509,7 @@
       </div>
     </section>
 
-    <section aria-labelledby="customCssHeading" id="customCssSection">
+    <section aria-labelledby="customCssHeading" id="customCssSection" data-tab="other">
       <h2 id="customCssHeading">Custom CSS</h2>
       <p class="help">Your own CSS, added after Easel's theme. It never runs on quiz pages or in safe mode. Any @import line is removed, so CSS cannot load other files through Easel. A url( in your CSS makes the page ask that address for a file.</p>
       <div class="row">
@@ -519,7 +523,7 @@
       </div>
     </section>
 
-    <section aria-labelledby="customJsHeading" id="customJsSection">
+    <section aria-labelledby="customJsHeading" id="customJsSection" data-tab="other">
       <h2 id="customJsHeading">Custom JavaScript</h2>
       <div class="dangerBox">
         <p><strong>Read this first.</strong> Custom code can read everything on the page, including your grades and messages. Only use code you wrote yourself or fully trust. Easel only starts it on pages it may touch, never on a quiz or tool page, and not in safe mode. A script that is already running keeps running until you reload the page; it can call <code>easel.onSuspend(function () { ... })</code> to stop itself when Easel steps back.</p>
@@ -542,7 +546,7 @@
       </div>
     </section>
 
-    <section aria-labelledby="customCodeHeading" id="customCodeSection">
+    <section aria-labelledby="customCodeHeading" id="customCodeSection" data-tab="other">
       <h2 id="customCodeHeading">Custom code files</h2>
       <p class="help">Custom code is never part of Export settings. Share it with its own file instead. Imported code always arrives switched off.</p>
       <div class="row">
@@ -553,7 +557,7 @@
       <p id="customStatus" class="status" role="status" aria-live="polite"></p>
     </section>
 
-    <section aria-labelledby="backupHeading">
+    <section aria-labelledby="backupHeading" data-tab="other">
       <h2 id="backupHeading">Backup</h2>
       <div class="row">
         <button type="button" id="exportSettings">Export settings</button>
@@ -563,7 +567,7 @@
       </div>
     </section>
 
-    <section aria-labelledby="masterHeading" id="masterSection">
+    <section aria-labelledby="masterHeading" id="masterSection" data-tab="other">
       <h2 id="masterHeading">Master reset</h2>
       <p class="help">Master reset deletes everything Easel keeps on this device: settings, notes, themes, fonts, the background picture, calendar feeds and their secret links, grade history, profiles and all custom code. It also gives back the permissions you allowed. Easel then works like a new install. Each school site also keeps a small copy of your colours for a fast start; open tabs drop it at once, and other instructure.com sites the next time you open them. A school address you added yourself keeps its copy until you clear that site's data in the browser. This cannot be undone.</p>
       <div class="row">
@@ -577,7 +581,7 @@
       <p id="masterStatus" class="status" role="status" aria-live="polite"></p>
     </section>
 
-    <section aria-labelledby="safeHeading">
+    <section aria-labelledby="safeHeading" data-tab="other">
       <h2 id="safeHeading">Safe mode</h2>
       <div class="row">
         <label for="safeMode">Safe mode</label>
@@ -587,52 +591,6 @@
     </section>
   </main>
   <script src="../core/ns.js"></script>
-  <script src="../core/colour.js"></script>
-  <script src="../config/selectors.js"></script>
-  <script src="../core/tokens.js"></script>
-  <script src="../core/darkPresets.js"></script>
-  <script src="../core/schedule.js"></script>
-  <script src="../core/gradient.js"></script>
-  <script src="../core/keys.js"></script>
-  <script src="../config/schema.js"></script>
-  <script src="../core/themes.js"></script>
-  <script src="../core/themeLib.js"></script>
-  <script src="../core/storage.js"></script>
-  <script src="../core/profiles.js"></script>
-  <script src="profileStore.js"></script>
-  <script src="../core/safeMode.js"></script>
-  <script src="../background/domains.js"></script>
-  <script src="../core/palette.js"></script>
-  <script src="../core/netlog.js"></script>
-  <script src="options.js"></script>
-  <script src="shareCodes.js"></script>
-  <script src="themesPanel.js"></script>
-  <script src="../look/background.js"></script>
-  <script src="../look/fonts.js"></script>
-  <script src="fontsFetch.js"></script>
-  <script src="lookPanel.js"></script>
-  <script src="netlogPanel.js"></script>
-  <script src="../grades/data.js"></script>
-  <script src="gradesPanel.js"></script>
-  <script src="../widgets/util.js"></script>
-  <script src="../background/feeds.js"></script>
-  <script src="feedsPanel.js"></script>
-  <script src="layoutPanel.js"></script>
-  <script src="../widgets/registry.js"></script>
-  <script src="../widgets/visuals.js"></script>
-  <script src="../widgets/styles.js"></script>
-  <script src="../widgets/looks.js"></script>
-  <script src="../widgets/progress.js"></script>
-  <script src="widgetLookPanel.js"></script>
-  <script src="../core/customCss.js"></script>
-  <script src="customCssCheck.js"></script>
-  <script src="editors.js"></script>
-  <script src="../background/userScripts.js"></script>
-  <script src="jsPanel.js"></script>
-  <script src="profilesPanel.js"></script>
-  <script src="coursePictures.js"></script>
-  <script src="courseMapPanel.js"></script>
-  <script src="resetPanel.js"></script>
-  <script src="quickSetup.js"></script>
+  <script src="start.js"></script>
 </body>
 </html>

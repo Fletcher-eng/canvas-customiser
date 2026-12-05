@@ -438,3 +438,89 @@ h3 {
 .picCell { white-space: nowrap; }
 .picCell > * { vertical-align: middle; margin-right: 6px; }
 .picThumb { width: 64px; height: 36px; object-fit: cover; border-radius: 4px; border: 1px solid var(--line); }
+
+/* The in page Customise panel (embed.js): the same page, narrower, with a
+   tab bar instead of the heading and the Quick setup banner. */
+.embed body {
+  font-size: 14px;
+}
+
+.embed main {
+  max-width: none;
+  padding: 4px 16px 16px;
+}
+
+.embed #setupBanner,
+.embed #quickSetup,
+.embed #setupStatus {
+  display: none;
+}
+
+/* The page title stays for screen readers, so the headings below it still
+   start at level one, but the drawer already says Customise on screen. */
+.embed h1 {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  margin: 0;
+}
+
+.embed .tabOff {
+  display: none !important;
+}
+
+.embed section {
+  padding: 4px 0 12px;
+}
+
+.embed h2 {
+  font-size: 16px;
+}
+
+.embed #status:empty {
+  display: none;
+}
+
+.embedTabs {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  display: flex;
+  overflow-x: auto;
+  padding: 6px 8px 0;
+  background: var(--bg);
+  border-bottom: 1px solid var(--line);
+  scrollbar-width: none;
+}
+
+.embedTabs [role="tab"] {
+  flex: none;
+  border: 0;
+  border-bottom: 2px solid transparent;
+  border-radius: 6px 6px 0 0;
+  padding: 6px 8px 7px;
+  font-size: 13.5px;
+  color: var(--muted);
+  font-weight: 550;
+}
+
+/* Inside, so the scrolling tab bar never clips the focus ring. */
+.embedTabs [role="tab"]:focus-visible {
+  outline-offset: -2px;
+}
+
+.embedTabs [role="tab"]:hover {
+  color: var(--fg);
+}
+
+.embedTabs [role="tab"][aria-selected="true"] {
+  color: var(--fg);
+  border-bottom-color: var(--focus);
+}
+
+.embedFull {
+  display: block;
+  margin: 0 16px 20px;
+}

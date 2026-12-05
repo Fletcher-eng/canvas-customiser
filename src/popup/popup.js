@@ -119,6 +119,20 @@
     }
   });
 
+  // Opens the settings drawer over the Canvas page in this tab. The service
+  // worker checks the tab is a Canvas page Easel may change first.
+  document.getElementById("customiseCanvas").addEventListener("click", async () => {
+    popupStatus.textContent = "";
+    try {
+      const [tab] = await ext.tabs.query({ active: true, currentWindow: true });
+      const r = tab ? await ext.runtime.sendMessage({ type: "customise:open", tabId: tab.id }) : null;
+      if (!r || !r.ok) throw new Error("not here");
+      window.close();
+    } catch (_) {
+      popupStatus.textContent = "Open a Canvas page first";
+    }
+  });
+
   document.getElementById("openSettings").addEventListener("click", () => {
     ext.runtime.openOptionsPage();
   });

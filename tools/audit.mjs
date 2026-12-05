@@ -7,7 +7,7 @@ import { fileURLToPath, pathToFileURL } from "node:url";
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
 
-export const LIMITS = Object.freeze({ core: 150 * 1024, lazy: 410 * 1024, package: 1024 * 1024 });
+export const LIMITS = Object.freeze({ core: 150 * 1024, lazy: 420 * 1024, package: 1024 * 1024 });
 
 // The only files allowed to reach the network: the Canvas data client, the
 // calendar feed download and the Google font download.
@@ -147,6 +147,19 @@ function groupsFor(src) {
     }
     for (const m of html.matchAll(/\b(?:src|href)="([^"#?]+)"/g)) {
       const rel = new URL(m[1], "https://x.invalid/" + page).pathname.slice(1);
+      if (!groups.has(rel)) groups.set(rel, "pages");
+    }
+    // The settings page loads most of its scripts from a list in start.js,
+    // so it can stay blank inside a frame until its nonce is checked.
+    let list = "";
+    try {
+      list = readFileSync(join(src, dirname(page), "start.js"), "utf8");
+    } catch (_) {
+      list = "";
+    }
+    const m = /const SCRIPTS = \[([^\]]*)\]/.exec(list);
+    for (const s of m ? m[1].matchAll(/"([^"]+)"/g) : []) {
+      const rel = new URL(s[1], "https://x.invalid/" + page).pathname.slice(1);
       if (!groups.has(rel)) groups.set(rel, "pages");
     }
   }

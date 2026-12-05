@@ -1,0 +1,94 @@
+# Customise panel: security notes
+
+The Customise panel shows Easel's own settings page in a drawer over Canvas. It runs in a frame where the page allows that, and in a small window where it does not. This page lists what could go wrong and what stops each problem, so a reviewer can check every claim against the code.
+
+Files:
+- `src/customise/panel.js`: the drawer, a lazy module.
+- `src/background/customise.js`: the nonce table and the window fallback.
+- `src/background/serviceWorker.js`: the `customise:*` messages.
+- `src/options/start.js`: the gate inside the frame.
+- `tools/build.mjs`: writes `options/embed.html` as a copy of `options/options.html`.
+- `src/options/embed.js`: tabs, and the two outgoing words.
+- `tests/unit/customise.test.js` and the panel tests in `tests/integration/stage12.test.js`.
+
+## Permissions
+
+No permission was added. The manifest gains one `web_accessible_resources` entry: `options/embed.html`, matched only to `https://*.instructure.com/*`. The test build adds the local test host to that entry, and nothing else.
+
+The settings page ships under two names:
+- `options/options.html` is the settings page as its own tab or window. It is **not** web accessible, so no website can frame it or open it in a window; Chrome shows its error page instead. If it is framed anyway, it stays blank.
+- `options/embed.html` is the same file under a second name, written by the build so the two can never drift. It is the only page Canvas may load, and it runs only as the panel: inside a frame, with a nonce the service worker accepts. Opened at the top of a window, with or without an opener, it stays blank and does not even try its nonce.
+
+An earlier draft made `options.html` itself web accessible. The reviewer pointed out that a Canvas page could then `window.open` the full, working settings page in a popup it sized and placed, and try to trick a click on Reset or Import. Checking `window.opener` would not be enough, because `noopener` hides it. A small shell page that framed the real page was tried first, but Chrome refuses a page that is not web accessible even inside an extension frame on a website. Hence the second name.
+
+## Threats and what stops them
+
+### A hostile site frames or opens the settings
+
+- Only pages on `*.instructure.com` can load `embed.html` at all, because of the matches list above. No website can load `options.html`.
+- `start.js` loads before any settings script. Under the name `embed.html`, it hides the page (`display: none`) and loads nothing until the service worker accepts a nonce, and only when the page is inside a frame.
+- With no nonce, a bad nonce or a spent nonce, the page stays blank and runs no settings code. Integration tests check these cases:
+  - a page frames `embed.html` with no nonce, a made up nonce and a used one;
+  - a page frames `options.html`;
+  - a page uses `window.open`, with and without `noopener`, on `embed.html` with a fresh or used nonce, and on `options.html`.
+
+### A page script steals or reuses a nonce
+
+- The nonce is 24 random bytes from `crypto.getRandomValues`. It only ever sits in the frame address inside a closed shadow root.
+- `customise:claim` spends the nonce on the first try, whatever the result. An in-memory set stops two racing claims from both winning, and the entry is deleted from `storage.session`. A mint that read the table before a claim spent a nonce never writes that nonce back, and a unit test races the two to check this (a reviewer finding). The set drops its oldest entry beyond 500; those are long past their 60 seconds anyway.
+- A claim succeeds only when all of these hold:
+  - the nonce is under 60 seconds old;
+  - it comes from the same tab the nonce was minted for;
+  - it comes from a sub frame (`frameId` is not 0);
+  - the sender address, without its query, is exactly the extension's `options/embed.html`.
+- Minting needs a top frame tab on an address Easel may run on, and never a quiz page. At most 20 live nonces are kept, so a page that asks in a loop cannot fill storage.
+- Iframes inside a closed shadow root are not listed in `window.frames` (a test checks that its length is 0). Page scripts therefore cannot navigate the frame or post to it by index.
+
+### A page script fakes a message from the frame
+
+- The drawer accepts a message only when all of these hold:
+  - `event.source` is the frame's own window;
+  - `event.origin` is the extension's exact origin;
+  - the data has exactly the own keys `easel` and `type`;
+  - `type` is `ready` or `close`.
+- Neither word carries data. The worst a forged message could do is close the drawer, and the source check stops even that.
+- Nothing is ever sent into the frame. The frame posts only to the exact Canvas origin that the service worker recorded when it minted the nonce, never to `*`. A test posts hostile messages from the page and checks that they are ignored.
+
+### The page moves the frame elsewhere
+
+The settings page never navigates itself, so a second `load` event on the frame removes the frame at once. The drawer then says "Settings were closed because the page tried to change them."
+
+### The frame is blocked or never loads
+
+The frame stays hidden until it says `ready`. If it says nothing within 2 seconds, it is removed and the settings open in a small window instead. A test stops the nonce from being stored, so the framed page stays blank and silent, and checks that the window opens in time.
+
+In Chrome, a page's own Content Security Policy does not stop this frame. A fixture served with `default-src 'none'; frame-src 'none'` still shows the settings, and a test checks this. That is good evidence for Canvas's real policy, but it was not checked on a real Canvas.
+
+### Schools on their own domains
+
+The manifest cannot list a school's own domain, so the frame is never tried there. The drawer explains this in plain words and opens the window. The `windows.create` call needs no permission; where windows do not exist, a tab is used instead.
+
+### Quiz and tool pages
+
+- `CO.customise.open` refuses to open unless all of these hold:
+  - the window is the top window;
+  - `data-co-state` is `on`;
+  - `CO.integrity` is not suspended.
+- The mint check also refuses quiz routes, and the popup's "Customise Canvas" passes through the same check.
+- An open drawer closes on `co:teardown`, when safe mode turns on, and when `data-co-state` changes away from `on`. Tests cover each case.
+
+## What is left
+
+- **Fingerprinting.** Any page on `instructure.com` can probe for `options/embed.html` and learn that Easel is installed. This comes with any web accessible resource, and the list is kept to that one file.
+- **Service worker restart.** The in-memory set of claimed nonces is lost if the service worker restarts. The stored table still has each nonce deleted on its first claim, so this only matters for a claim racing the restart itself.
+- **Resource Timing.** The top page may see the frame address in its resource timing entries. By then the nonce is already spent, so the address is worthless.
+- **`storage.session` access.** Content scripts can read the nonce table because the session store allows untrusted contexts, which other features need. Page scripts cannot read it.
+- **The host element.** Page scripts can see the empty host element on `<html>` and could restyle or remove it. That can hide the drawer but cannot reach inside the closed root.
+- **Firefox is unverified.** It has not been checked whether `sender.tab` on a claim from a web accessible frame, and `event.source` through Xray wrappers, behave as they do in Chrome.
+- **Real Canvas is unverified.** The panel has not been tried on a real Canvas page. Chrome let the frame through even a `frame-src 'none'` policy in tests, and if anything does block it, the window fallback takes over after 2 seconds.
+
+## Deviations from the plan
+
+The settings page is web accessible under a second name (`embed.html`), not its own, for the reasons in Permissions above. It costs about 30 KB of package size.
+
+The plan named a third message, `size`. It was dropped because the drawer has a fixed size and the frame scrolls itself, so no size message was needed. Accepting fewer words leaves less to attack.

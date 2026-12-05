@@ -21,7 +21,10 @@ test("hostOk accepts Canvas hosts only", () => {
 });
 
 test("the widgets module lists its files in load order", () => {
-  assert.deepEqual(plain(Object.keys(CO.lazy.MODULES)), ["widgets", "dark", "look", "search", "layout"]);
+  assert.deepEqual(plain(Object.keys(CO.lazy.MODULES)), ["widgets", "dark", "look", "search", "layout", "customise"]);
+  // The Customise panel is one file of its own, so a page pays for it only
+  // when the student opens it.
+  assert.deepEqual(plain(CO.lazy.MODULES.customise), ["customise/panel.js"]);
   const list = CO.lazy.MODULES.widgets;
   assert.equal(list[0], "api/canvasApi.js");
   assert.equal(list[list.length - 1], "widgets/boot.js");

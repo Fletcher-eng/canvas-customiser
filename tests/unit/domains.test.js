@@ -89,7 +89,7 @@ test("service worker DEPS list is the expected JSON array", () => {
   const m = /const DEPS = (\[[^\]]*\]);/.exec(text);
   assert.ok(m);
   assert.deepEqual(JSON.parse(m[1]), ["core/ns.js", "core/colour.js", "core/tokens.js", "core/gradient.js", "core/keys.js", "config/schema.js",
-    "config/selectors.js", "core/route.js", "core/storage.js", "core/safeMode.js", "core/netlog.js", "core/ics.js", "background/domains.js", "background/lazy.js", "background/feeds.js", "background/userScripts.js"]);
+    "config/selectors.js", "core/route.js", "core/storage.js", "core/safeMode.js", "core/netlog.js", "core/ics.js", "background/domains.js", "background/lazy.js", "background/customise.js", "background/feeds.js", "background/userScripts.js"]);
 });
 
 function oneDomainStore() {

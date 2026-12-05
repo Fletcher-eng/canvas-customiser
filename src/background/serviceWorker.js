@@ -4,7 +4,7 @@
  * instead, so the Firefox build writes DEPS into background.scripts. The
  * Chrome manifest leaves that key out because Chrome warns about it.
  */
-const DEPS = ["core/ns.js", "core/colour.js", "core/tokens.js", "core/gradient.js", "core/keys.js", "config/schema.js", "config/selectors.js", "core/route.js", "core/storage.js", "core/safeMode.js", "core/netlog.js", "core/ics.js", "background/domains.js", "background/lazy.js", "background/feeds.js", "background/userScripts.js"];
+const DEPS = ["core/ns.js", "core/colour.js", "core/tokens.js", "core/gradient.js", "core/keys.js", "config/schema.js", "config/selectors.js", "core/route.js", "core/storage.js", "core/safeMode.js", "core/netlog.js", "core/ics.js", "background/domains.js", "background/lazy.js", "background/customise.js", "background/feeds.js", "background/userScripts.js"];
 // importScripts resolves paths against this file, which lives in background/,
 // so each path is made absolute from the extension root.
 if (typeof importScripts === "function") importScripts(...DEPS.map((p) => "/" + p));
@@ -83,6 +83,20 @@ if (typeof importScripts === "function") importScripts(...DEPS.map((p) => "/" + 
     await CO.lazy.inject(ext, { message, sender, settings, testHosts: CO.testHosts, injected });
   }
 
+  // The Customise panel: nonces for its frame, the window fallback and the
+  // popup's button (customise.js).
+  const customise = CO.customiseBg.create(ext);
+  async function customiseCall(message, sender) {
+    const { settings } = await CO.getStore().load();
+    const testHosts = CO.testHosts;
+    if (message.type === "customise:mint") return customise.mint({ sender, settings, testHosts });
+    if (message.type === "customise:claim") return customise.claim({ message, sender });
+    if (message.type === "customise:window") return customise.openWindow({ sender, settings, testHosts });
+    // Only Easel's own popup may open the panel in a tab it names.
+    if (typeof sender.url !== "string" || !sender.url.startsWith(ext.runtime.getURL("popup/"))) throw new Error("Only the popup may ask");
+    return customise.openInTab({ tabId: message.tabId, settings, testHosts });
+  }
+
   async function toggleSafeMode() {
     const area = ext.storage.local;
     const next = !(await CO.safeMode.get(area));
@@ -145,6 +159,13 @@ if (typeof importScripts === "function") importScripts(...DEPS.map((p) => "/" + 
     if (message.type === "lazy:load") {
       lazyLoad(message, sender).then(
         () => sendResponse({ ok: true }),
+        (err) => sendResponse({ ok: false, error: String(err && err.message) }),
+      );
+      return true;
+    }
+    if (/^customise:(mint|claim|window|open)$/.test(message.type)) {
+      customiseCall(message, sender).then(
+        (r) => sendResponse(r),
         (err) => sendResponse({ ok: false, error: String(err && err.message) }),
       );
       return true;

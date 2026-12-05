@@ -120,6 +120,9 @@ function handler(delayMs, ctl) {
     const headers = { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-store" };
     // A page that blocks data and blob images, like the strictest schools.
     if (file === "strictCsp.html") headers["Content-Security-Policy"] = "default-src 'self'; img-src 'self'";
+    // A page that allows no frames and nothing else. Chrome still lets the
+    // Customise panel's extension frame through, and a test proves it.
+    if (file === "frameBlocked.html") headers["Content-Security-Policy"] = "default-src 'none'; frame-src 'none'; style-src 'unsafe-inline'";
     res.writeHead(200, headers);
     if (!delayMs || !html.includes(SPLIT)) {
       res.end(html);

@@ -772,7 +772,8 @@
     dock.add = dockButton("add", "Add widget");
     dock.add.setAttribute("aria-expanded", "false");
     dock.hide = dockButton("hide", "Hide widgets");
-    dock.edit = dockButton("edit", "Customise widgets");
+    dock.custom = dockButton("customise", "Customise");
+    dock.edit = dockButton("edit", "Edit widgets");
     dock.privacy = dockButton("privacy", "Privacy mode");
     // Visible on purpose so a screenshot never goes out with it left on by
     // mistake, or a forgotten blur is never mistaken for a broken page.
@@ -792,6 +793,11 @@
       api.render();
     }, "widget hide"));
     dock.edit.addEventListener("click", CO.guard(toggle, "widget edit"));
+    // The in page settings drawer is its own small module, fetched on the
+    // first click so pages that never open it pay nothing.
+    dock.custom.addEventListener("click", CO.guard(() => CO.lazyLoad("customise").then((ok) => {
+      if (ok && CO.customise) CO.customise.open({ opener: dock && dock.custom });
+    }), "customise open"));
     api.frame.appendChild(dock.el);
   }
 
@@ -884,6 +890,7 @@
     dock.add.hidden = !editing;
     dock.hide.setAttribute("aria-pressed", String(hidden));
     dock.hide.hidden = editing;
+    dock.custom.hidden = editing;
     const privacyOn = Boolean(s.privacy && s.privacy.enabled);
     dock.privacy.setAttribute("aria-pressed", String(privacyOn));
     dock.note.hidden = !privacyOn;
