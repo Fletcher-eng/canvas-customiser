@@ -39,7 +39,7 @@ Three honest warnings first:
 
 ## Real numbers
 
-After Stage 13: `npm test` 683 passed, 0 failed; `npm run test:int` 360 passed, 0 failed; `node tools/audit.mjs` 0 findings; core scripts 149.9 KB of 150 KB (not grown), lazy modules 416.4 KB of 420 KB (not raised), package 971.9 KB of 1 MB (45.5 KB for the stage, including about 1 KB for the polish pass). `KNOWN_PROBLEMS` is still empty.
+After Stage 13: `npm test` 683 passed, 0 failed; `npm run test:int` 361 passed, 0 failed; `node tools/audit.mjs` 0 findings; core scripts 149.9 KB of 150 KB (not grown), lazy modules 416.4 KB of 420 KB (not raised), package 971.9 KB of 1 MB (45.5 KB for the stage, including about 1 KB for the polish pass). `KNOWN_PROBLEMS` is still empty.
 
 After Stage 12: `npm test` 659 passed, 0 failed; `npm run test:int` 349 passed, 0 failed; `node tools/audit.mjs` 0 findings; core scripts 149.9 KB of 150 KB, lazy modules 415.6 KB of 420 KB (the limit was 410 KB before this stage), package 926.4 KB of 1 MB. `KNOWN_PROBLEMS` is still empty.
 
