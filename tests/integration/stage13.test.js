@@ -390,7 +390,7 @@ test("patterns: the newest pick wins, a replaced photo comes back, and the patte
   await until(async () => { const x = await storedImage(); return x && x.pattern === "dots" ? x : null; }, 6000);
   const shade = () => canvas.evaluate(() => {
     const host = document.querySelector("#coBackdropHost");
-    const c = host && host.shadowRoot && host.shadowRoot.querySelector("canvas");
+    const c = host;
     if (!c || !c.style.background) return null;
     const m = getComputedStyle(c).backgroundColor.match(/\d+/g).map(Number);
     return { inline: c.style.background, sum: m[0] + m[1] + m[2] };
@@ -406,6 +406,45 @@ test("patterns: the newest pick wins, a replaced photo comes back, and the patte
   assert.deepEqual(errors, []);
   await page.close();
   await canvas.close();
+});
+
+test("patterns: the picker shows the stored strength and ink, and a new theme keeps them", async () => {
+  await setSettings(env.sw, {});
+  let page = await openSettings();
+  await page.locator("#patternBox summary").click();
+  await page.locator("#patternBox label", { hasText: "Dots" }).click();
+  await until(async () => { const x = await storedImage(); return x && x.pattern === "dots" ? x : null; }, 6000);
+  await page.locator("#patternStrength").focus();
+  await page.keyboard.press("ArrowRight");
+  await waitForSettings((x) => x.look.background.overlayOpacity === 0.15);
+  await page.locator("#patternTheme").click();
+  const neutral = await until(async () => { const x = await storedImage(); return x && x.neutral === true ? x : null; }, 6000);
+  assert.ok(neutral);
+  await page.close();
+  page = await openSettings();
+  await page.locator("#patternBox summary").click();
+  assert.equal(await until(async () => (await page.locator("#patternStrength").getAttribute("aria-valuetext")) === "Bold"), true);
+  assert.equal(await page.locator("#patternTheme").isChecked(), false);
+  // Another accent: a neutral pattern is not repainted, and nothing resets.
+  const s = await getSettings();
+  s.theme.colours.accent = "#a83c5a";
+  await env.sw.evaluate((x) => chrome.storage.local.set({ settings: x }), s);
+  await new Promise((r) => setTimeout(r, 1200));
+  assert.equal((await storedImage()).dataUrl, neutral.dataUrl);
+  assert.equal((await getSettings()).look.background.overlayOpacity, 0.15);
+  // With theme colours on, a new accent swaps only the picture.
+  await page.locator("#patternTheme").click();
+  const themed = await until(async () => { const x = await storedImage(); return x && x.neutral === false ? x : null; }, 6000);
+  const s2 = await getSettings();
+  s2.look.background.blur = 4;
+  s2.theme.colours.accent = "#1f7a6d";
+  await env.sw.evaluate((x) => chrome.storage.local.set({ settings: x }), s2);
+  const again = await until(async () => { const x = await storedImage(); return x && x.dataUrl !== themed.dataUrl ? x : null; }, 6000);
+  assert.ok(again, "repainted for the new accent");
+  const after = await getSettings();
+  assert.equal(after.look.background.blur, 4);
+  assert.equal(after.look.background.overlayOpacity, 0.15);
+  await page.close();
 });
 
 test("patterns: every one paints under the size cap, the same colours give the same picture, and dark mode draws dark ink", async () => {

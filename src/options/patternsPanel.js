@@ -99,7 +99,9 @@
       : "Text may be hard to read on this pattern (" + ratio.toFixed(1) + " to 1, needs 4.5). Try Subtle.";
   }
 
-  async function choose(id) {
+  // keep: a repaint for a new theme, which only swaps the picture and
+  // leaves the student's strength, blur and fit alone.
+  async function choose(id, keep) {
     const mine = ++token;
     const settings = look.getSettings();
     const pal = palette(settings);
@@ -116,10 +118,12 @@
       }
       const old = got[CO.KEYS.backgroundImage];
       if (old && CO.look.validImage(old) && !old.pattern) replaced = { image: old, background: { ...settings.look.background } };
-      await area.set({ [CO.KEYS.backgroundImage]: { ...img, pattern: id } });
-      await look.update((s) => {
-        Object.assign(s.look.background, { enabled: true, blur: 0, opacity: 1, fit: "cover", overlayColour: pal.bg, overlayOpacity: overlay });
-      });
+      await area.set({ [CO.KEYS.backgroundImage]: { ...img, pattern: id, neutral: !useTheme } });
+      if (!keep) {
+        await look.update((s) => {
+          Object.assign(s.look.background, { enabled: true, blur: 0, opacity: 1, fit: "cover", overlayColour: pal.bg, overlayOpacity: overlay });
+        });
+      }
       if (mine !== token) return;
       current = id;
       drawnAccent = pal.accent;
@@ -159,7 +163,12 @@
 
   // The picker shows the pattern that is stored, and nothing once the
   // picture is removed or replaced by a photo.
-  async function sync() {
+  async function sync(tries = 0) {
+    // Settings load on their own; wait a little for them on first open.
+    if (!look.getSettings() && tries < 20) {
+      setTimeout(() => sync(tries + 1).catch(() => {}), 100);
+      return;
+    }
     const got = (await area.get([CO.KEYS.backgroundImage])) || {};
     const img = got[CO.KEYS.backgroundImage];
     current = img && CO.look.validImage(img) && P.ALL.some((x) => x.id === img.pattern) ? img.pattern : null;
@@ -167,6 +176,16 @@
     if (!current) note.textContent = "";
     const settings = look.getSettings();
     if (current && !drawnAccent && settings) drawnAccent = palette(settings).accent;
+    // Show what is stored: the ink choice and the nearest strength.
+    if (current) {
+      useTheme = img.neutral !== true;
+      themeOn.checked = useTheme;
+      if (settings) {
+        const o = settings.look.background.overlayOpacity;
+        step = STEPS.reduce((best, k, i) => (Math.abs(P.STRENGTH[k] - o) < Math.abs(P.STRENGTH[STEPS[best]] - o) ? i : best), 0);
+        showStrength();
+      }
+    }
     if (img && !img.pattern) {
       replaced = null;
       undo.hidden = true;
@@ -181,7 +200,8 @@
     const pal = palette(settings);
     drawSwatches(pal);
     clearTimeout(later);
-    if (current && drawnAccent && pal.accent !== drawnAccent) later = setTimeout(() => choose(current), 400);
+    // A neutral ink does not depend on the theme, so it needs no repaint.
+    if (current && useTheme && drawnAccent && pal.accent !== drawnAccent) later = setTimeout(() => choose(current, true), 400);
   }
   CO.ext.storage.onChanged.addListener((changes, name) => {
     if (name !== "local") return;

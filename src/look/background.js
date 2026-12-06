@@ -127,7 +127,9 @@
       // A pattern is see through: it sits on the page colour Canvas has now
       // (light or dark), with the stored colour as the fallback.
       const tint = opts.pattern ? "var(--co-bg," + opts.overlayColour + ")" : opts.overlayColour;
-      canvas.style.background = opts.pattern ? tint : "";
+      // On the host, under the canvas, so Picture strength below 1 still
+      // shows the page colour and never the browser's own white.
+      host.style.background = opts.pattern ? tint : "";
       overlay.style.background = tint;
       overlay.style.opacity = String(opts.overlayOpacity);
     }
