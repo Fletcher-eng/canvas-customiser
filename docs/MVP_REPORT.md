@@ -39,7 +39,7 @@ Three honest warnings first:
 
 ## Real numbers
 
-After Stage 13: `npm test` 682 passed, 0 failed; `npm run test:int` 360 passed, 0 failed; `node tools/audit.mjs` 0 findings; core scripts 149.9 KB of 150 KB (not grown), lazy modules 416.4 KB of 420 KB (not raised), package 970.9 KB of 1 MB (44.5 KB of the 45 KB this stage was allowed). `KNOWN_PROBLEMS` is still empty.
+After Stage 13: `npm test` 683 passed, 0 failed; `npm run test:int` 360 passed, 0 failed; `node tools/audit.mjs` 0 findings; core scripts 149.9 KB of 150 KB (not grown), lazy modules 416.4 KB of 420 KB (not raised), package 971.9 KB of 1 MB (45.5 KB for the stage, including about 1 KB for the polish pass). `KNOWN_PROBLEMS` is still empty.
 
 After Stage 12: `npm test` 659 passed, 0 failed; `npm run test:int` 349 passed, 0 failed; `node tools/audit.mjs` 0 findings; core scripts 149.9 KB of 150 KB, lazy modules 415.6 KB of 420 KB (the limit was 410 KB before this stage), package 926.4 KB of 1 MB. `KNOWN_PROBLEMS` is still empty.
 
@@ -150,13 +150,13 @@ Deviations from the plan:
 * The backdrop draws one picture to cover the page rather than tiling it, so each pattern is pre tiled into a 960 by 600 picture.
 * The plan said nothing new runs on Canvas pages. One small change does: the existing backdrop (`src/look/background.js`, lazy, about 0.5 KB with its comments) puts a pattern on `var(--co-bg)` instead of a fixed colour. Without it a pattern picked in light mode stayed bright when Canvas turned dark (the reviewer found this). Core did not change.
 * Washes are saved at 480 by 300 (a smooth blend scales up cleanly); patterns at 960 by 600, lossless when that fits. Topographic lines are drawn crisp, because smoothed see through curves did not fit in 20 KB.
-* The maker's name box is labelled "Theme name", so the pet's "Name" box stays unique; one older test now asks for the exact label.
+* The maker's name box is labelled "Name this new theme", so the pet's "Name" box stays unique; one older test now asks for the exact label.
 * Dark and Black moods make a theme that is dark in both modes, like the gallery's dark only themes, so the Light and Dark preview toggle hides for them.
 * On gallery cards the visible button text is now "Share" (its name is still "Share code for ..."), so four buttons fit on a card in the drawer.
 
 Skipped: **Task 5, course colour accent.** Not built. A per student switch needs a new setting, and the stage may not change `schema.js`; it would also need new lazy code on every course page (about 4 KB of lazy room is left, and the rule was 2 KB) and a course colour lookup on pages where the widgets do not run today. Design note for a later stage: a boolean `appearance.courseAccent`, off by default; on a course page (never quiz or tool pages), the lazy theme code reads the course id from the address and the colour from the course colours the Courses widget already caches in session storage, sets only `--co-accent` and `--co-link` after running it through the same settle step the gallery uses against the page colour, and writes a health line "Course colour: not known" when the cache has no colour, doing nothing else.
 
-Open (found by the reviewer in the helper's theme data, which this builder may not edit): the Clear orange theme's comment claims it stays clear for red green colour blindness, which is not true of its status colours (see `docs/A11Y_FINDINGS.md`); and three near duplicate pairs (Daylight dark against Rose dark, Hearth dark against Terracotta dark, Blossom light against Clear purple light).
+Polish pass after review: Daylight (now a fresh green), Hearth (a browner dark page), Clear purple (a plain violet) and Reading nook (teal) were changed so no new theme looks like another in light or dark; a unit test now fails when two themes have close pages and close accents in either mode. The Accessible themes' comment no longer claims the Clear themes stay distinct for colour blind readers; danger and success are still red and green (see `docs/A11Y_FINDINGS.md`). The gallery's first screen is a fixed mix of nine themes, five of them new, and a New chip shows the thirty added in this stage. The maker's Menu colour is a pill group like Mood, and its name box ("Name this new theme") sits by its Save button, apart from My themes' "Name for the look you have now".
 
 Unverified: a real Canvas (patterns behind real Canvas wrappers, as for a picture) and Firefox (`OffscreenCanvas.convertToBlob` with WebP is needed to make patterns; if the browser cannot make a WebP, the picker says the pattern could not be made small enough and nothing is saved).
 

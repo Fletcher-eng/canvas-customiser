@@ -9,7 +9,7 @@ Easel is not affiliated with Instructure. Canvas is a trademark of Instructure.
 Look
 
 * Your own colours for all 16 colour roles, light and dark, with a contrast report
-* A gallery of sixty ready made themes, most with a light and a dark version that follow your device (search, fourteen tags, favourites, Surprise me with Undo, Remix and Share code), a library of your own themes, theme files and short theme codes (`easel1:`) to share; widget looks share as look codes (`easelLook1:`)
+* A gallery of sixty ready made themes, most with a light and a dark version that follow your device (search, fourteen tags and a New chip, favourites, Surprise me with Undo, Remix and Share code), a library of your own themes, theme files and short theme codes (`easel1:`) to share; widget looks share as look codes (`easelLook1:`)
 * Make your own theme from one colour: pick a mood (Light, Soft, Dark, Black) and a menu colour, and Easel builds a readable light and dark version; "Start from this" loads any theme into the maker
 * Paste colour codes to get a readable palette
 * A Customise drawer on the Canvas page (button or popup) with Easel's settings in Look, Widgets, Layout and Other tabs; it follows Canvas's dark mode, and risky settings stay in the full settings tab

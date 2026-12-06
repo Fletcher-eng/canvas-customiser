@@ -612,17 +612,17 @@ test("Use paints Canvas, Remix saves an editable copy and opens Colours, and a s
   assert.equal(await waitFor(bg, "rgb(250, 248, 243)"), "rgb(250, 248, 243)");
   await options.getByRole("button", { name: "Remix Paper" }).click();
   await options.locator("#savedThemes li", { hasText: "Paper remix 2" }).waitFor();
-  // Share code: the code for Fjord, pasted back, puts Fjord's colours on.
-  await options.getByRole("button", { name: "Share code for Fjord" }).click();
+  // Share code: the code for Seaside, pasted back, puts Seaside's colours on.
+  await options.getByRole("button", { name: "Share code for Seaside" }).click();
   const code = await waitFor(async () => (await options.locator("#code_themeText").inputValue()) || null, "never");
   assert.ok(code && code.length > 20);
-  assert.match(await options.locator("#themeStatus").textContent(), /code for Fjord/);
+  assert.match(await options.locator("#themeStatus").textContent(), /code for Seaside/);
   await options.locator("#code_themeCheck").click();
   await options.locator("#code_themePreview").waitFor();
-  assert.match(await options.locator("#code_themeWords").textContent(), /^Fjord changes your/, await options.locator("#themeStatus").textContent());
+  assert.match(await options.locator("#code_themeWords").textContent(), /^Seaside changes your/, await options.locator("#themeStatus").textContent());
   await options.locator("#code_themeUse").click();
-  const fjord = await options.evaluate(() => globalThis.CO.galleryThemes.get("fjord").theme.darkColours.bg);
-  assert.equal(await waitFor(async () => (await getSettings()).theme.darkColours.bg, fjord), fjord);
+  const seaside = await options.evaluate(() => globalThis.CO.galleryThemes.get("seaside").theme.darkColours.bg);
+  assert.equal(await waitFor(async () => (await getSettings()).theme.darkColours.bg, seaside), seaside);
   await options.close();
   await page.close();
 });

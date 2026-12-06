@@ -95,11 +95,10 @@
   const tint = el("input", { type: "color", id: "makerTint" });
   const tintAuto = button("From my colour", { id: "makerTintAuto", "aria-pressed": "true" }, () => setSeeds({ tint: null }));
   tint.addEventListener("input", () => setSeeds({ tint: tint.value }));
-  const menu = el("select", { id: "makerMenu" });
-  for (const [value, label] of Object.entries(MENU_NAMES)) menu.append(el("option", { value }, label));
-  menu.addEventListener("change", () => setSeeds({ menu: menu.value }));
+  const menu = radios("makerMenu", "Menu colour", MENU_NAMES, seeds.menu, (m) => setSeeds({ menu: m }));
+  menu.id = "makerMenu";
   const controls = el("div", { class: "makerControls" });
-  controls.append(row("makerAccent", "Main colour", accent, pick, swatches), mood, row("makerTint", "Page tint", tint, tintAuto), row("makerMenu", "Menu colour", menu));
+  controls.append(row("makerAccent", "Main colour", accent, pick, swatches), mood, row("makerTint", "Page tint", tint, tintAuto), menu);
 
   // Preview: the same tiny page the gallery draws, in light or dark.
   const previewBox = el("div", { class: "makerPreview" });
@@ -111,12 +110,13 @@
   previewBox.append(modes, mini);
   const note = el("p", { class: "help makerNote", id: "makerNote", role: "status", "aria-live": "polite" });
 
-  // Name and actions.
+  // Actions, then the name next to the Save button it belongs to.
   const name = el("input", { type: "text", id: "makerName", maxlength: "40", autocomplete: "off", placeholder: "My theme" });
-  const nameRow = row("makerName", "Theme name", name);
+  const nameRow = el("div", { class: "row makerNameRow" });
   const actions = el("div", { class: "row makerActions" });
   const useNow = button("Use now", { id: "makerUse", class: "primary" }, () => useTheme());
   const save = button("Save to My themes", { id: "makerSave" }, () => saveTheme());
+  nameRow.append(el("label", { for: "makerName" }, "Name this new theme"), name, save);
   const fine = button("Fine tune every colour", { id: "makerFine", class: "quiet" }, () => {
     const h = $("coloursHeading");
     if (!h) return;
@@ -124,10 +124,9 @@
     h.scrollIntoView({ block: "start" });
     h.focus({ preventScroll: true });
   });
-  actions.append(useNow, save, fine);
+  actions.append(useNow, fine);
 
-  nameRow.classList.add("makerNameRow");
-  card.append(controls, previewBox, note, nameRow, actions);
+  card.append(controls, previewBox, note, actions, nameRow);
   details.append(card);
   const anchor = $("galleryMore");
   anchor.after(details);
@@ -149,7 +148,7 @@
     // With no tint of their own, the picker shows the page the maker made.
     const page = seeds.tint || theme.colours.bg;
     if (page && tint.value !== page) tint.value = page;
-    menu.value = seeds.menu;
+    for (const r of menu.querySelectorAll("input")) r.checked = r.value === seeds.menu;
     for (const r of mood.querySelectorAll("input")) r.checked = r.value === seeds.mood;
     for (const b of swatches.children) b.setAttribute("aria-pressed", String(b.dataset.colour === seeds.accent));
   }

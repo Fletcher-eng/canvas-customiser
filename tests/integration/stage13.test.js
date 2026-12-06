@@ -130,6 +130,42 @@ const courseSpace = (page, id) => page.evaluate((wid) => {
   return { below: body.bottom - Math.max(...cards.map((c) => c.bottom)), cards: cards.length, heights: cards.map((c) => Math.round(c.height)) };
 }, id);
 
+test("polish: the first nine mix in new themes, the New chip shows the thirty added, and the maker's menu is a pill group", async () => {
+  await setSettings(env.sw, {});
+  const page = await openSettings();
+  const ids = await page.evaluate(() => globalThis.CO.galleryThemes.list().map((t) => t.name));
+  const added = ids.slice(30);
+  const first = await page.locator("#stockThemes .themeName").allTextContents();
+  assert.equal(first.length, 9);
+  assert.ok(first.filter((n) => added.includes(n)).length >= 4, first.join(", "));
+  // The same nine every time the page opens.
+  await page.reload();
+  await page.locator("#stockThemes li").first().waitFor();
+  assert.deepEqual(await page.locator("#stockThemes .themeName").allTextContents(), first);
+  const chipNames = await page.locator("#galleryTags button").allTextContents();
+  assert.deepEqual(chipNames.slice(0, 3), ["All", "Favourites", "New"]);
+  await page.locator("#galleryTags").getByRole("button", { name: "New", exact: true }).click();
+  assert.deepEqual(await page.locator("#stockThemes .themeName").allTextContents(), added);
+  assert.equal(await page.locator("#galleryCount").textContent(), "30 of 60 themes");
+  await page.locator("#galleryTags").getByRole("button", { name: "All", exact: true }).click();
+  // Show all keeps the first nine in place and adds the rest after them.
+  await page.getByRole("button", { name: "Show all 60 themes" }).click();
+  const every = await page.locator("#stockThemes .themeName").allTextContents();
+  assert.deepEqual(every.slice(0, 9), first);
+  assert.deepEqual([...every].sort(), [...ids].sort());
+  // Menu colour: three pill radios, one tab stop, arrow keys move.
+  await page.locator("#makerBox summary").click();
+  const menu = page.locator("#makerMenu input[type=radio]");
+  assert.equal(await menu.count(), 3);
+  await page.locator("#makerMenu input:checked").focus();
+  const before = await page.locator("#makerMenu input:checked").getAttribute("value");
+  await page.keyboard.press("ArrowRight");
+  assert.notEqual(await page.locator("#makerMenu input:checked").getAttribute("value"), before);
+  assert.equal(await page.getByLabel("Name this new theme").count(), 1);
+  assert.equal(await page.getByLabel("Name for the look you have now").count(), 1);
+  await page.close();
+});
+
 test("nit: the Courses widget fills its box in both starters, and small cards stay small", async () => {
   const looks = require("../helpers/load.js").loadCO(["core/ns.js", "core/colour.js", "widgets/looks.js"]).widgetLooks;
   for (const kind of ["band", "rail"]) {

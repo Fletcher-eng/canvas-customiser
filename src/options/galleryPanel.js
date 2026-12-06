@@ -23,6 +23,7 @@
   const more = $("galleryMore");
 
   const FAVS = "Favourites";
+  const NEW = "New";
   // Three calm rows to start with, so the rest of the section is not pushed
   // a long way down; a search, a tag or Show all brings every match.
   const FIRST = 9;
@@ -32,6 +33,13 @@
   let activeId = null;
   let undoSnap = null;
   const items = G.list();
+  // The thirty themes added in Stage 13 come after the first thirty in the
+  // data; the New chip shows just those.
+  const NEW_IDS = items.slice(30).map((t) => t.id);
+  // The first screen: a fixed, calm mix of old and new themes across the
+  // tags, so the new ones are not all hidden behind Show all. The rest
+  // follow in their usual order.
+  const START = ["classicCanvas", "honeyTea", "nightGarden", "paper", "midnight", "maple", "lavender", "seaside", "aubergine"];
 
   function say(text) {
     statusEl.textContent = text;
@@ -144,12 +152,16 @@
   function shown() {
     const opts = { query: search.value };
     if (tag === FAVS) opts.ids = favs;
+    else if (tag === NEW) opts.ids = NEW_IDS;
     else if (tag !== "All") opts.tag = tag;
-    return G.filter(opts);
+    const found = G.filter(opts);
+    if (tag !== "All" || search.value.trim()) return found;
+    const rank = (t) => (START.includes(t.id) ? START.indexOf(t.id) : START.length);
+    return found.map((t, i) => [rank(t), i, t]).sort((a, b) => a[0] - b[0] || a[1] - b[1]).map((x) => x[2]);
   }
 
   function drawChips() {
-    const names = ["All", FAVS, ...G.TAGS];
+    const names = ["All", FAVS, NEW, ...G.TAGS];
     chips.replaceChildren(...names.map((n) => {
       const b = button(n, "", () => {
         tag = n;

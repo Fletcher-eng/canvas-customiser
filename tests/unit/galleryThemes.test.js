@@ -330,6 +330,32 @@ test("the new themes are varied, not a row of near identical blues", () => {
   }
 });
 
+test("no new theme looks like another one in light or in dark", () => {
+  // Two themes read as the same when their pages are close and their
+  // accents are close too, so compare colours by distance (a red weighted
+  // RGB distance), not by exact strings, in each mode.
+  const rgb = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16));
+  const dist = (a, b) => {
+    const x = rgb(a);
+    const y = rgb(b);
+    const r = (x[0] + y[0]) / 2;
+    return Math.sqrt((2 + r / 256) * (x[0] - y[0]) ** 2 + 4 * (x[1] - y[1]) ** 2 + (2 + (255 - r) / 256) * (x[2] - y[2]) ** 2);
+  };
+  const all = G.list();
+  const close = [];
+  for (const mode of ["colours", "darkColours"]) {
+    for (let i = FIRST_THIRTY.length; i < all.length; i++) {
+      for (let j = 0; j < i; j++) {
+        const a = all[i].theme[mode];
+        const b = all[j].theme[mode];
+        if (!a || !b || !a.accent || !b.accent) continue;
+        if (dist(a.bg, b.bg) < 12 && dist(a.accent, b.accent) < 24) close.push(mode + " " + all[i].id + " " + all[j].id);
+      }
+    }
+  }
+  assert.deepEqual(close, []);
+});
+
 test("new names are short, plain and distinct from the first thirty", () => {
   const old = new Set(G.list().slice(0, 30).map((t) => t.name.toLowerCase()));
   for (const t of newThemes()) {

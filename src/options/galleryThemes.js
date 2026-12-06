@@ -1,8 +1,8 @@
 /*
  * galleryThemes.js: the ready made themes for the gallery. Each new theme is
- * stored as a few seed colours and the 16 roles are worked out here, so thirty
- * themes cost a few kilobytes instead of thirty. The eight original stock
- * themes are stored role by role, unchanged, so a saved choice keeps its look.
+ * stored as a few seed colours and the 16 roles are worked out here, so sixty
+ * themes cost a few kilobytes. The eight original stock themes are stored
+ * role by role, unchanged, so a saved choice keeps its look.
  * Needs core/colour.js and core/tokens.js loaded first.
  */
 (function () {
@@ -59,15 +59,15 @@
     // the device. The hues are spread round the wheel on purpose, so the
     // gallery never turns into a row of near identical blues.
     // Cosy study: warm, soft pages with gentle accents.
-    "hearth|Hearth|a3|1|fbf3ec,9c3b30,4a2620,2b1c17|1e1614,e59a8a|",
+    "hearth|Hearth|a3|1|fbf3ec,9c3b30,4a2620,2b1c17|2b1d16,e59a8a|",
     "honeyTea|Honey tea|a3|1|fcf7e8,9a6212,6b4a1c,2a2216|1c1810,e6b860|",
     "knit|Knit|a5|3|faf4f6,8c4f78,5b3a52,2a1f27|1d171b,d9a5c8|",
-    "readingNook|Reading nook|a7|1|f6f3ea,566b3a,3b3a28,23221a|1a1a14,b7c88f|",
+    "readingNook|Reading nook|a7|1|f6f3ea,2f6b5a,3b3a28,23221a|1a1a14,9fcfb8|",
     "oatmeal|Oatmeal|a0|1|f7f3ec,7a6a58,4a4036,2a2520|1c1a17,cbb8a0|",
     // Clean and bright: near white pages and one clear accent.
     "freshLinen|Fresh linen|0|0|fbfbf9,2f6db5,2b3440,1b2129|14181d,8fb8ea|",
     "iris|Iris|04|0|f8f7fd,5a4fcf,2e2a4f,1d1b2c|16151f,aaa4f5|",
-    "daylight|Daylight|0|3|fffcfd,c42e63,3a2530,26171d|1c1418,f39abb|",
+    "daylight|Daylight|0|3|fbfdf6,4d7c0f,2b3320,1d2216|141a10,b5d97a|",
     "pebble|Pebble|07|1|f5f4f2,4d6b6b,2f3434,1c2020|171a1a,a9c4c2|",
     // Dark and calm: low glow dark pages, with a matching light side.
     "deepSea|Deep sea|14|0|f0f5f7,1f5f7a,1b3540,132228|0e1a20,6fb3c9|",
@@ -89,16 +89,19 @@
     "lantern|Lantern|c|0|fcf4ea,9e1b32,5a1020,2b1a1a|1f1214,e8b04a|",
     "fireworks|Fireworks|c|0|f4f5fa,b8316a,1b1d3a,171a2e|0f1226,f59ac0|",
     // Accessible. Clear contrast and Warm contrast are stronger contrast for
-    // anyone who finds soft greys hard to read. The accents after that never
-    // lean on red against green: Clear blue and Clear orange are picked to
-    // stay distinct with red green colour vision differences, Clear purple
-    // with blue yellow ones. Low glare swaps bright white for a soft page and
-    // a plain grey dark side, for anyone who finds a bright screen tiring.
+    // anyone who finds soft greys hard to read. Clear blue and Clear orange
+    // take their accents from the Okabe Ito palette and Clear purple is a
+    // plain violet; none of the three accents is red or green. They do not
+    // make status colours safe: danger and success are red and green in
+    // every theme, and with red green colour blindness Clear orange's accent,
+    // danger and success can look alike (docs/A11Y_FINDINGS.md). Low glare
+    // swaps bright white for a soft page and a plain grey dark side, for
+    // anyone who finds a bright screen tiring.
     "clearContrast|Clear contrast|d8|2|ffffff,0039a6,000000,000000|000000,ffd84d|",
     "warmContrast|Warm contrast|d8|2|fffdf5,5a2d00,1a1100,0f0a00|0d0b07,ffc266|",
     "clearBlue|Clear blue|d4|0|f6f9fc,0068b0,1f2f40,141c24|10161d,56b4e9|",
     "clearOrange|Clear orange|d3|0|fffaf3,b35900,3a2a14,23190e|1a150e,e69f00|",
-    "clearPurple|Clear purple|d|0|fbf6f9,a34a7c,3a2236,241822|1b141a,cc79a7|",
+    "clearPurple|Clear purple|d|0|fbf6f9,8a3aa8,3a2236,241822|1b141a,d6a6ee|",
     "lowGlare|Low glare|d|1|f2f1ea,6a5232,2f2d2a,141414|1a1a1a,f0e2b6|",
   ];
 

@@ -146,7 +146,7 @@ Stage 13 added these to the audit, in light and dark: the theme maker open on th
 
 ### Status colours are always red and green (open, documented)
 
-Every theme, gallery or made, keeps `danger` red and `success` green, and the Accessible gallery themes do too. So overdue against done relies on red against green where colour is the cue. For people with red green colour blindness (deuteranopia and protanopia) those two can look alike, and one Accessible theme's comment (Clear orange) claims more than it gives: under simulated deuteranopia its accent, danger and success all fall into similar olive tones. What keeps this usable: the To do widget always says Overdue, Today and so on in words, so on Easel's own To do list colour is not the only cue. What it does not fix: the colours themselves. A later stage could give Accessible themes a blue and orange status pair, and correct that comment.
+Every theme, gallery or made, keeps `danger` red and `success` green, and the Accessible gallery themes do too. So overdue against done relies on red against green where colour is the cue. For people with red green colour blindness (deuteranopia and protanopia) those two can look alike, and under simulated deuteranopia Clear orange's accent, danger and success all fall into similar olive tones. The Accessible themes' code comment now says so instead of claiming the Clear themes stay distinct for colour blind readers. What keeps this usable: the To do widget always says Overdue, Today and so on in words, so on Easel's own To do list colour is not the only cue. What it does not fix: the colours themselves. A later stage could give Accessible themes a blue and orange status pair.
 
 ## Counts
 
