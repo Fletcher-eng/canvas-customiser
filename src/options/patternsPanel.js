@@ -17,6 +17,12 @@
   let current = null;
   let useTheme = true;
   let step = 1;
+  // Arrow keys in the tiles pick one pattern per press; only the newest
+  // pick may be saved.
+  let token = 0;
+  // A photo a pattern replaced, kept for this visit so Undo can bring it back.
+  let replaced = null;
+  let drawnAccent = null;
 
   function el(tag, attrs, text) {
     const e = document.createElement(tag);
@@ -42,18 +48,26 @@
   box.append(el("summary", {}, "Or pick a pattern"));
   const body = el("div", { class: "patternBody" });
   const grid = el("div", { class: "patternGrid", role: "radiogroup", "aria-label": "Patterns and washes" });
-  const sample = CO.themes.lightPalette(CO.schema.defaults());
+  const swatches = [];
   for (const x of P.ALL) {
     const lab = el("label", { class: "patternTile" });
     const input = el("input", { type: "radio", name: "pattern", value: x.id });
     const swatch = el("span", { class: "patternSwatch", "aria-hidden": "true" });
-    const src = P.source(x.id, sample.bg, sample.accent, true);
-    swatch.style.backgroundImage = 'url("data:image/svg+xml;charset=utf-8,' + encodeURIComponent(src.svg) + '")';
-    swatch.style.backgroundSize = src.repeat ? src.w / 2 + "px " + src.h / 2 + "px" : "cover";
+    swatches.push([x.id, swatch]);
     lab.append(input, swatch, el("span", {}, x.name));
     input.addEventListener("change", () => { if (input.checked) choose(x.id); });
     grid.append(lab);
   }
+  // The previews in the colours a pick would use now.
+  function drawSwatches(pal) {
+    for (const [id, swatch] of swatches) {
+      const src = P.source(id, pal.bg, pal.accent, useTheme);
+      swatch.style.backgroundColor = pal.bg;
+      swatch.style.backgroundImage = 'url("data:image/svg+xml;charset=utf-8,' + encodeURIComponent(src.svg) + '")';
+      swatch.style.backgroundSize = src.repeat ? src.w / 2 + "px " + src.h / 2 + "px" : "cover";
+    }
+  }
+  drawSwatches(CO.themes.lightPalette(CO.schema.defaults()));
   const themeRow = el("div", { class: "row" });
   const themeOn = el("input", { type: "checkbox", role: "switch", id: "patternTheme" });
   themeOn.checked = true;
@@ -63,7 +77,8 @@
   const strengthText = el("output", { for: "patternStrength" }, "Medium");
   strengthRow.append(el("label", { for: "patternStrength" }, "Pattern strength"), strength, strengthText);
   const note = el("p", { id: "patternNote", class: "help", role: "status", "aria-live": "polite" });
-  body.append(el("p", { class: "help" }, "Drawn on this device in your theme's colours. Remove image takes it away."), grid, themeRow, strengthRow, note);
+  const undo = el("button", { type: "button", id: "patternUndo", hidden: "" }, "Bring my picture back");
+  body.append(el("p", { class: "help" }, "Drawn on this device in your theme's colours. It follows the page into dark mode. Remove image takes it away."), grid, themeRow, strengthRow, note, undo);
   box.append(body);
   $("bgRemove").parentElement.after(box);
 
@@ -85,6 +100,7 @@
   }
 
   async function choose(id) {
+    const mine = ++token;
     const settings = look.getSettings();
     const pal = palette(settings);
     const overlay = P.STRENGTH[STEPS[step]];
@@ -92,24 +108,43 @@
     try {
       const img = await P.paint(id, pal.bg, pal.accent, useTheme);
       const fonts = await look.storedBytes(CO.KEYS.fonts);
+      const got = (await area.get([CO.KEYS.backgroundImage])) || {};
+      if (mine !== token) return;
       if (img.bytes + fonts > CO.look.MAX_TOTAL) {
         look.say("There is not enough room for a pattern next to your fonts. Remove some fonts first.");
         return;
       }
+      const old = got[CO.KEYS.backgroundImage];
+      if (old && CO.look.validImage(old) && !old.pattern) replaced = { image: old, background: { ...settings.look.background } };
       await area.set({ [CO.KEYS.backgroundImage]: { ...img, pattern: id } });
       await look.update((s) => {
         Object.assign(s.look.background, { enabled: true, blur: 0, opacity: 1, fit: "cover", overlayColour: pal.bg, overlayOpacity: overlay });
       });
+      if (mine !== token) return;
       current = id;
+      drawnAccent = pal.accent;
       readNote(pal, P.inks(pal.bg, pal.accent, useTheme), overlay);
-      look.say((P.ALL.find((x) => x.id === id) || {}).name + " is your background.");
+      undo.hidden = !replaced;
+      look.say((P.ALL.find((x) => x.id === id) || {}).name + " is your background." + (replaced ? " Your picture was replaced; Bring my picture back undoes it." : ""));
     } catch (err) {
-      look.say(err && err.message ? err.message : "The pattern could not be made.");
+      if (mine === token) look.say(err && err.message ? err.message : "The pattern could not be made.");
     }
   }
 
+  undo.addEventListener("click", async () => {
+    if (!replaced) return;
+    token++;
+    const back = replaced;
+    replaced = null;
+    undo.hidden = true;
+    await area.set({ [CO.KEYS.backgroundImage]: back.image });
+    await look.update((s) => { Object.assign(s.look.background, back.background); });
+    look.say("Your picture is back.");
+  });
+
   themeOn.addEventListener("change", () => {
     useTheme = themeOn.checked;
+    drawSwatches(palette(look.getSettings()));
     if (current) choose(current);
   });
   strength.addEventListener("input", () => {
@@ -130,9 +165,28 @@
     current = img && CO.look.validImage(img) && P.ALL.some((x) => x.id === img.pattern) ? img.pattern : null;
     for (const r of grid.querySelectorAll("input")) r.checked = r.value === current;
     if (!current) note.textContent = "";
+    const settings = look.getSettings();
+    if (current && !drawnAccent && settings) drawnAccent = palette(settings).accent;
+    if (img && !img.pattern) {
+      replaced = null;
+      undo.hidden = true;
+    }
+  }
+  // A new theme while a pattern is on: draw the pattern again in its accent,
+  // a moment after the last change, so dragging a colour is not slowed.
+  let later = 0;
+  function themeChanged() {
+    const settings = look.getSettings();
+    if (!settings) return;
+    const pal = palette(settings);
+    drawSwatches(pal);
+    clearTimeout(later);
+    if (current && drawnAccent && pal.accent !== drawnAccent) later = setTimeout(() => choose(current), 400);
   }
   CO.ext.storage.onChanged.addListener((changes, name) => {
-    if (name === "local" && changes[CO.KEYS.backgroundImage]) sync().catch(() => {});
+    if (name !== "local") return;
+    if (changes[CO.KEYS.backgroundImage]) sync().catch(() => {});
+    if (changes[CO.KEYS.settings]) setTimeout(themeChanged, 0);
   });
   showStrength();
   sync().catch(() => {});

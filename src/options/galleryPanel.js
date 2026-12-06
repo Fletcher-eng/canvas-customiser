@@ -134,7 +134,7 @@
       button("Use", "Use " + item.name, () => use(item)),
       button("Remix", "Remix " + item.name, () => remix(item)),
       button("Share", "Share code for " + item.name, () => share(item)),
-      button("Start from this", "Start a theme from " + item.name, () => CO.makerPanel.load(item.theme)),
+      button("Start from this", "Start from this: " + item.name, () => CO.makerPanel.load(item.theme)),
     );
     actions.lastChild.className = "quiet";
     li.append(CO.miniPage.draw(CO.miniPage.palette(item.theme)), top, tags, actions);

@@ -113,7 +113,7 @@
 
   // Name and actions.
   const name = el("input", { type: "text", id: "makerName", maxlength: "40", autocomplete: "off", placeholder: "My theme" });
-  const nameRow = row("makerName", "Name", name);
+  const nameRow = row("makerName", "Theme name", name);
   const actions = el("div", { class: "row makerActions" });
   const useNow = button("Use now", { id: "makerUse", class: "primary" }, () => useTheme());
   const save = button("Save to My themes", { id: "makerSave" }, () => saveTheme());

@@ -4,7 +4,7 @@
 const test = require("node:test");
 const assert = require("node:assert/strict");
 const { startServers } = require("../helpers/server.js");
-const { launch, setSettings, clearLocal } = require("../helpers/harness.js");
+const { launch, setSettings, setLocal, clearLocal } = require("../helpers/harness.js");
 const { item, openPage, until, settled } = require("../helpers/widgets.js");
 
 let env;
@@ -112,6 +112,8 @@ test("nit: the gallery shows two smaller cards a row in the 420 pixel drawer and
   const ring = await use.evaluate((el) => getComputedStyle(el).outlineStyle);
   assert.notEqual(ring, "none");
   await canvas.keyboard.press("Enter");
+  // Use saves first and then says so, so wait for the line.
+  await frame.waitForFunction(() => document.getElementById("themeStatus").textContent !== "", null, { timeout: 4000 });
   assert.equal(await frame.locator("#themeStatus").textContent(), "Paper is on.");
   assert.deepEqual(errors, []);
   await canvas.close();
@@ -221,7 +223,7 @@ async function waitForSettings(ok) {
 test("maker: Start from this loads a gallery theme or a saved theme back into the maker", async () => {
   await setSettings(env.sw, {});
   const page = await openSettings();
-  await page.getByRole("button", { name: "Start a theme from Midnight" }).click();
+  await page.getByRole("button", { name: "Start from this: Midnight" }).click();
   assert.equal(await page.locator("#makerBox").evaluate((d) => d.open), true);
   assert.equal(await page.evaluate(() => document.activeElement.id), "makerAccent");
   assert.equal(await page.locator("#makerName").inputValue(), "Midnight");
@@ -229,13 +231,13 @@ test("maker: Start from this loads a gallery theme or a saved theme back into th
   const midnight = await page.evaluate(() => globalThis.CO.galleryThemes.get("midnight").theme.darkColours.accent);
   assert.equal(await page.locator("#makerAccent").inputValue(), midnight);
   // Light and soft themes come back with the light toggle and their accent.
-  await page.getByRole("button", { name: "Start a theme from Paper" }).click();
+  await page.getByRole("button", { name: "Start from this: Paper" }).click();
   assert.equal(await page.locator("#makerBox input[value=soft]").isChecked(), true);
   await page.locator("#makerSave").click();
   await page.locator("#savedThemes li", { hasText: "Paper" }).waitFor();
-  await page.getByRole("button", { name: "Start a theme from Classic Canvas" }).click();
+  await page.getByRole("button", { name: "Start from this: Classic Canvas" }).click();
   assert.equal(await page.locator("#makerName").inputValue(), "Classic Canvas");
-  await page.locator("#savedThemes").getByRole("button", { name: "Start a theme from Paper" }).click();
+  await page.locator("#savedThemes").getByRole("button", { name: "Start from this: Paper" }).click();
   assert.equal(await page.locator("#makerName").inputValue(), "Paper");
   // The fine tune link goes to the colour editor.
   await page.locator("#makerFine").click();
@@ -336,9 +338,71 @@ test("patterns: pick one, Canvas draws it, strength changes the overlay, Remove 
   await until(storedImage, 6000);
   const quiz = await env.ctx.newPage();
   await quiz.goto(base + "/courses/1/quizzes/2/take");
+  // Easel's scripts never run on a quiz page (the course page above, with
+  // the same settings, drew the pattern), so there is no state to wait for:
+  // wait for the page to load, give scripts a moment, then check.
+  await quiz.waitForLoadState("load");
   await new Promise((r) => setTimeout(r, 800));
+  assert.equal(await quiz.evaluate(() => document.documentElement.hasAttribute("data-co-state")), false);
   assert.equal(await quiz.evaluate(() => document.querySelector("#coBackdropHost")), null);
   await quiz.close();
+  assert.deepEqual(errors, []);
+  await page.close();
+  await canvas.close();
+});
+
+test("patterns: the newest pick wins, a replaced photo comes back, and the pattern follows the page into dark mode", async () => {
+  await setSettings(env.sw, { look: { background: { enabled: true, opacity: 1, overlayOpacity: 0.2 } } });
+  const page = await openSettings();
+  // A photo of the student's own first.
+  const photo = await page.evaluate(() => {
+    const c = document.createElement("canvas");
+    c.width = 320;
+    c.height = 200;
+    const g = c.getContext("2d");
+    g.fillStyle = "#3e7c6b";
+    g.fillRect(0, 0, 320, 200);
+    const dataUrl = c.toDataURL("image/webp", 0.8);
+    return { dataUrl, w: 320, h: 200, bytes: Math.round(dataUrl.length * 0.75) };
+  });
+  await setLocal(env.sw, { backgroundImage: photo });
+  const { page: canvas, errors } = await openPage(env, base + "/courses/1");
+  await page.locator("#patternBox summary").click();
+  // Three quick arrow presses: only the last tile is kept, and it stays checked.
+  await page.locator("#patternBox input[value=dots]").focus();
+  await page.keyboard.press("ArrowRight");
+  await page.keyboard.press("ArrowRight");
+  await page.keyboard.press("ArrowRight");
+  const last = await until(async () => { const x = await storedImage(); return x && x.pattern === "grain" ? x : null; }, 6000);
+  assert.ok(last, "the newest pick is stored");
+  await new Promise((r) => setTimeout(r, 600));
+  assert.equal((await storedImage()).pattern, "grain");
+  assert.equal(await page.locator("#patternBox input[value=grain]").isChecked(), true);
+  // The photo it replaced comes back, with its own settings.
+  assert.equal(await until(() => page.locator("#patternUndo").isVisible()), true);
+  await page.locator("#patternUndo").click();
+  const back = await until(async () => { const x = await storedImage(); return x && !x.pattern ? x : null; }, 6000);
+  assert.equal(back.dataUrl, photo.dataUrl);
+  assert.equal((await waitForSettings((x) => x.look.background.overlayOpacity === 0.2)).look.background.overlayOpacity, 0.2);
+  assert.equal(await page.locator("#patternUndo").isVisible(), false);
+  // A pattern is see through and sits on the page colour Canvas has now.
+  await page.locator("#patternBox label", { hasText: "Dots" }).click();
+  await until(async () => { const x = await storedImage(); return x && x.pattern === "dots" ? x : null; }, 6000);
+  const shade = () => canvas.evaluate(() => {
+    const host = document.querySelector("#coBackdropHost");
+    const c = host && host.shadowRoot && host.shadowRoot.querySelector("canvas");
+    if (!c || !c.style.background) return null;
+    const m = getComputedStyle(c).backgroundColor.match(/\d+/g).map(Number);
+    return { inline: c.style.background, sum: m[0] + m[1] + m[2] };
+  });
+  const light = await until(shade, 6000);
+  assert.ok(light && /var\(--co-bg/.test(light.inline), JSON.stringify(light));
+  assert.ok(light.sum > 600, "light page under the pattern: " + light.sum);
+  const s = await getSettings();
+  s.appearance.mode = "on";
+  await env.sw.evaluate((x) => chrome.storage.local.set({ settings: x }), s);
+  const dark = await until(async () => { const x = await shade(); return x && x.sum < 150 ? x : null; }, 6000);
+  assert.ok(dark, "dark page under the pattern");
   assert.deepEqual(errors, []);
   await page.close();
   await canvas.close();
@@ -353,7 +417,7 @@ test("patterns: every one paints under the size cap, the same colours give the s
     for (const x of P.ALL) {
       const a = await P.paint(x.id, "#ffffff", "#2f6fb0", true);
       const b = await P.paint(x.id, "#ffffff", "#2f6fb0", true);
-      out.push({ id: x.id, bytes: a.bytes, same: a.dataUrl === b.dataUrl, ok: /^data:image\/webp;base64,/.test(a.dataUrl) && a.w === P.W && a.h === P.H });
+      out.push({ id: x.id, bytes: a.bytes, same: a.dataUrl === b.dataUrl, ok: /^data:image\/webp;base64,/.test(a.dataUrl) && a.w === (x.kind === "wash" ? P.W / 2 : P.W) && a.h === (x.kind === "wash" ? P.H / 2 : P.H) });
     }
     return out;
   });

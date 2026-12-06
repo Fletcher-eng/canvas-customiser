@@ -43,8 +43,10 @@
   const svg = (w, h, body) => '<svg xmlns="http://www.w3.org/2000/svg" width="' + w + '" height="' + h + '" viewBox="0 0 ' + w + " " + h + '">' + body + "</svg>";
   const rect = (fill, w, h) => '<rect width="' + w + '" height="' + h + '" fill="' + fill + '"/>';
 
-  // Each tile: [name, size, body(page, ink, soft)]. ink is the accent mixed
-  // well into the page, soft a fainter one, so every pattern stays quiet.
+  // Each tile: [name, size, body(page, ink, soft)]. The page is left see
+  // through ("none") and ink and soft are the accent at a low alpha, so the
+  // backdrop shows the pattern over whatever page colour Canvas has now,
+  // light or dark, and every pattern stays quiet.
   const TILES = [
     ["dots", "Dots", 28, (p, i) => rect(p, 28, 28) + '<circle cx="14" cy="14" r="2.2" fill="' + i + '"/>'],
     ["grid", "Grid", 32, (p, i) => rect(p, 32, 32) + '<path d="M0 .5H32M.5 0V32" stroke="' + i + '" stroke-width="1"/>'],
@@ -56,11 +58,13 @@
       return out;
     }],
     ["waves", "Waves", 96, (p, i) => rect(p, 96, 48) + '<path d="M0 24Q24 12 48 24T96 24" fill="none" stroke="' + i + '" stroke-width="1.5"/>', 48],
-    ["topo", "Topographic", 160, (p, i, s) => {
+    // Smoothed see through curves do not fit in 20 KB, so topo lines are
+    // drawn crisp; the backdrop's scaling softens them again.
+    ["topo", "Topographic", 160, (p, i) => {
       let out = rect(p, 160, 160);
       for (let k = 1; k <= 5; k++) {
         const a = k * 14;
-        out += '<path d="M' + (80 - a) + " 80C" + (80 - a) + " " + (80 - a * 1.1) + " " + (80 + a * 0.9) + " " + (80 - a) + " " + (80 + a) + " 80S" + (80 - a * 0.8) + " " + (80 + a * 1.2) + " " + (80 - a) + ' 80" fill="none" stroke="' + (k % 2 ? i : s) + '" stroke-width="1.2"/>';
+        out += '<path d="M' + (80 - a) + " 80C" + (80 - a) + " " + (80 - a * 1.1) + " " + (80 + a * 0.9) + " " + (80 - a) + " " + (80 + a) + " 80S" + (80 - a * 0.8) + " " + (80 + a * 1.2) + " " + (80 - a) + ' 80" fill="none" stroke="' + i + '" stroke-width="1.2" shape-rendering="crispEdges"/>';
       }
       return out;
     }],
@@ -89,27 +93,32 @@
     ["tint", "Plain tint", 8, (p, i, s) => rect(s, 8, 8)],
   ];
 
-  // Each wash: [name, label, stops(page, accent)], drawn corner to corner,
-  // or from a soft glow in one corner.
+  // A colour at an alpha, as an 8 digit hex the SVG reads.
+  const A = (c, t) => c + Math.round(t * 255).toString(16).padStart(2, "0");
+
+  // Each wash: [name, label, stops(accent)], drawn corner to corner, or from
+  // a soft glow in one corner. Each stop is a colour at a low alpha over the
+  // page, so a wash follows the page into dark mode like the patterns do.
   const WASHES = [
-    ["glow", "Soft glow", (p, a) => ["r", mix(p, a, 0.3), p]],
-    ["horizon", "Horizon", (p, a) => [180, p, mix(p, a, 0.25)]],
-    ["dawn", "Dawn", (p, a) => [135, mix(p, PEACH, 0.3), mix(p, a, 0.2)]],
-    ["sea", "Sea", (p, a) => [135, mix(p, a, 0.22), mix(p, SKY, 0.3)]],
-    ["meadow", "Meadow", (p) => [160, mix(p, MINT, 0.3), mix(p, SKY, 0.2)]],
-    ["dusk", "Dusk", (p) => [135, mix(p, LILAC, 0.3), mix(p, PEACH, 0.25)]],
-    ["aurora", "Aurora", (p) => [120, mix(p, MINT, 0.28), mix(p, SKY, 0.22), mix(p, LILAC, 0.28)]],
-    ["ember", "Ember", (p, a) => ["r", mix(p, PEACH, 0.32), mix(p, a, 0.12)]],
+    ["glow", "Soft glow", (a) => ["r", A(a, 0.3), A(a, 0)]],
+    ["horizon", "Horizon", (a) => [180, A(a, 0), A(a, 0.25)]],
+    ["dawn", "Dawn", (a) => [135, A(PEACH, 0.3), A(a, 0.2)]],
+    ["sea", "Sea", (a) => [135, A(a, 0.22), A(SKY, 0.3)]],
+    ["meadow", "Meadow", () => [160, A(MINT, 0.3), A(SKY, 0.2)]],
+    ["dusk", "Dusk", () => [135, A(LILAC, 0.3), A(PEACH, 0.25)]],
+    ["aurora", "Aurora", () => [120, A(MINT, 0.28), A(SKY, 0.22), A(LILAC, 0.28)]],
+    ["ember", "Ember", (a) => ["r", A(PEACH, 0.32), A(a, 0.12)]],
   ];
 
   const ALL = [...TILES.map((t) => ({ id: t[0], name: t[1], kind: "pattern" })), ...WASHES.map((w) => ({ id: w[0], name: w[1], kind: "wash" }))];
 
-  // The colours a pattern is drawn in. With theme colours off, a neutral
-  // grey ink, so the pattern suits any theme.
+  // The colours a pattern is drawn in: ink and soft as they look over this
+  // page (for the readability note), and the same at an alpha for drawing.
+  // With theme colours off, a neutral grey ink, so it suits any theme.
   function inks(page, accent, useTheme) {
     const p = col(page, "#f5f5f5");
     const a = useTheme === false ? NEUTRAL : col(accent, NEUTRAL);
-    return { page: p, ink: mix(p, a, 0.35), soft: mix(p, a, 0.18), accent: a };
+    return { page: p, ink: mix(p, a, 0.35), soft: mix(p, a, 0.18), accent: a, inkA: A(a, 0.35), softA: A(a, 0.18) };
   }
 
   function gradient(stops) {
@@ -130,11 +139,11 @@
     if (tile) {
       const w = tile[2];
       const h = tile[4] || w;
-      return { svg: svg(w, h, tile[3](c.page, c.ink, c.soft)), repeat: true, w, h };
+      return { svg: svg(w, h, tile[3]("none", c.inkA, c.softA)), repeat: true, w, h };
     }
     const wash = WASHES.find((x) => x[0] === id);
     if (!wash) return null;
-    return { svg: svg(W, H, "<defs>" + gradient(wash[2](c.page, c.accent)) + '</defs><rect width="' + W + '" height="' + H + '" fill="url(#g)"/>'), repeat: false, w: W, h: H };
+    return { svg: svg(W, H, "<defs>" + gradient(wash[2](c.accent)) + '</defs><rect width="' + W + '" height="' + H + '" fill="url(#g)"/>'), repeat: false, w: W, h: H };
   }
 
   // In the browser: the SVG becomes a picture the size of a screen, tiled
@@ -148,15 +157,21 @@
     const img = document.createElement("img");
     img.src = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(src.svg);
     await img.decode();
-    const canvas = new OffscreenCanvas(W, H);
+    // A wash is a smooth blend, so half the size looks the same once the
+    // backdrop scales it up, at a quarter of the bytes.
+    const w = src.repeat ? W : W / 2;
+    const h = src.repeat ? H : H / 2;
+    const canvas = new OffscreenCanvas(w, h);
     const g = canvas.getContext("2d");
     if (src.repeat) {
       g.fillStyle = g.createPattern(img, "repeat");
-      g.fillRect(0, 0, W, H);
+      g.fillRect(0, 0, w, h);
     } else {
-      g.drawImage(img, 0, 0, W, H);
+      g.drawImage(img, 0, 0, w, h);
     }
-    for (const quality of [0.8, 0.6, 0.4, 0.25]) {
+    // Quality 1 is lossless WebP in Chrome: sharp thin lines and, for flat
+    // repeated tiles, usually the smallest file too.
+    for (const quality of [1, 0.8, 0.6, 0.4, 0.25]) {
       const blob = await canvas.convertToBlob({ type: "image/webp", quality });
       if (blob.type === "image/webp" && blob.size <= MAX_BYTES) {
         const dataUrl = await new Promise((resolve, reject) => {
@@ -165,7 +180,7 @@
           fr.onerror = () => reject(new Error("The pattern could not be made."));
           fr.readAsDataURL(blob);
         });
-        return { dataUrl, w: W, h: H, bytes: blob.size };
+        return { dataUrl, w, h, bytes: blob.size };
       }
     }
     throw new Error("The pattern could not be made small enough.");

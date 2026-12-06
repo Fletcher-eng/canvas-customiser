@@ -239,6 +239,30 @@ async function main() {
     await shot("s13drawerMaker" + suffix, { ...W0(STARTER), ...extra }, { height: 820, before: inDrawer(null, openMaker) });
     await shot("s13drawerPatterns" + suffix, { ...W0(STARTER), ...extra }, { height: 820, before: inDrawer(null, openPatterns(null)) });
   }
+  // Themes on the mock Canvas: a light and dark pair, an Accessible theme,
+  // and a pattern. Settings come from the options page's own code.
+  if (!ONLY || [...ONLY].some((n) => /^s13(pair|accessible|patternCanvas)/.test(n))) {
+    const tmp = await env.ctx.newPage();
+    await tmp.goto("chrome-extension://" + env.extId + "/options/options.html");
+    await sleep(500);
+    const made = await tmp.evaluate(async () => {
+      const use = (id) => {
+        const s = CO.themeLib.applyToSettings(CO.schema.defaults(), CO.galleryThemes.get(id).theme);
+        return { theme: s.theme, appearance: s.appearance, look: s.look };
+      };
+      const seaside = use("seaside");
+      const img = await CO.patterns.paint("dots", seaside.theme.colours.bg, seaside.theme.colours.accent, true);
+      return { seaside, clearBlue: use("clearBlue"), img: { ...img, pattern: "dots" } };
+    });
+    await tmp.close();
+    const dev = (dark) => ({ appearance: { ...made.seaside.appearance, mode: dark ? "on" : "off" } });
+    const withPattern = { ...made.seaside, look: { ...made.seaside.look, background: { ...made.seaside.look.background, enabled: true, blur: 0, opacity: 1, fit: "cover", overlayColour: made.seaside.theme.colours.bg, overlayOpacity: 0.35 } } };
+    const pattern = async () => { await setLocal(env.sw, { backgroundImage: made.img }); await sleep(900); };
+    await shot("s13pair", { ...W0(STARTER), ...made.seaside, ...dev(false) }, { height: 820 });
+    await shot("s13pairDark", { ...W0(STARTER), ...made.seaside, ...dev(true) }, { height: 820 });
+    await shot("s13accessible", { ...W0(STARTER), ...made.clearBlue }, { height: 820 });
+    await shot("s13patternCanvas", { ...W0(STARTER), ...withPattern }, { height: 820, before: pattern });
+  }
 
   await optionsShot("s10options", W0(STARTER), false);
   await optionsShot("s10optionsOpen", W0(STARTER), true);

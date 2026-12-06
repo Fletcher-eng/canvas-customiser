@@ -124,7 +124,11 @@
       ctx.drawImage(bitmap, r.x - pad, r.y - pad, r.w + pad * 2, r.h + pad * 2);
       canvas.dataset.blur = String(opts.blur);
       canvas.style.opacity = String(opts.opacity);
-      overlay.style.background = opts.overlayColour;
+      // A pattern is see through: it sits on the page colour Canvas has now
+      // (light or dark), with the stored colour as the fallback.
+      const tint = opts.pattern ? "var(--co-bg," + opts.overlayColour + ")" : opts.overlayColour;
+      canvas.style.background = opts.pattern ? tint : "";
+      overlay.style.background = tint;
       overlay.style.opacity = String(opts.overlayOpacity);
     }
 
@@ -132,7 +136,7 @@
     const onResize = () => redraw();
 
     async function update(image, settings) {
-      opts = { ...opts, ...settings };
+      opts = { ...opts, ...settings, pattern: !!image.pattern };
       if (!host || !host.isConnected) build();
       if (image.dataUrl !== source) {
         const mine = ++token;

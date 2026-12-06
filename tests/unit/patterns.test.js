@@ -30,11 +30,14 @@ test("each one is a small, well formed SVG with only its own shapes, no links, s
   }
 });
 
-test("the same colours give the same picture, and other colours give another", () => {
+test("the same colours give the same picture, another accent gives another, and the page is see through", () => {
   for (const x of P.ALL) {
     const a = P.source(x.id, "#ffffff", "#a83c5a", true).svg;
     assert.equal(P.source(x.id, "#ffffff", "#a83c5a", true).svg, a, x.id);
-    assert.notEqual(P.source(x.id, "#15181c", "#a83c5a", true).svg, a, x.id + " dark page");
+    // The picture is see through, so the page colour is not in it: the
+    // backdrop puts it on the page colour Canvas has now, light or dark.
+    assert.equal(P.source(x.id, "#15181c", "#a83c5a", true).svg, a, x.id + " dark page");
+    assert.ok(!/#ffffff[^0-9a-f]/i.test(a), x.id + " has no page colour in it");
     if (x.id !== "meadow" && x.id !== "dusk" && x.id !== "aurora") {
       assert.notEqual(P.source(x.id, "#ffffff", "#1f7a6d", true).svg, a, x.id + " accent");
     }

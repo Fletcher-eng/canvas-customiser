@@ -88,7 +88,7 @@ test("the options page controls widgets and the pet", async () => {
   await options.getByLabel("Widget motion").selectOption("off");
   await options.getByRole("switch", { name: "Push Canvas content below widgets" }).uncheck();
   await options.getByRole("switch", { name: "Show the cat" }).check();
-  await options.getByLabel("Name").fill("Mochi");
+  await options.getByLabel("Name", { exact: true }).fill("Mochi");
   await options.getByRole("switch", { name: "Follow my mouse" }).check();
   const pet = await waitFor(async () => {
     const s = await getLocal(env.sw, "settings");
