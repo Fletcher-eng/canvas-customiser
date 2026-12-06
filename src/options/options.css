@@ -56,6 +56,7 @@ main {
   max-width: 720px;
   margin: 0 auto;
   padding: 16px;
+  container: page / inline-size;
 }
 
 section {
@@ -96,8 +97,17 @@ h2 {
 }
 
 .status {
-  min-height: 1.5em;
   font-weight: 600;
+}
+
+/* An empty status line takes no room, so no blank band sits under a
+   heading; it stays in the page as a live region and grows when it speaks. */
+.status:empty {
+  margin: 0;
+}
+
+.status:empty + h3 {
+  margin-top: 8px;
 }
 
 button,
@@ -306,6 +316,40 @@ h3 {
   padding: 3px 8px;
   font-size: 13px;
   white-space: nowrap;
+}
+
+/* Narrow, as in the 420 pixel Customise drawer: two smaller cards a row,
+   measured on the page column rather than the window, so the full page
+   keeps its wider cards. */
+@container page (max-width: 520px) {
+  .gallery {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+  }
+  .galleryCard {
+    padding: 5px 5px 7px;
+    gap: 3px;
+  }
+  .galleryCard .themeName {
+    font-size: 13.5px;
+  }
+  .galleryCard .cardTags {
+    font-size: 12px;
+  }
+  .galleryCard .star {
+    min-width: 28px;
+    min-height: 28px;
+    padding: 2px 4px;
+    font-size: 16px;
+  }
+  .galleryCard .actions {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+  }
+  .galleryCard .actions button {
+    padding: 2px 4px;
+    font-size: 12.5px;
+  }
 }
 
 .galleryMore {
@@ -710,13 +754,6 @@ h3 {
 
 .embed #status:empty {
   display: none;
-}
-
-/* Empty status lines keep their place in the full page, but in the narrow
-   drawer they only push the controls down. */
-.embed .status:empty {
-  min-height: 0;
-  margin: 0;
 }
 
 .embedTabs {

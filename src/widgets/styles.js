@@ -285,16 +285,19 @@
     ".notes .row{margin-bottom:4px}",
 
     // Course cards.
-    ".cards{display:grid;gap:10px;grid-template-columns:repeat(var(--cols,2),minmax(0,1fr))}",
+    // The cards fill the widget's height, the colour band taking the extra,
+    // so a tall Courses box never ends in an empty strip.
+    ".body:has(>*>.cards){display:flex;flex-direction:column}.body>:has(>.cards){flex:1 0 auto;display:flex;flex-direction:column}",
+    ".cards{display:grid;gap:10px;grid-template-columns:repeat(var(--cols,2),minmax(0,1fr));flex:1 0 auto;grid-auto-rows:1fr}",
     ".card{position:relative;display:flex;flex-direction:column;text-decoration:none;color:" + TEXT + ";border:1px solid " + tint(BORDER, 55) + ";border-radius:var(--ri,10px);overflow:hidden;background:" + SURFACE + "}",
     ".frame[data-sheen='1'] .card{border-color:" + tint(BORDER, 70) + ";box-shadow:0 1px 2px rgba(16,24,40,.06)}",
     ".card:hover{border-color:" + tint(ACCENT, 50) + "}",
     ".frame[data-sheen='1'] .card:hover{box-shadow:" + SHADOW_UP + "}",
     // A flat band of the course colour; the Vivid look adds the gloss.
-    ".swatch{position:relative;height:32px}",
+    ".swatch{position:relative;height:32px;flex:1 0 auto}",
     ".frame[data-sheen='1'] .swatch{height:44px;background-image:linear-gradient(135deg,rgba(255,255,255,.22),rgba(255,255,255,0) 55%),linear-gradient(0deg,rgba(0,0,0,.16),rgba(0,0,0,0))}",
     ".frame[data-sheen='1'] .swatch::after{content:\"\";position:absolute;right:-14px;top:-18px;width:64px;height:64px;border-radius:50%;background:rgba(255,255,255,.14)}",
-    ".condensed .swatch{height:10px}",
+    ".condensed .swatch{height:10px;flex:none}",
     // A picture the student chose, in place of the colour band.
     // One picture makes every band in the widget the same taller height, so
     // the cards stay one row of equal shapes; the picture is cut to fit.

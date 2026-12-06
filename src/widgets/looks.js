@@ -90,7 +90,7 @@
       { type: "clock", col: 0, row: 0, cols: 12, rows: 2 },
       { type: "courseCards", col: 0, row: 2, cols: 12, rows: 3, config: { columns: 3 } },
       { type: "nextDue", col: 0, row: 0, cols: 4, rows: 3, rail: true },
-      { type: "todo", col: 0, row: 3, cols: 4, rows: 7, rail: true },
+      { type: "todo", col: 0, row: 3, cols: 4, rows: 6, rail: true },
     ],
   };
   const MAX_FILE = 4096;

@@ -35,7 +35,7 @@ const RAIL = [
   { id: "shot0011", type: "clock", col: 0, row: 0, cols: 12, rows: 2 },
   { id: "shot0012", type: "courseCards", col: 0, row: 2, cols: 12, rows: 3, config: { columns: 3 } },
   { id: "shot0013", type: "nextDue", col: 0, row: 0, cols: 4, rows: 3, rail: true, config: { showFeeds: false } },
-  { id: "shot0014", type: "todo", col: 0, row: 3, cols: 4, rows: 7, rail: true, config: { showFeeds: false } },
+  { id: "shot0014", type: "todo", col: 0, row: 3, cols: 4, rows: 6, rail: true, config: { showFeeds: false } },
 ];
 const RADII = ["sharp", "soft", "round", "pill"];
 const STYLES = ["flat", "outlined", "raised", "glass", "gradient"];
