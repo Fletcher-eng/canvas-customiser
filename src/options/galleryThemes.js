@@ -291,5 +291,6 @@
     }).map(copy);
   }
 
-  CO.galleryThemes = Object.freeze({ TAGS, list, get, random, filter });
+  // derive: the same readable by construction rules, for the theme maker.
+  CO.galleryThemes = Object.freeze({ TAGS, list, get, random, filter, derive: Object.freeze({ light: deriveLight, dark: deriveDark }) });
 })();

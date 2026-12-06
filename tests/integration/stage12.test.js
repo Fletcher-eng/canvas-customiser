@@ -548,16 +548,19 @@ test("the gallery starts with three rows, and search, tag chips and Show all fin
   await setSettings(env.sw, {});
   const options = await openGallery();
   assert.equal(await options.locator("#stockThemes li").count(), 9);
-  assert.equal(await options.locator("#galleryCount").textContent(), "30 themes");
+  // The count comes from the bundled data, so more themes need no test change.
+  const total = await options.evaluate(() => globalThis.CO.galleryThemes.list().length);
+  assert.ok(total >= 30);
+  assert.equal(await options.locator("#galleryCount").textContent(), total + " themes");
   // Each card shows a little Canvas page in the theme's colours, hidden from screen readers.
   assert.equal(await options.locator("#stockThemes li .mini[aria-hidden=true]").count(), 9);
-  await options.getByRole("button", { name: "Show all 30 themes" }).click();
-  assert.equal(await options.locator("#stockThemes li").count(), 30);
+  await options.getByRole("button", { name: "Show all " + total + " themes" }).click();
+  assert.equal(await options.locator("#stockThemes li").count(), total);
   assert.equal(await options.evaluate(() => document.activeElement.getAttribute("aria-label")), "Use " + (await cardNames(options))[9]);
   assert.equal(await options.locator("#galleryMore").isVisible(), false);
   await options.locator("#gallerySearch").fill("  OCEAN ");
   assert.deepEqual(await cardNames(options), ["Ocean"]);
-  assert.equal(await options.locator("#galleryCount").textContent(), "1 of 30 themes");
+  assert.equal(await options.locator("#galleryCount").textContent(), "1 of " + total + " themes");
   await options.locator("#gallerySearch").fill("zzzz");
   assert.equal(await options.locator("#stockThemes li").count(), 0);
   assert.equal(await options.locator("#galleryCount").textContent(), "No themes match. Try another word.");

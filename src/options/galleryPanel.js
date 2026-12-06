@@ -54,37 +54,6 @@
     return b;
   }
 
-  // The theme's own colours, worked out the way Canvas would get them, so
-  // the little page matches what Use paints.
-  function paletteOf(theme) {
-    return CO.themes.lightPalette(CO.themeLib.applyToSettings(CO.schema.defaults(), theme));
-  }
-
-  // A tiny Canvas page: the dark menu on the left, a header, two cards
-  // with a coloured top and a few lines of text, and one button. It is a
-  // picture, so screen readers skip it; the name says what it is.
-  function mini(theme) {
-    const p = paletteOf(theme);
-    const m = make("div", "mini");
-    m.setAttribute("aria-hidden", "true");
-    const vars = { bg: p.bg, surface: p.surface, nav: p.nav, onNav: p.onNav, accent: p.accent, text: p.text, muted: p.textMuted, border: p.border, header: p.header };
-    for (const [k, v] of Object.entries(vars)) m.style.setProperty("--m-" + k, v);
-    const nav = make("div", "mNav");
-    for (let i = 0; i < 4; i++) nav.append(make("i"));
-    const body = make("div", "mBody");
-    const head = make("div", "mHead");
-    head.append(make("b"), make("span", "mBtn"));
-    const cards = make("div", "mCards");
-    for (let i = 0; i < 2; i++) {
-      const c = make("div", "mCard");
-      c.append(make("i", "mTop"), make("i", "mLine"), make("i", "mLine short"));
-      cards.append(c);
-    }
-    body.append(head, cards);
-    m.append(nav, body);
-    return m;
-  }
-
   // The gallery finds a theme by its own id or by the saved "stock" id.
   const isActive = (item) => {
     const hit = activeId ? G.get(activeId) : null;
@@ -164,9 +133,11 @@
     actions.append(
       button("Use", "Use " + item.name, () => use(item)),
       button("Remix", "Remix " + item.name, () => remix(item)),
-      button("Share code", "Share code for " + item.name, () => share(item)),
+      button("Share", "Share code for " + item.name, () => share(item)),
+      button("Start from this", "Start a theme from " + item.name, () => CO.makerPanel.load(item.theme)),
     );
-    li.append(mini(item.theme), top, tags, actions);
+    actions.lastChild.className = "quiet";
+    li.append(CO.miniPage.draw(CO.miniPage.palette(item.theme)), top, tags, actions);
     return li;
   }
 

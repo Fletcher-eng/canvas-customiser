@@ -154,3 +154,251 @@ test("nit: the Courses widget fills its box in both starters, and small cards st
   assert.ok(band <= 12, "condensed band " + band);
   await page.close();
 });
+
+// Task 2: the theme maker.
+const { audit } = require("../helpers/a11y.js");
+const getSettings = async () => (await env.sw.evaluate(() => chrome.storage.local.get("settings"))).settings;
+const miniVar = (where, name) => where.locator("#makerBox .mini").evaluate((el, n) => el.style.getPropertyValue("--m-" + n), name);
+
+test("maker: closed at first, one colour makes a live preview, Use now paints Canvas in light and dark, Save keeps it", async () => {
+  await setSettings(env.sw, {});
+  const { page: canvas } = await openPage(env, base + "/courses/1/assignments/2");
+  const bg = () => canvas.evaluate(() => getComputedStyle(document.body).backgroundColor);
+  const page = await openSettings();
+  const box = page.locator("#makerBox");
+  assert.equal(await box.evaluate((d) => d.open), false);
+  assert.equal(await page.locator("#makerAccent").isVisible(), false);
+  await box.locator("summary").click();
+  assert.equal(await page.locator("#makerAccent").isVisible(), true);
+  // A starting colour changes the preview at once.
+  const before = await miniVar(page, "accent");
+  await page.getByRole("button", { name: "Rose", exact: true }).click();
+  assert.notEqual(await miniVar(page, "accent"), before);
+  assert.equal(await page.getByRole("button", { name: "Rose", exact: true }).getAttribute("aria-pressed"), "true");
+  // Dragging the colour picker (an input event) updates it too.
+  await page.locator("#makerAccent").evaluate((el) => { el.value = "#1f7a6d"; el.dispatchEvent(new Event("input", { bubbles: true })); });
+  assert.equal(await miniVar(page, "accent"), "#1f7a6d");
+  // Pick for me gives a new colour each time.
+  await page.locator("#makerPick").click();
+  const picked = await page.locator("#makerAccent").inputValue();
+  assert.notEqual(picked, "#1f7a6d");
+  // A yellow says plainly why it was deepened.
+  await page.locator("#makerAccent").evaluate((el) => { el.value = "#ffd84d"; el.dispatchEvent(new Event("input", { bubbles: true })); });
+  assert.equal(await page.locator("#makerNote").textContent(), "Your colour was deepened so text stays readable.");
+  // The preview shows dark on request.
+  const lightBg = await miniVar(page, "bg");
+  await page.locator(".makerModes").getByRole("button", { name: "Dark" }).click();
+  assert.notEqual(await miniVar(page, "bg"), lightBg);
+  await page.locator(".makerModes").getByRole("button", { name: "Light" }).click();
+  // Soft, a name, Use now.
+  await page.locator("#makerBox label", { hasText: "Soft" }).click();
+  await page.locator("#makerName").fill("Biology days");
+  await page.locator("#makerUse").click();
+  const s = await waitForSettings((x) => x.theme.colours.bg && x.theme.colours.bg !== "#ffffff");
+  assert.equal(s.activeThemeId, null);
+  assert.equal(await until(async () => (await bg()) === hexRgb(s.theme.colours.bg)), true);
+  assert.match(await page.locator("#themeStatus").textContent(), /^Biology days is on\./);
+  // The same theme in dark mode follows its dark colours.
+  await setSettings(env.sw, { ...s, appearance: { ...s.appearance, mode: "on" } });
+  assert.equal(await until(async () => (await bg()) === hexRgb(s.theme.darkColours.bg)), true);
+  // Save adds it to My themes, where a share code works like any theme.
+  await page.locator("#makerSave").click();
+  await page.locator("#savedThemes li", { hasText: "Biology days" }).waitFor();
+  await page.locator("#themeName").fill("Biology days");
+  await page.locator("#code_themeCopy").click();
+  const code = await until(async () => (await page.locator("#code_themeText").inputValue()) || null);
+  const back = await page.evaluate(async (c) => (await globalThis.CO.shareCodes.readTheme(c)).theme.colours.bg, code);
+  assert.equal(back, (await getSettings()).theme.colours.bg);
+  await page.close();
+  await canvas.close();
+});
+
+const hexRgb = (h) => "rgb(" + [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16)).join(", ") + ")";
+async function waitForSettings(ok) {
+  return until(async () => { const s = await getSettings(); return s && ok(s) ? s : null; });
+}
+
+test("maker: Start from this loads a gallery theme or a saved theme back into the maker", async () => {
+  await setSettings(env.sw, {});
+  const page = await openSettings();
+  await page.getByRole("button", { name: "Start a theme from Midnight" }).click();
+  assert.equal(await page.locator("#makerBox").evaluate((d) => d.open), true);
+  assert.equal(await page.evaluate(() => document.activeElement.id), "makerAccent");
+  assert.equal(await page.locator("#makerName").inputValue(), "Midnight");
+  assert.equal(await page.locator("#makerBox input[value=dark]").isChecked(), true);
+  const midnight = await page.evaluate(() => globalThis.CO.galleryThemes.get("midnight").theme.darkColours.accent);
+  assert.equal(await page.locator("#makerAccent").inputValue(), midnight);
+  // Light and soft themes come back with the light toggle and their accent.
+  await page.getByRole("button", { name: "Start a theme from Paper" }).click();
+  assert.equal(await page.locator("#makerBox input[value=soft]").isChecked(), true);
+  await page.locator("#makerSave").click();
+  await page.locator("#savedThemes li", { hasText: "Paper" }).waitFor();
+  await page.getByRole("button", { name: "Start a theme from Classic Canvas" }).click();
+  assert.equal(await page.locator("#makerName").inputValue(), "Classic Canvas");
+  await page.locator("#savedThemes").getByRole("button", { name: "Start a theme from Paper" }).click();
+  assert.equal(await page.locator("#makerName").inputValue(), "Paper");
+  // The fine tune link goes to the colour editor.
+  await page.locator("#makerFine").click();
+  assert.equal(await page.evaluate(() => document.activeElement.id), "coloursHeading");
+  await page.close();
+});
+
+test("maker: works in the 420 pixel drawer, by keyboard only, and passes the accessibility audit", async () => {
+  const { page: canvas, frame, errors } = await openDrawer();
+  const summary = frame.locator("#makerBox summary");
+  await summary.focus();
+  await canvas.keyboard.press("Enter");
+  assert.equal(await frame.locator("#makerBox").evaluate((d) => d.open), true);
+  // Nothing in the card is wider than the drawer.
+  const wide = await frame.evaluate(() => [...document.querySelectorAll("#makerBox *")].filter((e) => e.getBoundingClientRect().right > window.innerWidth + 0.5).map((e) => e.id || e.className));
+  assert.deepEqual(wide, []);
+  // Keyboard: Tab to Mood, arrows to Dark, Tab on to Use now.
+  await frame.locator("#makerBox input[value=light]").focus();
+  await canvas.keyboard.press("ArrowRight");
+  await canvas.keyboard.press("ArrowRight");
+  assert.equal(await frame.locator("#makerBox input[value=dark]").isChecked(), true);
+  await frame.locator("#makerUse").focus();
+  await canvas.keyboard.press("Enter");
+  const s = await waitForSettings((x) => x.theme.darkColours.bg && x.theme.darkColours.bg !== null);
+  assert.ok(s, "used from the drawer");
+  assert.equal(await until(async () => (await canvas.evaluate(() => getComputedStyle(document.body).backgroundColor)) === hexRgb(s.theme.colours.bg)), true);
+  const { problems } = await audit(frame, { scope: "maker drawer", roots: ["#makerBox"], start: { before: "#makerBox" }, rules: ["name", "label", "role", "tabindex", "contrast", "target", "live", "ariaLabel"] });
+  assert.deepEqual(problems, []);
+  assert.deepEqual(errors, []);
+  await canvas.close();
+  // The full page, light and dark, with every control open.
+  const page = await openSettings();
+  await page.locator("#makerBox summary").click();
+  await page.locator("#makerBox summary").scrollIntoViewIfNeeded();
+  const light = await audit(page, { scope: "maker", roots: ["#makerBox"], start: { before: "#makerBox" } });
+  assert.deepEqual(light.problems, []);
+  await page.emulateMedia({ colorScheme: "dark" });
+  const dark = await audit(page, { scope: "maker dark", roots: ["#makerBox"], rules: ["contrast"] });
+  assert.deepEqual(dark.problems, []);
+  await page.close();
+});
+
+// Task 3: patterns and washes.
+const backdrop = (page) => page.evaluate(() => {
+  const host = document.querySelector("#coBackdropHost");
+  if (!host || !host.shadowRoot) return null;
+  const canvas = host.shadowRoot.querySelector("canvas");
+  const overlay = host.shadowRoot.querySelector(".overlay");
+  if (!canvas.width) return null;
+  const ctx = canvas.getContext("2d");
+  const row = ctx.getImageData(0, Math.floor(canvas.height / 2), canvas.width, 60).data;
+  const seen = new Set();
+  for (let i = 0; i < row.length; i += 4) seen.add(row[i] + "," + row[i + 1] + "," + row[i + 2]);
+  return { colours: seen.size, overlayOpacity: overlay.style.opacity, overlayBg: overlay.style.background };
+});
+const storedImage = () => env.sw.evaluate(() => chrome.storage.local.get("backgroundImage").then((r) => r.backgroundImage || null));
+
+test("patterns: pick one, Canvas draws it, strength changes the overlay, Remove image clears it, and quizzes stay untouched", async () => {
+  await setSettings(env.sw, {});
+  const { page: canvas, errors } = await openPage(env, base + "/courses/1");
+  const page = await openSettings();
+  const box = page.locator("#patternBox");
+  assert.equal(await box.evaluate((d) => d.open), false);
+  await box.locator("summary").click();
+  assert.equal(await page.locator("#patternBox [role=radiogroup] input[type=radio]").count(), 20);
+  await page.locator("#patternBox label", { hasText: "Dots" }).click();
+  const img = await until(storedImage, 6000);
+  assert.ok(img && /^data:image\/webp;base64,/.test(img.dataUrl), "stored as a picture");
+  assert.ok(img.bytes <= 20 * 1024, "small: " + img.bytes);
+  assert.equal(img.pattern, "dots");
+  assert.equal(await page.locator("#patternBox input[value=dots]").isChecked(), true);
+  assert.equal(await page.locator("#patternNote").textContent(), "Text is easy to read on this pattern.");
+  const s = await waitForSettings((x) => x.look.background.enabled);
+  assert.equal(s.look.background.overlayOpacity, 0.35);
+  // Canvas draws a pattern: more than one colour across the middle.
+  const drawn = await until(async () => { const b = await backdrop(canvas); return b && b.colours > 1 ? b : null; }, 6000);
+  assert.ok(drawn, "the mock Canvas shows the pattern");
+  // Strength: bold lowers the overlay, subtle raises it.
+  await page.locator("#patternStrength").focus();
+  await page.keyboard.press("ArrowRight");
+  assert.equal((await waitForSettings((x) => x.look.background.overlayOpacity === 0.15)).look.background.overlayOpacity, 0.15);
+  assert.equal(await until(async () => (await backdrop(canvas)).overlayOpacity === "0.15"), true);
+  assert.equal(await page.locator("#patternStrength").getAttribute("aria-valuetext"), "Bold");
+  // Theme colours off repaints in a neutral ink, and a wash is a new picture.
+  await page.locator("#patternTheme").click();
+  const neutral = await until(async () => { const x = await storedImage(); return x && x.dataUrl !== img.dataUrl ? x : null; }, 6000);
+  assert.ok(neutral && neutral.pattern === "dots", "theme colours off repaints");
+  await page.locator("#patternBox label", { hasText: "Aurora" }).click();
+  const wash = await until(async () => { const x = await storedImage(); return x && x.pattern === "aurora" ? x : null; }, 6000);
+  assert.ok(wash && wash.bytes <= 20 * 1024);
+  // Remove image removes the pattern and the picker forgets it.
+  await page.locator("#bgRemove").click();
+  assert.equal(await until(async () => (await storedImage()) === null), true);
+  assert.equal(await until(async () => !(await page.locator("#patternBox input[value=aurora]").isChecked())), true);
+  assert.equal(await until(async () => (await canvas.evaluate(() => document.querySelector("#coBackdropHost"))) === null || (await backdrop(canvas)) === null), true);
+  // A quiz page never draws it.
+  await page.locator("#patternBox label", { hasText: "Grid" }).click();
+  await until(storedImage, 6000);
+  const quiz = await env.ctx.newPage();
+  await quiz.goto(base + "/courses/1/quizzes/2/take");
+  await new Promise((r) => setTimeout(r, 800));
+  assert.equal(await quiz.evaluate(() => document.querySelector("#coBackdropHost")), null);
+  await quiz.close();
+  assert.deepEqual(errors, []);
+  await page.close();
+  await canvas.close();
+});
+
+test("patterns: every one paints under the size cap, the same colours give the same picture, and dark mode draws dark ink", async () => {
+  await setSettings(env.sw, {});
+  const page = await openSettings();
+  const sizes = await page.evaluate(async () => {
+    const P = globalThis.CO.patterns;
+    const out = [];
+    for (const x of P.ALL) {
+      const a = await P.paint(x.id, "#ffffff", "#2f6fb0", true);
+      const b = await P.paint(x.id, "#ffffff", "#2f6fb0", true);
+      out.push({ id: x.id, bytes: a.bytes, same: a.dataUrl === b.dataUrl, ok: /^data:image\/webp;base64,/.test(a.dataUrl) && a.w === P.W && a.h === P.H });
+    }
+    return out;
+  });
+  for (const s of sizes) {
+    assert.ok(s.ok && s.bytes <= 20 * 1024, JSON.stringify(s));
+    assert.equal(s.same, true, s.id);
+  }
+  await page.close();
+  // In dark mode the pattern is drawn from the dark colours.
+  await setSettings(env.sw, { appearance: { mode: "on" } });
+  const dark = await openSettings();
+  await dark.locator("#patternBox summary").click();
+  await dark.locator("#patternBox label", { hasText: "Plain tint" }).click();
+  const s = await waitForSettings((x) => x.look.background.enabled);
+  assert.ok(require("../helpers/load.js").loadCO(["core/ns.js", "core/colour.js"]).colour.luminance(s.look.background.overlayColour) < 0.1, s.look.background.overlayColour);
+  await dark.close();
+});
+
+test("patterns: the picker works in the 420 pixel drawer by keyboard and passes the accessibility audit", async () => {
+  const { page: canvas, frame, errors } = await openDrawer();
+  // The Background image section lives on the Themes tab with the rest of Look.
+  const summary = frame.locator("#patternBox summary");
+  await summary.scrollIntoViewIfNeeded();
+  await summary.focus();
+  await canvas.keyboard.press("Enter");
+  const wide = await frame.evaluate(() => [...document.querySelectorAll("#patternBox *")].filter((e) => e.getBoundingClientRect().right > window.innerWidth + 0.5).length);
+  assert.equal(wide, 0);
+  const perRow = await frame.evaluate(() => {
+    const tops = [...document.querySelectorAll(".patternTile")].map((t) => Math.round(t.getBoundingClientRect().top));
+    return tops.filter((t) => t === tops[0]).length;
+  });
+  assert.ok(perRow >= 3, "tiles a row: " + perRow);
+  await frame.locator("#patternBox input[value=dots]").focus();
+  await canvas.keyboard.press("ArrowRight");
+  assert.equal(await frame.locator("#patternBox input[value=grid]").isChecked(), true);
+  assert.equal((await until(storedImage, 6000)).pattern, "grid");
+  const { problems } = await audit(frame, { scope: "patterns drawer", roots: ["#patternBox"], rules: ["name", "label", "role", "tabindex", "contrast", "target", "live", "ariaLabel"] });
+  assert.deepEqual(problems, []);
+  assert.deepEqual(errors, []);
+  await canvas.close();
+  const page = await openSettings();
+  await page.locator("#patternBox summary").click();
+  const full = await audit(page, { scope: "patterns", roots: ["#patternBox"], start: { before: "#patternBox" } });
+  assert.deepEqual(full.problems, []);
+  await page.emulateMedia({ colorScheme: "dark" });
+  assert.deepEqual((await audit(page, { scope: "patterns dark", roots: ["#patternBox"], rules: ["contrast"] })).problems, []);
+  await page.close();
+});

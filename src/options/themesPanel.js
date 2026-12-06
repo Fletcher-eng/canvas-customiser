@@ -112,6 +112,7 @@
       await render();
     }));
     actions.append(button("Export", "Export " + theme.name, () => download(theme)));
+    actions.append(button("Start from this", "Start a theme from " + theme.name, () => CO.makerPanel.load(theme)));
     li.append(name, strip, actions);
     return li;
   }

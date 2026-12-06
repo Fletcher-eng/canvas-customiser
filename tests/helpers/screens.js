@@ -209,6 +209,37 @@ async function main() {
   }
   await shot("s12panelAway", W0(STARTER), { height: 820, before: openPanel(null, true) });
 
+  // Stage 13: the fixed nits, the theme maker closed and open, the pattern
+  // picker, the gallery of sixty, in the page and in the drawer.
+  const openMaker = async (where) => {
+    await where.locator("#makerBox summary").click();
+    await where.locator("#makerBox summary").scrollIntoViewIfNeeded();
+    await where.evaluate(() => document.getElementById("makerBox").scrollIntoView());
+  };
+  const openPatterns = (pick) => async (where) => {
+    await where.locator("#patternBox summary").click();
+    if (pick) {
+      await where.locator("#patternBox label", { hasText: pick }).click();
+      await sleep(900);
+    }
+    await where.evaluate(() => document.getElementById("patternBox").scrollIntoView());
+  };
+  const inDrawer = (tab, then) => async (pg) => {
+    await openPanel(tab)(pg);
+    const frame = pg.frames().find((f) => /options\/embed\.html\?nonce=/.test(f.url()));
+    if (then) await then(frame);
+    await sleep(400);
+  };
+  for (const [suffix, extra] of [["", {}], ["Dark", DARK]]) {
+    await optionsShot("s13gallery" + suffix, { setup: { done: true }, ...extra }, false, { scrollTo: "themesHeading" });
+    await optionsShot("s13makerClosed" + suffix, { setup: { done: true }, ...extra }, false, { scrollTo: "galleryMore" });
+    await optionsShot("s13maker" + suffix, { setup: { done: true }, ...extra }, false, { scrollTo: "galleryMore", before: openMaker });
+    await optionsShot("s13patterns" + suffix, { setup: { done: true }, ...extra }, false, { scrollTo: "lookHeading", before: openPatterns("Dots") });
+    await shot("s13drawerGallery" + suffix, { ...W0(STARTER), ...extra }, { height: 820, before: inDrawer(null) });
+    await shot("s13drawerMaker" + suffix, { ...W0(STARTER), ...extra }, { height: 820, before: inDrawer(null, openMaker) });
+    await shot("s13drawerPatterns" + suffix, { ...W0(STARTER), ...extra }, { height: 820, before: inDrawer(null, openPatterns(null)) });
+  }
+
   await optionsShot("s10options", W0(STARTER), false);
   await optionsShot("s10optionsOpen", W0(STARTER), true);
   await optionsShot("s10optionsDark", { ...W0(STARTER), ...DARK }, false);

@@ -240,7 +240,9 @@ test("the first thirty themes keep their ids, order and tags, and the old tags k
 });
 
 test("the exported API is unchanged apart from the data", () => {
-  assert.deepEqual(Object.keys(G), ["TAGS", "list", "get", "random", "filter"]);
+  // derive is the builder's one additive export, for the theme maker.
+  assert.deepEqual(Object.keys(G), ["TAGS", "list", "get", "random", "filter", "derive"]);
+  assert.deepEqual(Object.keys(G.derive), ["light", "dark"]);
   assert.ok(Object.isFrozen(G.TAGS));
 });
 
