@@ -108,6 +108,10 @@ Tips:
 | Customise button on the dashboard (Stage 12) | A drawer opens on the right with the settings inside in under 2 seconds; changing a colour paints the page behind it. If a small window opens instead, note it: the frame was blocked on your Canvas | [ ] |
 | Customise from the popup, and with Canvas in dark mode | Same drawer; it is dark when Canvas is dark; Escape and Close shut it | [ ] |
 | Customise on a quiz or New Quiz page | Nothing opens | [ ] |
+| Themes, Make your own theme (Stage 13): pick a colour, try each mood, Use now | Canvas takes the colours at once; switch your device to dark and back: both stay readable | [ ] |
+| Theme maker: Save to My themes, then Start from this on a gallery card | The saved theme shows in My themes; Start from this fills the maker with that theme's colours | [ ] |
+| Look, Or pick a pattern: Dots, then a wash, then Strength Subtle and Bold | The pattern shows behind content and text stays readable (unverified: see through wrappers, as for a picture); Remove image clears it | [ ] |
+| Gallery with sixty themes, a light and dark pair on a dark device | The dark version is used when your device or schedule is dark | [ ] |
 | To do, class progress shape Rings | One ring per class around a centre number; each ring's button reads the whole sentence | [ ] |
 | Look, Text size above 100% | Text grows; check that pop ups and menus still open in the right place | [ ] |
 

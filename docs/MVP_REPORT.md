@@ -15,6 +15,7 @@ Three honest warnings first:
 * **Look:** gradients (also moving), a background picture, Google fonts (after you agree), text size.
 * **New in Stage 11:** class progress (a ring, donut, square, bar or dots per class) and an optional streak in the To do widget; hide Canvas's own To Do while an Easel To do shows; theme and look codes to share by copy and paste; your own course names ("Show as"); card pictures from a file in the Courses widget; the grade on cards always, on pointing or never; and a one screen Quick setup.
 * **New in Stage 12:** a theme gallery of thirty themes (search, tags, favourites, Surprise me with Undo, Use, Remix, Share code); concentric class rings in the To do widget; and a Customise drawer that opens Easel's settings on the Canvas page itself, in tabs, following Canvas's dark mode.
+* **New in Stage 13:** sixty gallery themes, most in light and dark pairs that follow the device; Make your own theme from one colour, a mood and a menu choice, readable in light and dark, with Start from this on any theme; and twelve patterns and eight soft washes for the page background, drawn on the device from the theme colours.
 * **Widgets:** clock, notes (simple markdown), countdown, course cards, to do, agenda, GPA, What if grades, grade trend, Next due, Quick links, and a cat that walks along the page. They sit on a 12 column grid at the top of the dashboard and push Canvas's own content down. Customise widgets lets you drag them by the header, resize them in whole cells, use the keyboard, add more, or start from a ready made layout. A right rail beside the dashboard holds widgets too (it stays in view as you scroll), and every widget can have sharp, soft, round or pill corners and a flat, outlined, raised, glass or gradient style. The To do widget groups items into Overdue, Today, Tomorrow, This week and Later, shows as a list, cards or chips, and gives a preview when you point at a row.
 * **Grades:** GPA with your scale, credits and Honors or AP; What if scores and a target finder; an optional daily grade history.
 * **Calendar feeds:** any iCal link (for example Google Classroom) in the Agenda and To do widgets.
@@ -37,6 +38,8 @@ Three honest warnings first:
 5. For custom scripts: Chrome 135 or newer. In Chrome 138 and newer also turn on "Allow User Scripts" on Easel's Details page.
 
 ## Real numbers
+
+After Stage 13: `npm test` 682 passed, 0 failed; `npm run test:int` 360 passed, 0 failed; `node tools/audit.mjs` 0 findings; core scripts 149.9 KB of 150 KB (not grown), lazy modules 416.4 KB of 420 KB (not raised), package 970.9 KB of 1 MB (44.5 KB of the 45 KB this stage was allowed). `KNOWN_PROBLEMS` is still empty.
 
 After Stage 12: `npm test` 659 passed, 0 failed; `npm run test:int` 349 passed, 0 failed; `node tools/audit.mjs` 0 findings; core scripts 149.9 KB of 150 KB, lazy modules 415.6 KB of 420 KB (the limit was 410 KB before this stage), package 926.4 KB of 1 MB. `KNOWN_PROBLEMS` is still empty.
 
@@ -132,6 +135,31 @@ Everything else is in `docs/TEST_CHECKLIST.md`, section by section.
 
 ## Decisions the builder made
 
+### Stage 13: theme maker, patterns and sixty themes
+
+What changed:
+
+* **Design nits (Task 1).** The Courses widget's cards now grow to fill the widget (no blank band under them), and the rail starter's To do is one row shorter so it fits its content. The gallery inside the Customise drawer is two columns with smaller previews (a container query, so the full page keeps its layout). The blank band between "Themes" and "Gallery" was the empty status line: it now takes no space while empty and stays a live region.
+* **Theme maker (Task 2).** "Make your own theme" is a closed disclosure under the gallery. One main colour (eight starting colours and Pick for me), a mood (Light, Soft, Dark, Black), an optional page tint and a menu choice (Match my school, Tinted by my colour, Neutral) make a full light and a full dark theme with the gallery's own readable by construction rules (`CO.galleryThemes.derive`, one additive export). A one line note says when the colour had to be deepened or lightened. The preview is the gallery's own mini Canvas drawing, moved to `src/options/miniPage.js` so both share it. Use now, Save to My themes and Fine tune every colour. Start from this on gallery cards and in My themes reads a theme's roles back into the maker (`src/options/themeMaker.js`); nothing new is stored and the schema did not change. In the maker only, the light header follows the deepened accent, and on a black page the dark menu is lifted slightly so it separates from the page.
+* **Patterns and washes (Task 3).** "Or pick a pattern" under Background picture: twelve tiles (dots, grid, lines, paper grain, waves, topographic, blueprint, checks, stars, confetti, diamonds, plain tint) and eight soft washes, as one radio group of small previews. Each is drawn at pick time on the options page (SVG drawn to a canvas, `src/options/patterns.js`) as a see through picture (the accent at a low alpha over nothing), saved as a WebP of at most 20 KB through the existing background image store, and shown by the existing backdrop on the page colour Canvas has now, so a pattern picked by day is right at night and under another theme. A new theme repaints the pattern in its accent while the settings page is open and keeps the student's strength, blur and fit. If a pattern replaces the student's own photo, "Bring my picture back" undoes it for that visit. Use theme colours (on by default) and Strength (Subtle, Medium, Bold, mapped to the overlay opacity). Remove image and Reset everything clear it.
+* **Sixty themes (Task 4, a helper agent).** Thirty new themes, each a light and dark pair, and four new tags (Cosy, Bold, Seasonal, Accessible). The first thirty are unchanged.
+
+Deviations from the plan:
+
+* The picture path had no readability note to reuse, so patterns got their own one line note in the same style as the gradient note.
+* The backdrop draws one picture to cover the page rather than tiling it, so each pattern is pre tiled into a 960 by 600 picture.
+* The plan said nothing new runs on Canvas pages. One small change does: the existing backdrop (`src/look/background.js`, lazy, about 0.5 KB with its comments) puts a pattern on `var(--co-bg)` instead of a fixed colour. Without it a pattern picked in light mode stayed bright when Canvas turned dark (the reviewer found this). Core did not change.
+* Washes are saved at 480 by 300 (a smooth blend scales up cleanly); patterns at 960 by 600, lossless when that fits. Topographic lines are drawn crisp, because smoothed see through curves did not fit in 20 KB.
+* The maker's name box is labelled "Theme name", so the pet's "Name" box stays unique; one older test now asks for the exact label.
+* Dark and Black moods make a theme that is dark in both modes, like the gallery's dark only themes, so the Light and Dark preview toggle hides for them.
+* On gallery cards the visible button text is now "Share" (its name is still "Share code for ..."), so four buttons fit on a card in the drawer.
+
+Skipped: **Task 5, course colour accent.** Not built. A per student switch needs a new setting, and the stage may not change `schema.js`; it would also need new lazy code on every course page (about 4 KB of lazy room is left, and the rule was 2 KB) and a course colour lookup on pages where the widgets do not run today. Design note for a later stage: a boolean `appearance.courseAccent`, off by default; on a course page (never quiz or tool pages), the lazy theme code reads the course id from the address and the colour from the course colours the Courses widget already caches in session storage, sets only `--co-accent` and `--co-link` after running it through the same settle step the gallery uses against the page colour, and writes a health line "Course colour: not known" when the cache has no colour, doing nothing else.
+
+Open (found by the reviewer in the helper's theme data, which this builder may not edit): the Clear orange theme's comment claims it stays clear for red green colour blindness, which is not true of its status colours (see `docs/A11Y_FINDINGS.md`); and three near duplicate pairs (Daylight dark against Rose dark, Hearth dark against Terracotta dark, Blossom light against Clear purple light).
+
+Unverified: a real Canvas (patterns behind real Canvas wrappers, as for a picture) and Firefox (`OffscreenCanvas.convertToBlob` with WebP is needed to make patterns; if the browser cannot make a WebP, the picker says the pattern could not be made small enough and nothing is saved).
+
 ### Stage 12: gallery, rings and the Customise drawer
 
 What changed:
@@ -176,6 +204,7 @@ Decisions and deviations:
 * **The To Do selector targets the right side panel's To Do** (`#right-side .Sidebar__TodoListContainer`, `.todo-list-header`, `.todo-list`), worked out from the tested mock, not from a real Canvas. On the new dashboard where To Do is a tab, it finds nothing and says so.
 * **Quick setup's look samples** are real widget boxes drawn with the widget styles in a small shadow root, at 90 percent size.
 * **Changed tests**, because the behaviour changed on purpose: the lazy module list (29 modules, progress before todo), the registry test loads `progress.js`, the storage key list (19 keys with `coursePictures`), layout defaults and CSS flags include `hideCanvasTodo`, the planner item has `missing`, the build and audit tests expect 410 KB, and the safety test's "every feature on" now includes class progress, a streak, a nickname and hiding Canvas's To Do.
+* Stage 13 screenshots, scale 1, light and dark: `docs/screens/s13*.png` (gallery of sixty, maker closed and open, patterns, the drawer with the gallery, maker and patterns, a light and dark pair, an Accessible theme and a pattern on the mock Canvas); `s10band.png` and `s10rail.png` were taken again for the nit fixes; `s12gallery*.png` were removed. Before and after shots of the nits were looked at in scale 2.
 * Screenshots of the mock Canvas: `docs/screens/s11*.png` (scale 1, light and dark), and `lookVivid.png` and `lookVividDark.png` taken again because Vivid now shows class progress. They were looked at three times at scale 2 and fixed in between: a dot on an empty ring, a long streak line with a big Reset button, the bar shape before the class name, the summary line under the streak and out of line with it, cramped Quick setup samples, a course card with a picture taller than its neighbours (all bands now match when one card has a picture), and a Per course table whose picture buttons wrapped.
 
 * Custom scripts are no longer registered with the browser. The page asks once its integrity gate is open, and the service worker sends them with `userScripts.execute` to that one page. This needs Chrome 135; older browsers show "cannot run custom scripts". A script that is already running is told through `easel.onSuspend` when Easel steps back, but cannot be forced to stop.

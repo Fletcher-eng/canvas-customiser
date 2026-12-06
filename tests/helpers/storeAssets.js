@@ -117,7 +117,7 @@ async function main() {
     // Customise drawer, privacy.
     ["1calm", "A calm band of widgets above your Canvas dashboard", (dark) => canvas({ ...themed(null, widgets()), ...(dark ? DARK : {}) }, { dark })],
     ["2rings", "See what is due and how far along each class is", (dark) => canvas(dark ? themed("fjord", { ...widgets(), ...DARK }) : themed("sage", widgets()), { dark })],
-    ["3gallery", "Thirty themes to search, favourite, remix and share", (dark) => settingsPage({ setup: { done: true }, ...(dark ? DARK : {}) }, { dark, scrollTo: "themesHeading" })],
+    ["3gallery", "Sixty themes to search, remix, or make your own", (dark) => settingsPage({ setup: { done: true }, ...(dark ? DARK : {}) }, { dark, scrollTo: "themesHeading" })],
     ["4customise", "Change it right on the page you are looking at", (dark) => canvas({ ...themed("arctic", widgets()), ...(dark ? DARK : {}) }, { dark, before: openDrawer })],
     ["5privacy", "Blur grades in one key press when someone is looking", (dark) => canvas({ ...themed("moss", widgets()), ...(dark ? DARK : {}), privacy: { enabled: true } }, { dark })],
   ];

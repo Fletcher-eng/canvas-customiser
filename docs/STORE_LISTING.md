@@ -26,11 +26,12 @@ Easel lets you make Canvas LMS look and work the way you like, in your own brows
 
 **Look**
 * Your own colours for every part of the page, with a contrast report
-* A gallery of thirty ready made themes to search, filter by tag, star, remix and share, plus a Surprise me button
+* A gallery of sixty ready made themes to search, filter by tag, star, remix and share, plus a Surprise me button
+* Make your own theme from one colour, readable in light and dark
 * Your own saved themes, and theme files to share
 * A Customise drawer that opens your settings right on the Canvas page
 * Paste any colour codes and get a readable palette
-* Gradient headers, a background picture with blur and tint, and fonts (from your computer or Google Fonts)
+* Gradient headers, a background picture with blur and tint, patterns and soft washes made from your colours, and fonts (from your computer or Google Fonts)
 
 **Dark mode**
 * Four styles: Dark, Dim, AMOLED black and Pastel dark
@@ -92,7 +93,7 @@ Easel lets you make Canvas LMS look and work the way you like, in your own brows
 
 The data categories are ticked "not collected" because Chrome counts data as collected only when it leaves the device for the developer or someone else. Google font and calendar downloads go straight to the site the student picked, are switched on by the student, and carry no Canvas data.
 
-## Store images (ready, Stage 12)
+## Store images (ready, Stage 13)
 
 `docs/store/` holds finished images, all of the mock Canvas the tests use with made up course names, never a real school (see `docs/store/README.md`; remake them with `node tests/helpers/storeAssets.js`):
 

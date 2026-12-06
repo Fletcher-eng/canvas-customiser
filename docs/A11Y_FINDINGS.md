@@ -142,12 +142,18 @@ Stage 11 added these to the audit, in light and dark where colour matters: the Q
 
 Stage 12 added these to the audit, in light and dark: the theme gallery with all thirty cards shown, a tag chip pressed and a favourite starred, and the Customise drawer on a Canvas page with each of its four tabs open, including a keyboard walk of each tab (the walk allows up to 300 presses there). The audit found four things, all fixed before commit: the drawer's page started at an h2 (the h1 is now visually hidden instead of removed); the Look tab began at an h3 (the Widgets h2 now shows in both tabs); the favourite star was too light on white (now a darker amber, `--star`); and the tab buttons lost their ring inside the frame edge (the ring is now drawn inside). The concentric rings are one button per class, like the other shapes, with the drawing `aria-hidden`. `KNOWN_PROBLEMS` stays empty.
 
+Stage 13 added these to the audit, in light and dark: the theme maker open on the settings page and inside the Customise drawer (main colour, eight starting colours, Pick for me, Mood radios, Page tint, Menu colour, the Light and Dark preview toggle, the name box and its three buttons), and the pattern picker (twenty tiles as one radio group with arrow keys, the Use theme colours switch and the Strength slider, which reads Subtle, Medium or Bold through `aria-valuetext`). Both are walked by keyboard in the drawer. The maker's note ("Your colour was deepened so text stays readable.") and the pattern note are polite live regions. Every theme the maker can make passes the same contrast checks as the gallery (a unit test tries over 300 seeds, including pure red on pure green, near white, near black and grey). `KNOWN_PROBLEMS` stays empty.
+
+### Status colours are always red and green (open, documented)
+
+Every theme, gallery or made, keeps `danger` red and `success` green, and the Accessible gallery themes do too. So overdue against done relies on red against green where colour is the cue. For people with red green colour blindness (deuteranopia and protanopia) those two can look alike, and one Accessible theme's comment (Clear orange) claims more than it gives: under simulated deuteranopia its accent, danger and success all fall into similar olive tones. What keeps this usable: the To do widget always says Overdue, Today and so on in words, so on Easel's own To do list colour is not the only cue. What it does not fix: the colours themselves. A later stage could give Accessible themes a blue and orange status pair, and correct that comment.
+
 ## Counts
 
 * Blocks use: 1 (problem 1). Fixed.
 * Hard to use: 7 (problems 2 to 8). All fixed.
 * Polish: 9 (problems 9 to 17). 9 to 14, 16 and 17 fixed; 15 needs no fix.
-* Open: none.
+* Open: no problems; one documented limit (status colours are always red and green, see above).
 
 ## What the checker cannot check
 
