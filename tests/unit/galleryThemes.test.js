@@ -21,10 +21,11 @@ function settingsFrom(theme) {
   return CO.themeLib.applyToSettings(CO.schema.defaults(), theme);
 }
 
-test("the gallery has about thirty themes with the planned tags", () => {
+test("the gallery has sixty themes with the planned tags", () => {
   const all = G.list();
-  assert.ok(all.length >= 28 && all.length <= 34, "count " + all.length);
-  assert.deepEqual(plain(G.TAGS), ["Minimal", "Dark", "Nature", "Warm", "Cool", "Pastel", "Retro", "Study", "High contrast", "Classic"]);
+  assert.equal(all.length, 60);
+  assert.deepEqual(plain(G.TAGS), ["Minimal", "Dark", "Nature", "Warm", "Cool", "Pastel", "Retro", "Study", "High contrast", "Classic",
+    "Cosy", "Bold", "Seasonal", "Accessible"]);
   for (const tag of G.TAGS) assert.ok(all.some((t) => t.tags.includes(tag)), "nobody has the tag " + tag);
   const want = ["paper", "chalk", "mono", "midnight", "graphite", "fjord", "pureBlack", "forest", "moss", "ocean", "desert",
     "sunset", "rose", "terracotta", "coffee", "arctic", "lavender", "mint", "peach", "sky", "lilac", "vintage", "synth",
@@ -207,4 +208,155 @@ test("the file stays small and has no dashes", () => {
   const text = fs.readFileSync(path.join(SRC, "options/galleryThemes.js"), "utf8");
   assert.ok(text.length < 25 * 1024, "size " + text.length);
   assert.ok(!text.includes(String.fromCharCode(0x2013)) && !text.includes(String.fromCharCode(0x2014)));
+});
+
+// Stage 13: thirty more themes, all in light and dark pairs, in four new
+// collections. The first thirty stay exactly as they were, because saved
+// choices and favourites point at them by id.
+const FIRST_THIRTY = ["classicCanvas", "paper", "chalk", "mono", "ink", "midnight", "graphite", "fjord", "pureBlack", "dusk",
+  "forest", "moss", "ocean", "desert", "sage", "sunset", "rose", "terracotta", "coffee", "arctic", "lavender", "mint", "peach",
+  "sky", "lilac", "vintage", "synth", "library", "focus", "highContrast"];
+const FIRST_TAGS = { classicCanvas: ["Classic"], ink: ["Minimal", "Study"], fjord: ["Dark", "Cool"], synth: ["Retro", "Dark"],
+  highContrast: ["High contrast"], library: ["Study", "Classic"], focus: ["Study", "Minimal"] };
+// None of the new themes is dark only; a deliberate dark design would be
+// listed here and keep its light side empty.
+const DARK_ONLY = [];
+const newThemes = () => G.list().slice(FIRST_THIRTY.length);
+
+function hue(hex) {
+  const [r, g, b] = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255);
+  const mx = Math.max(r, g, b);
+  const d = mx - Math.min(r, g, b);
+  if (!d) return null;
+  const h = mx === r ? ((g - b) / d) % 6 : mx === g ? (b - r) / d + 2 : (r - g) / d + 4;
+  return (h * 60 + 360) % 360;
+}
+
+test("the first thirty themes keep their ids, order and tags, and the old tags keep their places", () => {
+  assert.deepEqual(plain(G.list().slice(0, 30).map((t) => t.id)), FIRST_THIRTY);
+  for (const [id, tags] of Object.entries(FIRST_TAGS)) assert.deepEqual(plain(G.get(id).tags), tags, id);
+  assert.equal(G.get("paper").name, "Paper");
+  assert.equal(G.get("chalk").theme.colours.bg, "#f5f5f2");
+});
+
+test("the exported API is unchanged apart from the data", () => {
+  assert.deepEqual(Object.keys(G), ["TAGS", "list", "get", "random", "filter"]);
+  assert.ok(Object.isFrozen(G.TAGS));
+});
+
+test("every new theme has its own light and dark side from seeds", () => {
+  const all = newThemes();
+  assert.equal(all.length, 30);
+  for (const t of all) {
+    if (DARK_ONLY.includes(t.id)) continue;
+    const L = t.theme.colours;
+    const D = t.theme.darkColours;
+    assert.ok(CO.colour.luminance(L.bg) > 0.6, t.id + " light bg is light");
+    assert.ok(CO.colour.luminance(D.bg) < 0.1, t.id + " dark bg is dark");
+    assert.notEqual(L.accent, D.accent, t.id);
+    assert.equal(t.theme.gradient, undefined, t.id);
+    assert.equal(t.theme.font, undefined, t.id);
+  }
+});
+
+test("every role of every new theme normalises to the same plain colour", () => {
+  for (const t of newThemes()) {
+    for (const p of [t.theme.colours, t.theme.darkColours]) {
+      for (const role of CO.tokens.ROLES) assert.equal(CO.colour.normalise(p[role]), p[role], t.id + " " + role);
+    }
+  }
+});
+
+test("every new theme passes the readability rules in light, dark and dark with its own menu", () => {
+  for (const t of newThemes()) {
+    const s = settingsFrom(t.theme);
+    assert.deepEqual(plain(CO.themes.contrastReport(CO.themes.lightPalette(s))), [], t.id + " light");
+    assert.deepEqual(plain(CO.themes.contrastReport(CO.themes.effectiveColours(s, true))), [], t.id + " dark");
+    s.appearance.keepSchoolColours = false;
+    assert.deepEqual(plain(CO.themes.contrastReport(CO.themes.effectiveColours(s, true))), [], t.id + " dark, own menu");
+    // The derived pairs themselves, not only what the settings make of them.
+    assert.deepEqual(plain(CO.themes.contrastReport(t.theme.colours)), [], t.id + " light roles");
+    assert.deepEqual(plain(CO.themes.contrastReport(t.theme.darkColours)), [], t.id + " dark roles");
+  }
+});
+
+test("each collection has the themes it promises", () => {
+  const count = (tag) => newThemes().filter((t) => t.tags.includes(tag)).length;
+  assert.ok(count("Cosy") >= 5, "Cosy study");
+  assert.ok(count("Minimal") >= 4, "Clean and bright");
+  assert.ok(count("Dark") >= 4, "Dark and calm");
+  assert.ok(count("Bold") >= 5, "Bold and colourful");
+  assert.ok(count("Seasonal") >= 6, "Seasonal");
+  assert.ok(count("Accessible") >= 6, "Accessible");
+  assert.ok(count("High contrast") >= 2, "high contrast variants");
+  const seasonal = plain(G.filter({ tag: "Seasonal" }).map((t) => t.id));
+  for (const id of ["maple", "snowfall", "blossom", "seaside", "lantern", "fireworks"]) assert.ok(seasonal.includes(id), id);
+  for (const tag of ["Cosy", "Bold", "Seasonal", "Accessible"]) assert.ok(G.filter({ query: tag.toLowerCase() }).length >= 5, tag);
+});
+
+test("accessible accents never lean on red against green", () => {
+  const acc = newThemes().filter((t) => t.tags.includes("Accessible"));
+  for (const t of acc) {
+    for (const p of [t.theme.colours, t.theme.darkColours]) {
+      const h = hue(p.accent);
+      if (h === null) continue;
+      assert.ok(!(h >= 70 && h <= 170), t.id + " accent is not green: " + p.accent);
+      assert.ok(!(h < 15 || h > 345), t.id + " accent is not pure red: " + p.accent);
+    }
+  }
+  // The high contrast pair reaches well past the usual text rule.
+  for (const id of ["clearContrast", "warmContrast"]) {
+    const t = G.get(id).theme;
+    assert.ok(CO.colour.contrast(t.colours.text, t.colours.bg) >= 15, id + " light");
+    assert.ok(CO.colour.contrast(t.darkColours.text, t.darkColours.bg) >= 15, id + " dark");
+  }
+});
+
+test("the new themes are varied, not a row of near identical blues", () => {
+  const all = newThemes();
+  const accents = all.map((t) => t.theme.colours.accent);
+  assert.equal(new Set(accents).size, all.length);
+  const blues = accents.filter((a) => hue(a) !== null && hue(a) >= 190 && hue(a) < 250).length;
+  assert.ok(blues <= 6, "blues " + blues);
+  // At least eight of twelve hue slices of the colour wheel are used.
+  assert.ok(new Set(accents.map((a) => Math.floor((hue(a) || 0) / 30))).size >= 8);
+  // Dark accents stay soft rather than neon: light enough to read on the
+  // dark page, never close to white.
+  for (const t of all) {
+    const d = t.theme.darkColours.accent;
+    assert.ok(CO.colour.luminance(d) > 0.2 && CO.colour.luminance(d) < 0.85, t.id + " dark accent " + d);
+  }
+});
+
+test("new names are short, plain and distinct from the first thirty", () => {
+  const old = new Set(G.list().slice(0, 30).map((t) => t.name.toLowerCase()));
+  for (const t of newThemes()) {
+    assert.ok(t.name.length <= 16, t.id);
+    assert.ok(!old.has(t.name.toLowerCase()), t.id);
+  }
+});
+
+test("every new theme round trips through a share code", async () => {
+  const globals = { btoa, atob, TextEncoder, TextDecoder, Blob, CompressionStream, DecompressionStream, Uint8Array };
+  const C2 = loadCO(["core/ns.js", "core/colour.js", "config/selectors.js", "core/tokens.js", "core/gradient.js", "core/keys.js",
+    "config/schema.js", "core/themeLib.js", "widgets/looks.js", "options/shareCodes.js", "options/galleryThemes.js"], globals);
+  for (const t of C2.galleryThemes.list().slice(FIRST_THIRTY.length)) {
+    const s = C2.themeLib.applyToSettings(C2.schema.defaults(), t.theme);
+    const code = await C2.shareCodes.themeCode(s, t.name);
+    const back = await C2.shareCodes.readTheme(code);
+    assert.equal(back.ok, true, t.id + " " + back.error);
+    assert.equal(back.theme.name, t.name);
+    assert.deepEqual(plain(back.theme.colours), plain(t.theme.colours), t.id);
+    assert.deepEqual(plain(back.theme.darkColours), plain(t.theme.darkColours), t.id);
+    assert.equal(back.theme.preset, t.theme.preset, t.id);
+  }
+});
+
+test("the thirty new themes add at most 12 KB of data, all as seed lines", () => {
+  const text = fs.readFileSync(path.join(SRC, "options/galleryThemes.js"), "utf8");
+  const lines = text.split("\n").filter((l) => /^\s*"[a-z][A-Za-z0-9]*\|/.test(l));
+  assert.equal(lines.length, 60);
+  const added = lines.slice(30).join("\n").length;
+  assert.ok(added <= 12 * 1024, "added " + added);
+  for (const l of lines.slice(30)) assert.doesNotMatch(l, /[0-9a-f]{96}/, l);
 });
