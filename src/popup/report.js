@@ -19,6 +19,8 @@
   // Only plain words pass, so nothing from a page can ride along.
   const word = (v) => (typeof v === "string" && WORD.test(v) ? v : "unknown");
 
+  const ACCENT_WORDS = { used: "Course colour used", steady: "Course colour: using a steady colour for this course" };
+
   function build({ version, userAgent, health, safe }) {
     const lines = ["Easel health report", "Easel version: " + (/^\d{1,5}(\.\d{1,5}){0,3}$/.test(String(version)) ? version : "unknown"),
       "Browser: " + browserOf(userAgent)];
@@ -32,6 +34,9 @@
         lines.push("  " + id + ": " + word(f.state) + (missing.length ? ", missing " + missing.join(", ") : ""));
       }
     }
+    // Fixed words only, never the course id or name.
+    const accent = health && health.courseAccent;
+    if (Object.prototype.hasOwnProperty.call(ACCENT_WORDS, accent)) lines.push(ACCENT_WORDS[accent]);
     lines.push("Safe mode: " + (safe ? "on" : "off"));
     return lines.join("\n");
   }

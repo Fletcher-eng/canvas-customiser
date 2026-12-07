@@ -16,7 +16,7 @@ const SPLIT = "<!-- split -->";
 const LOGIN_PAGE = "<!doctype html><html><head><title>Log In to Canvas</title></head><body><form>Log in</form></body></html>";
 
 function defaultState() {
-  return { coursePages: 1, rateLimitNext: 0, loginPage: false, hideGrades: false, delayMs: 0, fontMode: "ok", coursesFixture: "courses", feedMode: "ok", plannerFixture: "planner", nowMs: 0, userId: "1" };
+  return { coursePages: 1, rateLimitNext: 0, loginPage: false, hideGrades: false, delayMs: 0, fontMode: "ok", coursesFixture: "courses", feedMode: "ok", plannerFixture: "planner", nowMs: 0, userId: "1", colorsFail: false };
 }
 
 // Planner fixtures hold "@day:N@HH:MM" and "@today" so due dates stay
@@ -74,7 +74,8 @@ function apiAnswer(url, state, origin) {
   }
   // Who is signed in; a test changes userId to play a second student.
   if (url.pathname === "/api/v1/users/self") return { body: { id: String(state.userId), name: "Student" }, headers: {} };
-  if (url.pathname === "/api/v1/users/self/colors") return { body: readJson("colors.json"), headers: {} };
+  // colorsFail plays a Canvas that cannot answer the course colours.
+  if (url.pathname === "/api/v1/users/self/colors") return state.colorsFail ? null : { body: readJson("colors.json"), headers: {} };
   if (url.pathname === "/api/v1/planner/items") {
     const fixture = /^[A-Za-z]{1,40}$/.test(String(state.plannerFixture)) ? state.plannerFixture : "planner";
     return { body: readJson(fixture + ".json", state.nowMs), headers: {} };

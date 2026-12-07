@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Course page test page</title>
+  <style>
+    /* A course page with the school's brand in Canvas's own variables. */
+    :root {
+      --ic-brand-global-nav-bgd: #8b1a1a;
+      --ic-brand-global-nav-menu-item__text-color: #ffffff;
+      --ic-brand-button--primary-bgd: #8b1a1a;
+      --ic-brand-button--primary-text: #ffffff;
+    }
+    body { background-color: #ffffff; color: #333333; margin: 0; font: 16px/1.5 sans-serif; }
+    #header.ic-app-header { position: fixed; top: 0; left: 0; bottom: 0; width: 84px; background-color: var(--ic-brand-global-nav-bgd); }
+    .ic-app-header__logomark-container { background-color: #5a0f0f; height: 60px; }
+    #menu { list-style: none; margin: 0; padding: 0; }
+    .ic-app-header__menu-list-link, .menu-item__text { display: block; color: var(--ic-brand-global-nav-menu-item__text-color); padding: 8px 4px; text-align: center; font-size: 12px; }
+    .menu-item__badge { display: inline-block; background-color: #0b874b; color: #ffffff; border-radius: 8px; padding: 0 5px; font-size: 11px; }
+    #wrapper.ic-Layout-wrapper { margin-left: 84px; }
+    #breadcrumbs { padding: 12px 24px; border-bottom: 1px solid #c7cdd1; }
+    #breadcrumbs ul { list-style: none; margin: 0; padding: 0; display: flex; gap: 8px; }
+    #breadcrumbs a { color: #2d3b45; }
+    #main.ic-Layout-columns { display: flex; }
+    #left-side { width: 180px; flex: none; padding: 16px 0 0 24px; }
+    #section-tabs { list-style: none; margin: 0; padding: 0; }
+    #section-tabs a { display: block; padding: 6px 0; color: #0374b5; text-decoration: none; }
+    #content { padding: 16px 24px; }
+    #content a { color: #0374b5; }
+    .Button--primary { background-color: var(--ic-brand-button--primary-bgd); color: var(--ic-brand-button--primary-text); border: 1px solid #8b1a1a; border-radius: 4px; padding: 6px 14px; font: inherit; }
+  </style>
+</head>
+<body>
+  <div id="application" class="ic-app">
+    <header id="header" class="ic-app-header">
+      <div class="ic-app-header__logomark-container"><a href="/" class="ic-app-header__logomark" id="logo">School logo</a></div>
+      <ul id="menu" class="ic-app-header__menu-list">
+        <li><a class="ic-app-header__menu-list-link" id="navLink" href="/"><span class="menu-item__text" id="navText">Dashboard</span></a></li>
+        <li><a class="ic-app-header__menu-list-link" href="/conversations"><span class="menu-item__text">Inbox</span> <span class="menu-item__badge" id="badge">3</span></a></li>
+      </ul>
+    </header>
+    <div id="wrapper" class="ic-Layout-wrapper">
+      <nav id="breadcrumbs"><ul><li><a href="/courses/101" id="crumb">Biology</a></li><li>Home</li></ul></nav>
+      <div id="main" class="ic-Layout-columns">
+        <div id="left-side">
+          <ul id="section-tabs">
+            <li><a href="/courses/101">Home</a></li>
+            <li><a href="/courses/101/assignments">Assignments</a></li>
+            <li><a href="/courses/101/modules">Modules</a></li>
+          </ul>
+        </div>
+        <div id="content-wrapper">
+          <div id="content" role="main">
+            <h1>Week 3: cells</h1>
+            <p>Read <a href="/courses/101/pages/cells" id="link">the cells page</a> before Friday, then hand in the worksheet.</p>
+            <button class="Button Button--primary" id="primary" type="button">Submit worksheet</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</body>
+</html>

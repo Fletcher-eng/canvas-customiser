@@ -50,9 +50,9 @@ test("the search module brings the API client and ends with its boot file", () =
   for (const f of CO.lazy.MODULES.search) assert.ok(fs.existsSync(path.join(SRC, f)), f);
 });
 
-test("the look module ends with its boot file", () => {
+test("the look module brings the API client and widget helpers for course colours, and ends with its boot file", () => {
   const list = CO.lazy.MODULES.look;
-  assert.equal(list[0], "look/background.js");
+  assert.deepEqual(plain(list), ["api/canvasApi.js", "widgets/util.js", "look/background.js", "look/fonts.js", "look/courseAccent.js", "look/boot.js"]);
   assert.equal(list[list.length - 1], "look/boot.js");
   for (const f of list) assert.ok(fs.existsSync(path.join(SRC, f)), f);
 });

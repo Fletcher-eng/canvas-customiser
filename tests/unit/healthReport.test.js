@@ -57,3 +57,14 @@ test("the layout line is plain words for each result", () => {
   assert.match(line(null), /Not checked yet/);
   assert.match(line({ verdict: "__proto__" }), /Not checked yet/);
 });
+
+test("the course colour line is fixed words only and never a course id or name", () => {
+  const base = { routeId: "courseHome", layoutId: "unknown", features: {} };
+  const of = (courseAccent) => CO.healthReport.build({ version: "0.1.0", userAgent: "", safe: false, health: { ...base, courseAccent } });
+  assert.match(of("used"), /\nCourse colour used\n/);
+  assert.match(of("steady"), /\nCourse colour: using a steady colour for this course\n/);
+  for (const odd of [undefined, "Biology", "course_101", "constructor", "toString", "__proto__", 5]) {
+    assert.ok(!/Course colour/.test(of(odd)), String(odd));
+    assert.ok(!/Biology|101/.test(of(odd)), String(odd));
+  }
+});
