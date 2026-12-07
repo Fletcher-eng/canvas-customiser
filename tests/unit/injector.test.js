@@ -207,3 +207,18 @@ test("the mirror paints custom CSS at first paint only on the route it was built
   const bad = CO.injector.readMirror(memoryStorage({ easelBoot: JSON.stringify(goodMirror({ custom: 5, customRoute: "dashboard" })) }));
   assert.equal(bad.custom, undefined);
 });
+
+test("the look module is wanted on course pages only when the course colour switch is on", () => {
+  const s = CO.schema.defaults();
+  const wants = (path) => CO.injector.wantsLookModule(s, path);
+  assert.equal(wants("/courses/101"), false);
+  s.appearance.courseAccent = true;
+  for (const p of ["/courses/101", "/courses/101/", "/courses/101/modules", "/courses/7/pages/home"]) assert.equal(wants(p), true, p);
+  for (const p of ["/", "/courses", "/courses/", "/courses/abc", "/courses/1a", "/courses/~1", "/courses/sis_course_id:9", "/profile", "/accounts/1", "/courses101", undefined, 5]) {
+    assert.equal(wants(p), false, String(p));
+  }
+  // The other reasons are unchanged.
+  s.appearance.courseAccent = false;
+  s.look.background.enabled = true;
+  assert.equal(wants("/"), true);
+});

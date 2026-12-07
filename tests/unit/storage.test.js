@@ -486,3 +486,20 @@ test("a delayed save also removes what this page removed", async () => {
   await p;
   assert.deepEqual(plain(area.data.settings.profile.courseMap), { 6: "abcdefgh" });
 });
+
+test("the course colour switch travels in an export and comes back on import", async () => {
+  const s = CO.schema.defaults();
+  s.appearance.courseAccent = true;
+  const area = fakeArea({ settings: s });
+  const st = store(area);
+  const file = await st.exportJson();
+  assert.equal(JSON.parse(file).settings.appearance.courseAccent, true);
+  await st.save(CO.schema.defaults());
+  assert.equal(area.data.settings.appearance.courseAccent, false);
+  const r = await st.importJson(file);
+  assert.equal(r.ok, true, r.errors.join());
+  assert.deepEqual(plain(r.changed), ["appearance"]);
+  assert.equal(area.data.settings.appearance.courseAccent, true);
+  const back = await st.reset("appearance.courseAccent");
+  assert.equal(back.appearance.courseAccent, false);
+});

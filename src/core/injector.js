@@ -189,12 +189,13 @@
     }
   }
 
-  // The look module draws the background picture and loads stored fonts;
-  // everything else about the look is plain css from cssFor.
-  function wantsLookModule(settings) {
+  // The look module draws the background picture, loads stored fonts and
+  // gives a course page its course colour; the rest is plain css from cssFor.
+  function wantsLookModule(settings, path) {
     const look = settings && settings.look;
     if (!look) return false;
-    return look.background.enabled === true || (look.font.source === "google" && look.font.family !== "");
+    return look.background.enabled === true || (look.font.source === "google" && look.font.family !== "")
+      || (settings.appearance.courseAccent === true && courseOf(path) !== null);
   }
 
   function wantsDarkModule(settings) {

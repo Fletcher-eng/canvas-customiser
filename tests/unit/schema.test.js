@@ -351,7 +351,7 @@ test("a version 2 object migrates to the current version, keeps its colours and 
   assert.deepEqual(plain(v.value.appearance), {
     mode: "off", preset: "dark",
     schedule: { kind: "device", from: "19:00", to: "07:00", lat: null, lon: null },
-    remap: true, darkenTools: true, keepSchoolColours: true,
+    remap: true, darkenTools: true, keepSchoolColours: true, courseAccent: false,
   });
   for (const r of CO.tokens.ROLES) assert.equal(v.value.theme.darkColours[r], null, r);
 });
@@ -994,4 +994,29 @@ test("widgets.look passes through cleaned, size capped, resettable and in export
     assert.ok(r.errors.includes("widgets.look"), JSON.stringify(bad).slice(0, 20));
     assert.deepEqual(plain(r.value.widgets.look), {});
   }
+});
+
+test("courseAccent is off by default, checked, kept when on and reset on its own", () => {
+  assert.equal(schema.defaults().appearance.courseAccent, false);
+  const on = schema.validate(withAppearance({ courseAccent: true }));
+  assert.equal(on.ok, true, on.errors.join());
+  assert.equal(on.value.appearance.courseAccent, true);
+  for (const junk of ["yes", 1, null, {}, []]) {
+    const bad = schema.validate(withAppearance({ courseAccent: junk }));
+    assert.ok(bad.errors.includes("appearance.courseAccent"), String(junk));
+    assert.equal(bad.value.appearance.courseAccent, false);
+  }
+  const reset = schema.resetPath(on.value, "appearance.courseAccent");
+  assert.equal(reset.appearance.courseAccent, false);
+  assert.equal(reset.appearance.keepSchoolColours, on.value.appearance.keepSchoolColours);
+});
+
+test("courseAccent needs no new schema version: a stored object without it reads as off", () => {
+  const old = schema.defaults();
+  delete old.appearance.courseAccent;
+  const m = schema.migrate(old);
+  assert.equal(m.changed, false);
+  assert.equal(schema.read(old).appearance.courseAccent, false);
+  // An older version still migrates and gains the field.
+  assert.equal(schema.read({ ...old, schemaVersion: 7 }).appearance.courseAccent, false);
 });

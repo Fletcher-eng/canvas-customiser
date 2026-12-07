@@ -100,6 +100,7 @@
         remap: true,
         darkenTools: true,
         keepSchoolColours: true,
+        courseAccent: false,
       },
       domains: [],
       widgets: { enabled: true, density: "comfortable", motion: "calm", pushPage: true, railWidth: 320, railSticky: true, radius: "round", style: "raised", look: {}, items: [] },
@@ -305,7 +306,7 @@
     if (notObject(raw, "appearance", errors)) return;
     pick(raw, value, "mode", MODES, "appearance", errors);
     pick(raw, value, "preset", PRESETS, "appearance", errors);
-    bools(raw, value, ["remap", "darkenTools", "keepSchoolColours"], "appearance", errors);
+    bools(raw, value, ["remap", "darkenTools", "keepSchoolColours", "courseAccent"], "appearance", errors);
     if (!own(raw, "schedule")) return;
     const sch = raw.schedule;
     if (notObject(sch, "appearance.schedule", errors)) return;
