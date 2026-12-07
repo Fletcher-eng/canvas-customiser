@@ -69,7 +69,7 @@ async function main() {
   page.on("pageerror", (e) => console.log("page error", e.message));
   page.on("console", (m) => { if (/Easel/.test(m.text())) console.log("console", m.text()); });
 
-  async function shot(name, patch, { width = 1280, height = 900, edit = false, full = false, before, motion = "reduce" } = {}) {
+  async function shot(name, patch, { width = 1280, height = 900, edit = false, full = false, before, motion = "reduce", local } = {}) {
     if (ONLY && !ONLY.has(name)) return;
     // Small docs copies: one screen, a little narrower, never full page.
     if (SCALE === 1) {
@@ -83,6 +83,7 @@ async function main() {
     const target = later.getFullYear() + "-" + pad(later.getMonth() + 1) + "-" + pad(later.getDate()) + "T09:00";
     const p = JSON.parse(JSON.stringify(patch).replace(/"target":""/g, '"target":"' + target + '"'));
     await setSettings(env.sw, { layout: { backToTop: false }, ...p });
+    if (local) await setLocal(env.sw, typeof local === "function" ? local() : local);
     await page.setViewportSize({ width, height });
     await page.emulateMedia({ reducedMotion: motion });
     await page.goto(base + "/?fixture=dashboard");
@@ -262,6 +263,26 @@ async function main() {
     await shot("s13pairDark", { ...W0(STARTER), ...made.seaside, ...dev(true) }, { height: 820 });
     await shot("s13accessible", { ...W0(STARTER), ...made.clearBlue }, { height: 820 });
     await shot("s13patternCanvas", { ...W0(STARTER), ...withPattern }, { height: 820, before: pattern });
+  }
+
+  // Stage 15: the focus timer, Ready, focusing, on a break, at 2 by 2 and
+  // with its gear form open, in light and dark. Times come from saved data.
+  const FOCUS = [{ id: "focus001", type: "focus", col: 0, row: 0, cols: 3, rows: 3 }, ...STARTER.slice(1)];
+  const SMALL = [{ id: "focus001", type: "focus", col: 0, row: 0, cols: 2, rows: 2 }, ...STARTER.slice(1).map((i) => (i.col === 3 ? { ...i, col: 2, cols: 6 } : i))];
+  const day = () => { const d = new Date(); return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0"); };
+  const timer = (state) => () => ({ widgetData: { focus001: { day: day(), ...state(Date.now()) } } });
+  const focusing = timer((t) => ({ phase: "focus", end: t + 18 * 60000 + 26000, round: 2, done: 2 }));
+  const onBreak = timer((t) => ({ phase: "short", end: t + 3 * 60000 + 42000, round: 3, done: 3, fin: "focus" }));
+  const gear = async (pg) => {
+    await pg.locator('[data-id="focus001"] [data-co=gear]').click();
+    await sleep(500);
+  };
+  for (const [suffix, extra] of [["", {}], ["Dark", DARK]]) {
+    await shot("s15ready" + suffix, { ...W0(FOCUS), ...extra }, { height: 820 });
+    await shot("s15focusing" + suffix, { ...W0(FOCUS), ...extra }, { height: 820, local: focusing });
+    await shot("s15break" + suffix, { ...W0(FOCUS), ...extra }, { height: 820, local: onBreak });
+    await shot("s15small" + suffix, { ...W0(SMALL), ...extra }, { height: 820, local: focusing });
+    await shot("s15gear" + suffix, { ...W0(FOCUS), ...extra }, { height: 900, edit: true, before: gear, local: focusing });
   }
 
   await optionsShot("s10options", W0(STARTER), false);

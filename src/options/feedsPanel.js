@@ -48,40 +48,31 @@
     }
   }
 
+  // A new element with its properties set, in the order given.
+  const mk = (tag, props) => Object.assign(document.createElement(tag), props);
+
   function render() {
     listEl.replaceChildren();
     if (!rows.length) {
-      const li = document.createElement("li");
-      li.className = "help";
-      li.textContent = "No calendar feeds yet.";
-      listEl.append(li);
+      listEl.append(mk("li", { className: "help", textContent: "No calendar feeds yet." }));
       return;
     }
     for (const f of rows) {
-      const li = document.createElement("li");
-      li.className = "feed";
+      const li = mk("li", { className: "feed" });
       li.dataset.id = f.id;
-      const name = document.createElement("strong");
-      name.textContent = f.name;
-      const host = document.createElement("span");
-      host.className = "help";
-      host.textContent = " " + (f.host || "link missing") + ". " + when(f.lastOk);
-      const label = document.createElement("label");
-      const box = document.createElement("input");
-      box.type = "checkbox";
+      const name = mk("strong", { textContent: f.name });
+      const host = mk("span", { className: "help", textContent: " " + (f.host || "link missing") + ". " + when(f.lastOk) });
+      const label = mk("label");
+      const box = mk("input", { type: "checkbox" });
       box.setAttribute("role", "switch");
       box.checked = f.enabled;
       box.setAttribute("aria-label", "Show " + f.name);
       box.addEventListener("change", () => setEnabled(f.id, box.checked));
       label.append(box, document.createTextNode(" Show"));
-      const refresh = document.createElement("button");
-      refresh.type = "button";
-      refresh.textContent = "Refresh now";
+      const refresh = mk("button", { type: "button", textContent: "Refresh now" });
       refresh.setAttribute("aria-label", "Refresh " + f.name + " now");
       refresh.addEventListener("click", () => refreshFeed(f.id, f.name));
-      const remove = document.createElement("button");
-      remove.type = "button";
-      remove.textContent = "Remove";
+      const remove = mk("button", { type: "button", textContent: "Remove" });
       remove.setAttribute("aria-label", "Remove " + f.name);
       remove.addEventListener("click", () => removeFeed(f.id, f.name));
       li.append(name, host, label, refresh, remove);

@@ -9,18 +9,19 @@
   const area = ext.storage.local;
   const painted = CO.themes.paintedRoles(CO.selectors);
 
-  const statusEl = document.getElementById("status");
-  const rowsEl = document.getElementById("colourRows");
-  const seedBox = document.getElementById("useBrandSeed");
+  const el = (id) => document.getElementById(id);
+  const statusEl = el("status");
+  const rowsEl = el("colourRows");
+  const seedBox = el("useBrandSeed");
   // The Customise panel's page has no data-full-only sections at all (the
   // build leaves them out), so their controls may be missing: on() skips those.
   const on = (id, type, fn) => {
-    const e = document.getElementById(id);
+    const e = el(id);
     if (e) e.addEventListener(type, fn);
   };
-  const domainInput = document.getElementById("domainInput");
-  const domainList = document.getElementById("domainList");
-  const safeBox = document.getElementById("safeMode");
+  const domainInput = el("domainInput");
+  const domainList = el("domainList");
+  const safeBox = el("safeMode");
 
   let settings = CO.schema.defaults();
   const pickers = {};
@@ -139,17 +140,17 @@
 
   // Appearance: dark mode, its style and its schedule.
   const ap = {
-    mode: document.getElementById("appearanceMode"),
-    preset: document.getElementById("appearancePreset"),
-    swatch: document.getElementById("presetSwatch"),
-    kind: document.getElementById("scheduleKind"),
-    from: document.getElementById("scheduleFrom"),
-    to: document.getElementById("scheduleTo"),
-    lat: document.getElementById("scheduleLat"),
-    lon: document.getElementById("scheduleLon"),
-    remap: document.getElementById("appearanceRemap"),
-    tools: document.getElementById("appearanceTools"),
-    school: document.getElementById("appearanceSchool"),
+    mode: el("appearanceMode"),
+    preset: el("appearancePreset"),
+    swatch: el("presetSwatch"),
+    kind: el("scheduleKind"),
+    from: el("scheduleFrom"),
+    to: el("scheduleTo"),
+    lat: el("scheduleLat"),
+    lon: el("scheduleLon"),
+    remap: el("appearanceRemap"),
+    tools: el("appearanceTools"),
+    school: el("appearanceSchool"),
   };
   for (const name of CO.darkPresets.NAMES) {
     ap.preset.append(mk("option", { value: name, textContent: CO.darkPresets.LABELS[name] }));
@@ -192,7 +193,7 @@
     }
   }
 
-  const contrastList = document.getElementById("contrastReport");
+  const contrastList = el("contrastReport");
   function renderReport() {
     contrastList.replaceChildren();
     reportFor("light", CO.themes.lightPalette(settings));
@@ -333,7 +334,7 @@
   });
 
   on("importFile", "change", async () => {
-    const importFile = document.getElementById("importFile");
+    const importFile = el("importFile");
     const file = importFile.files && importFile.files[0];
     importFile.value = "";
     if (!file) return;
@@ -390,9 +391,8 @@
   const WIDGET_LABELS = {
     clock: "Clock", notes: "Notes", countdown: "Countdown", courseCards: "Courses", todo: "To do",
     gpa: "GPA", whatIf: "What if", gradeTrend: "Grade trend", agenda: "Agenda",
-    nextDue: "Next due", bookmarks: "Quick links",
+    nextDue: "Next due", bookmarks: "Quick links", focus: "Focus timer",
   };
-  const el = (id) => document.getElementById(id);
   const widgetsEnabled = el("widgetsEnabled");
   const widgetList = el("widgetList");
   const pet = {

@@ -28,7 +28,9 @@ test("the widgets module lists its files in load order", () => {
   const list = CO.lazy.MODULES.widgets;
   assert.equal(list[0], "api/canvasApi.js");
   assert.equal(list[list.length - 1], "widgets/boot.js");
-  assert.equal(list.length, 29);
+  assert.equal(list.length, 30);
+  // The Focus timer registers after the registry and the ring it draws with.
+  assert.ok(list.indexOf("widgets/types/focusTimer.js") > list.indexOf("widgets/visuals.js") && list.indexOf("widgets/types/focusTimer.js") < list.indexOf("widgets/editMode.js"));
   // The grid rules, the look rules and the layout check must be loaded
   // before the overlay that uses them.
   assert.ok(list.indexOf("widgets/gridMath.js") < list.indexOf("widgets/overlay.js"));

@@ -208,6 +208,11 @@ for (const [look, appearance] of [["light", {}], ["dark", { mode: "on", preset: 
   });
 }
 
+function localDay() {
+  const d = new Date();
+  return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
+}
+
 // Each widget type with the mock data it needs, then in edit mode with its
 // gear form open.
 const TYPES = {
@@ -225,6 +230,10 @@ const TYPES = {
   // Stage 11: class progress with a streak, and grades shown on pointing.
   todoProgress: { type: "todo", feeds: true, config: { progress: "on", streak: true, timeframe: "2weeks", shape: "donut" } },
   courseCardsHover: { type: "courseCards", config: { showGrades: "hover" } },
+  // Stage 15: the focus timer, paused mid focus with two sessions done (a
+  // paused timer holds still, so the audit is the same on every run), and on a break.
+  focus: { data: { phase: "focus", left: 600000, round: 1, day: localDay(), done: 2 } },
+  focusBreak: { type: "focus", data: { phase: "short", left: 120000, round: 2, day: localDay(), done: 3, fin: "focus" } },
 };
 
 for (const [type, opts] of Object.entries(TYPES)) {
@@ -402,8 +411,11 @@ for (const [look, patch] of LOOKS) {
       item({ col: 4, row: 0, cols: 4, rows: 6, type: "todo", showOn: "everywhere" }),
       item({ col: 8, row: 0, cols: 3, rows: 4, type: "nextDue", showOn: "everywhere", config: { showFeeds: false } }),
       item({ col: 0, row: 3, cols: 2, rows: 2, type: "bookmarks", showOn: "everywhere" }),
+      // Stage 15: the focus timer, paused with two sessions done.
+      item({ col: 8, row: 4, cols: 3, rows: 3, type: "focus", showOn: "everywhere" }),
     ];
     await setSettings(env.sw, { ...patch, widgets: { items }, bookmarks: BOOKMARKS, layout: { focusMode: true, backToTop: true } });
+    await setLocal(env.sw, { widgetData: { [items[4].id]: { phase: "focus", left: 600000, round: 1, day: localDay(), done: 2 } } });
     const { page } = await openPage(env, base + COURSE);
     await until(() => page.locator("#coFocusExitHost button").isVisible());
     await until(() => page.locator("[data-co=widget]").count());

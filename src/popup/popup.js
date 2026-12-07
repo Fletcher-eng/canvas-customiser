@@ -6,6 +6,7 @@
   const CO = globalThis.CO;
   const ext = CO.ext;
   const area = ext.storage.local;
+  const byId = (id) => document.getElementById(id);
 
   const FEATURE_NAMES = {
     theme: "Colours",
@@ -20,8 +21,8 @@
     notApplicable: "Not used on this page",
   };
 
-  const safeBox = document.getElementById("safeMode");
-  const list = document.getElementById("health");
+  const safeBox = byId("safeMode");
+  const list = byId("health");
 
   async function showSafe() {
     safeBox.checked = await CO.safeMode.get(area);
@@ -30,7 +31,7 @@
 
   // The blur is part of the theme sheet, so safe mode or the main switch
   // silently turn it off; the help line says so instead of a switch that lies.
-  const privacyHelp = document.getElementById("privacyHelp");
+  const privacyHelp = byId("privacyHelp");
   let lastSettings = null;
   function showPrivacyState() {
     const on = Boolean(lastSettings && lastSettings.privacy.enabled);
@@ -45,8 +46,8 @@
     CO.safeMode.set(area, safeBox.checked).catch(() => showSafe());
   });
 
-  const widgetsBox = document.getElementById("widgetsOn");
-  const popupStatus = document.getElementById("popupStatus");
+  const widgetsBox = byId("widgetsOn");
+  const popupStatus = byId("popupStatus");
   const store = CO.getStore();
 
   const modeRadios = [...document.querySelectorAll('input[name="darkMode"]')];
@@ -54,9 +55,9 @@
   // Each switch is a getter and a setter on settings. They work from the
   // popup alone, so a page that looks broken can always be put right.
   const switches = [
-    [document.getElementById("privacyOn"), (s) => s.privacy.enabled, (s, v) => { s.privacy.enabled = v; }],
-    [document.getElementById("focusOn"), (s) => s.layout.focusMode, (s, v) => { s.layout.focusMode = v; }],
-    [document.getElementById("compactOn"), (s) => s.layout.compact, (s, v) => { s.layout.compact = v; }],
+    [byId("privacyOn"), (s) => s.privacy.enabled, (s, v) => { s.privacy.enabled = v; }],
+    [byId("focusOn"), (s) => s.layout.focusMode, (s, v) => { s.layout.focusMode = v; }],
+    [byId("compactOn"), (s) => s.layout.compact, (s, v) => { s.layout.compact = v; }],
   ];
   for (const [box, , write] of switches) {
     box.addEventListener("change", async () => {
@@ -107,7 +108,7 @@
 
   // The widgets module answers this message only on a Canvas tab where it
   // is running, so a failed send means the student is somewhere else.
-  document.getElementById("editWidgets").addEventListener("click", async () => {
+  byId("editWidgets").addEventListener("click", async () => {
     popupStatus.textContent = "";
     try {
       const [tab] = await ext.tabs.query({ active: true, currentWindow: true });
@@ -121,7 +122,7 @@
 
   // Opens the settings drawer over the Canvas page in this tab. The service
   // worker checks the tab is a Canvas page Easel may change first.
-  document.getElementById("customiseCanvas").addEventListener("click", async () => {
+  byId("customiseCanvas").addEventListener("click", async () => {
     popupStatus.textContent = "";
     try {
       const [tab] = await ext.tabs.query({ active: true, currentWindow: true });
@@ -133,11 +134,11 @@
     }
   });
 
-  document.getElementById("openSettings").addEventListener("click", () => {
+  byId("openSettings").addEventListener("click", () => {
     ext.runtime.openOptionsPage();
   });
   // Quick setup is one short screen on the settings page.
-  document.getElementById("setupEasel").addEventListener("click", async () => {
+  byId("setupEasel").addEventListener("click", async () => {
     try {
       await ext.tabs.create({ url: ext.runtime.getURL("options/options.html#setup") });
       window.close();
@@ -146,27 +147,20 @@
     }
   });
 
+  // A new element with its properties set, in the order given.
+  const mk = (tag, props) => Object.assign(document.createElement(tag), props);
+
   function renderHealth(health) {
     list.replaceChildren();
     if (!health || typeof health !== "object" || !health.features) {
-      const li = document.createElement("li");
-      li.textContent = "Nothing checked yet";
-      list.append(li);
+      list.append(mk("li", { textContent: "Nothing checked yet" }));
       return;
     }
     for (const [id, f] of Object.entries(health.features)) {
-      const li = document.createElement("li");
-      const name = document.createElement("span");
-      name.textContent = (FEATURE_NAMES[id] || id) + ": ";
-      const state = document.createElement("span");
-      state.className = "state";
-      state.textContent = STATE_TEXT[f.state] || String(f.state);
-      li.append(name, state);
+      const li = mk("li");
+      li.append(mk("span", { textContent: (FEATURE_NAMES[id] || id) + ": " }), mk("span", { className: "state", textContent: STATE_TEXT[f.state] || String(f.state) }));
       if (f.state === "unsupported" && Array.isArray(f.missing) && f.missing.length) {
-        const why = document.createElement("div");
-        why.className = "help";
-        why.textContent = "Could not find: " + f.missing.join(", ");
-        li.append(why);
+        li.append(mk("div", { className: "help", textContent: "Could not find: " + f.missing.join(", ") }));
       }
       list.append(li);
     }
@@ -180,7 +174,7 @@
 
   // The widgets' own layout check, in plain words.
   function renderLayout(layout) {
-    document.getElementById("layoutState").textContent = CO.healthReport.layoutLine(layout);
+    byId("layoutState").textContent = CO.healthReport.layoutLine(layout);
   }
 
   ext.storage.onChanged.addListener((changes, areaName) => {
@@ -199,21 +193,13 @@
   showHealth().catch(() => renderHealth(null));
   // One click profile switching, with the same unsaved changes question
   // as the settings page.
-  const profileSelect = document.getElementById("profileSelect");
+  const profileSelect = byId("profileSelect");
   const profiles = CO.profiles.createStore(area, async () => (await store.load()).settings, (s) => store.save(s));
   async function showProfiles() {
     const [{ settings }, list] = await Promise.all([store.load(), profiles.list()]);
     profileSelect.replaceChildren();
-    const none = document.createElement("option");
-    none.value = "";
-    none.textContent = list.length ? "No profile" : "No profiles saved";
-    profileSelect.append(none);
-    for (const p of list) {
-      const o = document.createElement("option");
-      o.value = p.id;
-      o.textContent = p.name;
-      profileSelect.append(o);
-    }
+    profileSelect.append(mk("option", { value: "", textContent: list.length ? "No profile" : "No profiles saved" }));
+    for (const p of list) profileSelect.append(mk("option", { value: p.id, textContent: p.name }));
     profileSelect.value = list.some((p) => p.id === settings.profile.activeId) ? settings.profile.activeId : "";
     profileSelect.disabled = !list.length;
   }
@@ -235,10 +221,10 @@
   // The report is shown as well as copied, so it can still be copied by
   // hand where the clipboard is blocked.
   async function copyText(text, done) {
-    const box = document.getElementById("healthReportText");
+    const box = byId("healthReportText");
     box.value = text;
     box.hidden = false;
-    document.getElementById("reportLabel").hidden = false;
+    byId("reportLabel").hidden = false;
     try {
       await navigator.clipboard.writeText(text);
       popupStatus.textContent = done;
@@ -247,13 +233,13 @@
       popupStatus.textContent = "Select the report below and copy it.";
     }
   }
-  document.getElementById("copyReport").addEventListener("click", async () => {
+  byId("copyReport").addEventListener("click", async () => {
     const got = (await area.get([CO.KEYS.health, CO.KEYS.safeMode])) || {};
     await copyText(CO.healthReport.build({
       version: ext.runtime.getManifest().version, userAgent: navigator.userAgent, health: got[CO.KEYS.health], safe: got[CO.KEYS.safeMode] === true,
     }), "Health report copied.");
   });
-  document.getElementById("copyLayout").addEventListener("click", async () => {
+  byId("copyLayout").addEventListener("click", async () => {
     const got = (await area.get([CO.KEYS.layoutCheck])) || {};
     await copyText(CO.healthReport.buildLayout({
       version: ext.runtime.getManifest().version, userAgent: navigator.userAgent, layout: got[CO.KEYS.layoutCheck],

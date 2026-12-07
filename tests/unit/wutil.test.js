@@ -160,3 +160,24 @@ test("countdownParts splits the gap", () => {
   assert.deepEqual(plain(U.countdownParts(now - 61000, now)), { past: true, days: 0, hours: 0, minutes: 1, seconds: 1 });
   assert.deepEqual(plain(U.countdownParts(now, now)), { past: true, days: 0, hours: 0, minutes: 0, seconds: 0 });
 });
+
+// Stage 15: several lazy groups bring util.js, so it can load twice in one
+// page. The first copy stays, so privacy mode set on it still holds for
+// grades marked after the second load.
+test("util.js loaded a second time keeps privacy mode on", () => {
+  const fs = require("node:fs");
+  const path = require("node:path");
+  const vm = require("node:vm");
+  const { SRC } = require("../helpers/load.js");
+  const context = vm.createContext({ URL });
+  const run = (f) => vm.runInContext(fs.readFileSync(path.join(SRC, f), "utf8"), context);
+  ["core/ns.js", "core/colour.js", "widgets/util.js"].forEach(run);
+  const first = context.CO.wutil;
+  first.setPrivacy({ querySelectorAll: () => [] }, true);
+  run("widgets/util.js");
+  assert.equal(context.CO.wutil, first, "the second load left the first copy in place");
+  const attrs = {};
+  const el = { matches: () => false, setAttribute: (k, v) => { attrs[k] = v; }, removeAttribute: (k) => { delete attrs[k]; } };
+  context.CO.wutil.markPrivate(el);
+  assert.equal(attrs["aria-hidden"], "true", "a grade marked later is still hidden from screen readers");
+});

@@ -115,6 +115,10 @@
     rail.appendChild(railGrid);
     rail.hidden = true;
     const live = make(doc, "div", "visuallyHidden", null, { "aria-live": "polite", "data-co": "live" });
+    function announce(text) {
+      live.textContent = "";
+      win.setTimeout(() => { live.textContent = text; }, 30);
+    }
     frame.append(band, rail, live);
     root.appendChild(frame);
     doc.documentElement.appendChild(host);
@@ -181,6 +185,8 @@
         },
         api: CO.api,
         label: rec.label,
+        // Words for the polite live region.
+        announce,
         requestRender: () => render(),
         // A small count in the header bar, such as how many tasks are open.
         setBadge(text) {
@@ -869,10 +875,7 @@
       get look() { return look; },
       metrics, data, viewport, findItem, routeId, render, update, save, destroy, on, show, commit, motion, flip, rects,
       make: (...a) => make(doc, ...a),
-      announce(text) {
-        live.textContent = "";
-        win.setTimeout(() => { live.textContent = text; }, 30);
-      },
+      announce,
     };
     hook("attach", api);
     render();

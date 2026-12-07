@@ -30,39 +30,31 @@
     return r.ok;
   }
 
+  // A new element with its properties set, in the order given.
+  const mk = (tag, props) => Object.assign(document.createElement(tag), props);
+
   function button(text, label, onClick) {
-    const b = document.createElement("button");
-    b.type = "button";
-    b.textContent = text;
+    const b = mk("button", { type: "button", textContent: text });
     b.setAttribute("aria-label", label);
     b.addEventListener("click", () => Promise.resolve().then(onClick).catch((err) => say(err.message)));
     return b;
   }
 
   function badge(text) {
-    const s = document.createElement("span");
-    s.className = "badge";
-    s.textContent = text;
-    return s;
+    return mk("span", { className: "badge", textContent: text });
   }
 
   async function render() {
     const [{ settings }, list] = await Promise.all([store.load(), ps.list()]);
     listEl.replaceChildren();
     if (!list.length) {
-      const li = document.createElement("li");
-      li.className = "help";
-      li.textContent = "No profiles yet. Save your current setup to make one.";
-      listEl.append(li);
+      listEl.append(mk("li", { className: "help", textContent: "No profiles yet. Save your current setup to make one." }));
       return;
     }
     for (const p of list) {
-      const li = document.createElement("li");
-      li.className = "profile";
+      const li = mk("li", { className: "profile" });
       li.dataset.id = p.id;
-      const name = document.createElement("strong");
-      name.textContent = p.name;
-      li.append(name);
+      li.append(mk("strong", { textContent: p.name }));
       if (settings.profile.activeId === p.id) {
         li.append(" ", badge("Active"));
         if (CO.profiles.diff(settings, p.settings).length) li.append(" ", badge("Modified"));

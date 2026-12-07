@@ -16,28 +16,19 @@
     }
   }
 
+  // A new element with its properties set, in the order given.
+  const mk = (tag, props) => Object.assign(document.createElement(tag), props);
+
   async function render() {
     const entries = await log.list();
     if (!entries.length) {
-      const li = document.createElement("li");
-      li.className = "help empty";
-      li.textContent = "Nothing has left your device";
-      list.replaceChildren(li);
+      list.replaceChildren(mk("li", { className: "help empty", textContent: "Nothing has left your device" }));
       return;
     }
     list.replaceChildren(...entries.map((e) => {
-      const li = document.createElement("li");
-      li.className = "entry";
-      const time = document.createElement("span");
-      time.className = "when";
-      time.textContent = when(e.t);
-      const host = document.createElement("strong");
-      host.className = "host";
-      host.textContent = e.host;
-      const purpose = document.createElement("span");
-      purpose.className = "purpose";
-      purpose.textContent = ", " + e.purpose;
-      li.append(time, host, purpose);
+      const li = mk("li", { className: "entry" });
+      li.append(mk("span", { className: "when", textContent: when(e.t) }), mk("strong", { className: "host", textContent: e.host }),
+        mk("span", { className: "purpose", textContent: ", " + e.purpose }));
       return li;
     }));
   }
