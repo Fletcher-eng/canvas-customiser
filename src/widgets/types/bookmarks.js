@@ -15,26 +15,15 @@
     fields: [],
     create(ctx) {
       const doc = ctx.doc;
-      const el = CO.wutil.make(doc, "div", "quickLinks");
-      const list = CO.wutil.make(doc, "ul", "linkList");
+      const make = (...a) => CO.wutil.make(doc, ...a);
+      const el = make("div", "quickLinks");
+      const list = make("ul", "linkList");
       // Only shown in edit mode, by the overlay's editing class.
-      const add = CO.wutil.make(doc, "form", "addLink");
-      const title = doc.createElement("input");
-      title.type = "text";
-      title.maxLength = 60;
-      title.placeholder = "Title";
-      title.setAttribute("aria-label", "Link title");
-      const url = doc.createElement("input");
-      url.type = "text";
-      url.maxLength = CO.schema.MAX_BOOKMARK_URL;
-      url.placeholder = "https:// or /path";
-      url.setAttribute("aria-label", "Link address");
-      const button = doc.createElement("button");
-      button.type = "submit";
-      button.className = "btn";
-      button.textContent = "Add link";
-      const note = CO.wutil.make(doc, "p", "linkNote muted");
-      note.setAttribute("role", "status");
+      const add = make("form", "addLink");
+      const title = make("input", "", null, { type: "text", maxlength: 60, placeholder: "Title", "aria-label": "Link title" });
+      const url = make("input", "", null, { type: "text", maxlength: CO.schema.MAX_BOOKMARK_URL, placeholder: "https:// or /path", "aria-label": "Link address" });
+      const button = make("button", "btn", "Add link", { type: "submit" });
+      const note = make("p", "linkNote muted", null, { role: "status" });
       add.append(title, url, button, note);
       el.append(list, add);
       let bookmarks = [];
@@ -42,18 +31,15 @@
       function draw() {
         const items = bookmarks.filter((b) => CO.schema.validBookmarkUrl(b.url));
         if (!items.length) {
-          const li = CO.wutil.make(doc, "li", "muted", "No links yet. Add them in edit mode or in settings.");
-          list.replaceChildren(li);
+          list.replaceChildren(make("li", "muted", "No links yet. Add them in edit mode or in settings."));
           return;
         }
         list.replaceChildren(...items.map((b) => {
-          const li = doc.createElement("li");
-          const a = CO.wutil.make(doc, "a", "quickLink");
+          const li = make("li");
+          const a = make("a", "quickLink");
           a.href = b.url;
           // The title is in a span so it can shrink and wrap inside the chip.
-          const words = doc.createElement("span");
-          words.textContent = b.title;
-          a.append(W.icon(doc, "bookmarks"), words);
+          a.append(W.icon(doc, "bookmarks"), make("span", "", b.title));
           li.appendChild(a);
           return li;
         }));

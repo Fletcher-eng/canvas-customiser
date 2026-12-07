@@ -67,13 +67,9 @@
 
   W.errorBox = function errorBox(doc, text, retry) {
     const box = doc.createElement("div");
-    const p = CO.wutil.make(doc, "p", "muted", text);
-    const b = doc.createElement("button");
-    b.type = "button";
-    b.className = "btn";
-    b.textContent = "Try again";
+    const b = CO.wutil.make(doc, "button", "btn", "Try again", { type: "button" });
     b.addEventListener("click", retry);
-    box.append(p, b);
+    box.append(CO.wutil.make(doc, "p", "muted", text), b);
     return box;
   };
 
@@ -100,7 +96,8 @@
     ],
     create(ctx) {
       const doc = ctx.doc;
-      const el = doc.createElement("div");
+      const make = (...a) => CO.wutil.make(doc, ...a);
+      const el = make("div");
       let config = ctx.config;
       let last = { loading: true };
       let pics = {};
@@ -108,35 +105,24 @@
       function card(c, colours) {
         const id = String(c.id);
         const link = /^\d+$/.test(id);
-        const a = doc.createElement(link ? "a" : "div");
-        a.className = "card";
+        const a = make(link ? "a" : "div", "card");
         if (link) a.href = "/courses/" + id;
-        const swatch = CO.wutil.make(doc, "div", "swatch");
+        const swatch = make("div", "swatch", null, { "aria-hidden": "true" });
         // The course colour under a soft light and shade, like a card header.
         swatch.style.backgroundColor = CO.wutil.courseColour(c, colours);
-        swatch.setAttribute("aria-hidden", "true");
         const pic = !config.condensed && pics[id];
         if (pic) {
           swatch.classList.add("pic");
-          const cv = doc.createElement("canvas");
-          cv.width = pic.w;
-          cv.height = pic.h;
+          const cv = make("canvas", "", null, { width: pic.w, height: pic.h });
           swatch.appendChild(cv);
           bitmapOf(id, pic).then((b) => cv.getContext("2d").drawImage(b, 0, 0, cv.width, cv.height), () => swatch.classList.remove("pic"));
         }
-        const text = CO.wutil.make(doc, "div", "cardText");
-        const name = CO.wutil.make(doc, "span", "cardName", displayName(c));
-        text.appendChild(name);
-        if (typeof c.course_code === "string" && c.course_code) {
-          const code = CO.wutil.make(doc, "span", "cardCode", c.course_code);
-          text.appendChild(code);
-        }
+        const text = make("div", "cardText");
+        text.appendChild(make("span", "cardName", displayName(c)));
+        if (typeof c.course_code === "string" && c.course_code) text.appendChild(make("span", "cardCode", c.course_code));
         if (config.showGrades) {
           const g = CO.wutil.gradeText(c, config.gradeType);
-          const badge = CO.wutil.markPrivate(doc.createElement("span"));
-          badge.className = "badge" + (config.showGrades === "hover" ? " onPoint" : "");
-          badge.textContent = g.text;
-          text.appendChild(badge);
+          text.appendChild(CO.wutil.markPrivate(make("span", "badge" + (config.showGrades === "hover" ? " onPoint" : ""), g.text)));
         }
         a.append(swatch, text);
         return a;
@@ -156,11 +142,10 @@
         // The classes To do may show with nothing due ("all classes").
         W.known = list.map((c) => [String(c.id), displayName(c)]);
         if (!list.length) {
-          const p = CO.wutil.make(doc, "p", "muted", "No active courses");
-          el.replaceChildren(p);
+          el.replaceChildren(make("p", "muted", "No active courses"));
           return;
         }
-        const grid = CO.wutil.make(doc, "div", "cards" + (config.condensed ? " condensed" : ""));
+        const grid = make("div", "cards" + (config.condensed ? " condensed" : ""));
         // A variable and not an inline grid template, so a narrow widget can
         // still step down to two columns in CSS.
         grid.style.setProperty("--cols", String(config.columns));

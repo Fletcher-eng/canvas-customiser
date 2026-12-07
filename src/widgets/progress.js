@@ -23,16 +23,17 @@
     const [value, label] = p.split("=");
     return { value: value === "true" ? true : value === "false" ? false : value, label };
   });
+  const CP = "Class progress";
   // The To do widget's own settings for progress and the list. The registry
   // keeps only these values, so junk in saved config falls back to these
   // defaults. "look" means "follow the widget look" (Calm off, Vivid on).
   const FIELDS = [
-    { key: "progress", group: "Class progress", quick: { label: "Add class progress", value: "on" }, label: "Class progress", kind: "select", options: o("look=Match the look", "on=On", "off=Off") },
-    { key: "shape", group: "Class progress", label: "Ring style", kind: "select", options: o("look=Match the look", "ring=Ring", "donut=Donut with number", "square=Filling square", "bar=Bar", "dots=Dots", "rings=One ring per class", "none=Numbers only") },
-    { key: "showFor", group: "Class progress", label: "Show for", kind: "select", options: o("open=Classes with open tasks", "all=All classes") },
-    { key: "count", group: "Class progress", label: "Count toward progress", kind: "select", options: o("all=All items", "points=Only items with points") },
-    { key: "timeframe", group: "Class progress", label: "Timeframe", kind: "select", options: o("today=Today", "3days=Next 3 days", "week=This week", "2weeks=Next 2 weeks", "month=This month") },
-    { key: "streak", group: "Class progress", label: "Streak", kind: "checkbox" },
+    { key: "progress", group: CP, quick: { label: "Add class progress", value: "on" }, label: "Class progress", kind: "select", options: o("look=Match the look", "on=On", "off=Off") },
+    { key: "shape", group: CP, label: "Ring style", kind: "select", options: o("look=Match the look", "ring=Ring", "donut=Donut with number", "square=Filling square", "bar=Bar", "dots=Dots", "rings=One ring per class", "none=Numbers only") },
+    { key: "showFor", group: CP, label: "Show for", kind: "select", options: o("open=Classes with open tasks", "all=All classes") },
+    { key: "count", group: CP, label: "Count toward progress", kind: "select", options: o("all=All items", "points=Only items with points") },
+    { key: "timeframe", group: CP, label: "Timeframe", kind: "select", options: o("today=Today", "3days=Next 3 days", "week=This week", "2weeks=Next 2 weeks", "month=This month") },
+    { key: "streak", group: CP, label: "Streak", kind: "checkbox" },
     { key: "groupBy", group: "List", label: "Group by", kind: "select", options: o("day=Day", "class=Class", "none=Nothing") },
     { key: "dueFormat", group: "List", label: "Due as", kind: "select", options: o("relative=In 2 days", "date=Date and time") },
     { key: "urgent", group: "List", label: "Highlight urgent items", kind: "checkbox" },

@@ -80,29 +80,25 @@
     ],
     create(ctx) {
       const doc = ctx.doc;
-      const make = (tag, cls, text) => CO.wutil.make(doc, tag, cls, text);
+      const make = (...a) => CO.wutil.make(doc, ...a);
       const el = make("div", "todo");
       const strip = make("div", "progStrip");
       strip.hidden = true;
       const mine = make("div");
       const canvas = make("div");
       const addRow = make("form", "addRow");
-      const input = make("input");
-      input.type = "text";
-      input.maxLength = MAX_TASK_TEXT;
-      input.placeholder = "New task";
-      input.setAttribute("aria-label", "New task");
-      const add = make("button", "btn", "Add");
-      add.type = "submit";
+      const input = make("input", "", null, { type: "text", maxlength: MAX_TASK_TEXT, placeholder: "New task", "aria-label": "New task" });
+      const add = make("button", "btn", "Add", { type: "submit" });
       addRow.append(input, add);
       el.append(strip, mine, canvas, addRow);
       let config = ctx.config;
       let state = { loading: true };
       let feed = { events: [] };
-      const timeFmt = new Intl.DateTimeFormat(undefined, { hour: "numeric", minute: "2-digit" });
-      const dayFmt = new Intl.DateTimeFormat(undefined, { weekday: "short" });
-      const dateFmt = new Intl.DateTimeFormat(undefined, { day: "numeric", month: "short" });
-      const fullFmt = new Intl.DateTimeFormat(undefined, { weekday: "long", day: "numeric", month: "long", hour: "numeric", minute: "2-digit" });
+      const fmt = (o) => new Intl.DateTimeFormat(undefined, o);
+      const timeFmt = fmt({ hour: "numeric", minute: "2-digit" });
+      const dayFmt = fmt({ weekday: "short" });
+      const dateFmt = fmt({ day: "numeric", month: "short" });
+      const fullFmt = fmt({ weekday: "long", day: "numeric", month: "long", hour: "numeric", minute: "2-digit" });
       const relFmt = new Intl.RelativeTimeFormat(undefined, { numeric: "auto" });
       // The class the strip is filtering the list to, if any.
       let only = null;
@@ -120,6 +116,10 @@
 
       const progressOn = () => config.progress === "on" || (config.progress === "look" && W.look().progress === true);
       const name = (item) => (item.courseId ? W.courseName(item.courseId, item.courseName) : item.courseName);
+      const colour = (item) => (item.courseId ? W.colourFor(item.courseId) : "var(--co-accent, #0374b5)");
+      const kindIcon = (item) => W.icon(doc, KIND_ICON[item.kind] || "todo");
+      const kindWords = (item) => KIND_WORDS[item.kind] || "To do";
+      const dot = () => make("span", "todoDot", null, { "aria-hidden": "true" });
 
       // The due time in a few words: the time today and tomorrow, the day
       // name this week, the date after that.
@@ -141,10 +141,8 @@
 
       function check(label, checked, onChange) {
         const wrap = make("span", "cb");
-        const box = make("input");
-        box.type = "checkbox";
+        const box = make("input", "", null, { type: "checkbox", "aria-label": label });
         box.checked = checked;
-        box.setAttribute("aria-label", label);
         const tick = W.svgEl(doc, "svg", { viewBox: "0 0 20 20", "aria-hidden": "true", focusable: "false" });
         tick.appendChild(W.svgEl(doc, "path", { d: "M5.5 10.5l3 3 6-7" }));
         wrap.append(box, tick);
@@ -178,9 +176,7 @@
           const words = make("span", "todoTitle");
           words.appendChild(make("span", "todoText", t.text));
           main.appendChild(words);
-          const remove = make("button", "btn", "Remove");
-          remove.type = "button";
-          remove.setAttribute("aria-label", "Remove " + t.text);
+          const remove = make("button", "btn", "Remove", { type: "button", "aria-label": "Remove " + t.text });
           remove.addEventListener("click", () => {
             const next = data();
             next.tasks = next.tasks.filter((x) => x.id !== t.id);
@@ -251,28 +247,26 @@
         const box = el.closest(".box");
         if (!box) return;
         if (!peek) {
-          peek = make("div", "peek");
-          peek.dataset.co = "peek";
           // The same words are in the row itself; this is a closer look.
-          peek.setAttribute("aria-hidden", "true");
+          peek = make("div", "peek", null, { "data-co": "peek", "aria-hidden": "true" });
           peek.addEventListener("pointerenter", () => clearTimeout(hideTimer));
           peek.addEventListener("pointerleave", () => hidePeek());
         }
         if (peekFor !== item.key) {
           peekFor = item.key;
           const kind = make("div", "peekKind");
-          kind.append(W.icon(doc, KIND_ICON[item.kind] || "todo"), make("span", "", KIND_WORDS[item.kind] || "To do"));
+          kind.append(kindIcon(item), make("span", "", kindWords(item)));
           const parts = [kind, make("div", "peekTitle", item.title)];
           if (item.courseName) {
             const c = make("div", "peekRow");
-            const dot = make("span", "todoDot");
-            dot.style.setProperty("--dot", item.courseId ? W.colourFor(item.courseId) : "var(--co-accent, #0374b5)");
-            c.append(dot, make("span", "", name(item)));
+            const d = make("span", "todoDot");
+            d.style.setProperty("--dot", colour(item));
+            c.append(d, make("span", "", name(item)));
             parts.push(c);
           }
           const ms = Date.parse(item.dueAt);
           parts.push(make("div", "peekRow", Number.isFinite(ms) ? "Due " + fullFmt.format(new Date(ms)) : "No due date"));
-          if (item.points !== null && item.points !== undefined) parts.push(make("div", "peekRow", pointsText(item.points)));
+          if (pointsText(item.points)) parts.push(make("div", "peekRow", pointsText(item.points)));
           const u = CO.wutil.urgency(item.dueAt, Date.now());
           if (BADGE[u]) {
             const b = make("span", "badge", group === "week" ? "This week" : group === "tomorrow" ? "Tomorrow" : BADGE[u]);
@@ -311,28 +305,20 @@
         const u = CO.wutil.urgency(item.dueAt, now);
         const li = make("li", "todoRow urgency-" + u + (done ? " done" : ""));
         li.dataset.key = item.key;
-        li.style.setProperty("--dot", item.courseId ? W.colourFor(item.courseId) : "var(--co-accent, #0374b5)");
+        li.style.setProperty("--dot", colour(item));
         const main = make("div", "todoMain");
         const title = make(item.path ? "a" : "span", "todoTitle");
         title.appendChild(make("span", "todoText", item.title));
         if (item.path) title.href = item.path;
         const kind = make("span", "todoKind");
-        kind.appendChild(W.icon(doc, KIND_ICON[item.kind] || "todo"));
-        kind.title = KIND_WORDS[item.kind] || "To do";
+        kind.appendChild(kindIcon(item));
+        kind.title = kindWords(item);
         const meta = make("div", "todoMeta");
-        if (item.courseName) {
-          const dot = make("span", "todoDot");
-          dot.setAttribute("aria-hidden", "true");
-          meta.append(dot, make("span", "todoCourse", name(item)));
-        }
+        if (item.courseName) meta.append(dot(), make("span", "todoCourse", name(item)));
         const when = whenText(item, group);
         if (when) meta.appendChild(make("span", "todoWhen", (item.courseName ? "· " : "") + when));
         // Chips have no meta line, so the dot sits by the title there.
-        if (config.view === "chips") {
-          const dot = make("span", "todoDot");
-          dot.setAttribute("aria-hidden", "true");
-          main.appendChild(dot);
-        }
+        if (config.view === "chips") main.appendChild(dot());
         main.append(title, meta);
         li.append(check("Done: " + item.title, done, (on) => {
           const next = data();
@@ -351,7 +337,7 @@
         const side = make("div", "todoSide");
         if (item.calendar) side.appendChild(make("span", "badge tagCalendar", "Calendar"));
         if (BADGE[u]) side.appendChild(make("span", "badge", BADGE[u]));
-        if (item.points !== null && item.points !== undefined) side.appendChild(make("span", "todoPts", pointsText(item.points)));
+        if (pointsText(item.points)) side.appendChild(make("span", "todoPts", pointsText(item.points)));
         if (side.childNodes.length) li.appendChild(side);
         const open = () => showPeek(li, item, group);
         li.addEventListener("pointerenter", open);
@@ -374,15 +360,11 @@
         }
         const items = all.map((i) => ({ ...i, courseName: name(i), done: i.canvasDone || doneKeys[i.key] !== undefined }));
         const parts = [];
-        const tip = make("p", "progTip");
-        tip.setAttribute("aria-hidden", "true");
+        const tip = make("p", "progTip", null, { "aria-hidden": "true" });
         if (on) {
           const list = P.count(items, { now, timeframe: config.timeframe, count: config.count, missing: config.missing, showFor: config.showFor, names: W.known });
           const kind = config.shape === "look" ? W.look().ringShape || "ring" : config.shape;
-          const row = make("div", "progList");
-          row.dataset.shape = kind;
-          row.setAttribute("role", "group");
-          row.setAttribute("aria-label", "Class progress, pick a class to show only its tasks");
+          const row = make("div", "progList", null, { "data-shape": kind, role: "group", "aria-label": "Class progress, pick a class to show only its tasks" });
           if (only && !list.some((c) => c.courseId === only)) only = null;
           const rings = kind === "rings" ? P.ringsOf(list) : null;
           // Classes folded into the grey Other ring get a grey key too.
@@ -394,19 +376,12 @@
             done += c.done;
             total += c.total;
             const words = P.label(c, config.timeframe);
-            const b = make("button", "prog");
-            b.type = "button";
-            b.title = words;
-            b.setAttribute("aria-label", words);
-            b.setAttribute("aria-pressed", String(only === c.courseId));
+            const b = make("button", "prog", null, { type: "button", title: words, "aria-label": words, "aria-pressed": only === c.courseId });
             if (!merged.has(c.courseId)) b.style.setProperty("--dot", W.colourFor(c.courseId));
             const s = P.build(doc, P.shape(kind, c.done, c.total));
             if (s) b.appendChild(s);
-            const nm = make("span", "progName", c.name);
-            const num = make("span", "progNum", rings ? c.done + " of " + c.total : c.done + "/" + c.total);
-            nm.setAttribute("aria-hidden", "true");
-            num.setAttribute("aria-hidden", "true");
-            b.append(nm, num);
+            const hide = { "aria-hidden": "true" };
+            b.append(make("span", "progName", c.name, hide), make("span", "progNum", rings ? c.done + " of " + c.total : c.done + "/" + c.total, hide));
             b.addEventListener("click", () => {
               only = only === c.courseId ? null : c.courseId;
               drawCanvas();
@@ -434,9 +409,7 @@
           }
           const chip = make("div", "streak");
           chip.appendChild(make("span", "streakText", "Streak: " + P.streakText(r.shown)));
-          const reset = make("button", "btn streakReset", "Reset");
-          reset.type = "button";
-          reset.setAttribute("aria-label", "Reset streak");
+          const reset = make("button", "btn streakReset", "Reset", { type: "button", "aria-label": "Reset streak" });
           reset.addEventListener("click", () => {
             const next = data();
             next.streak = { days: 0, through: Math.round(shiftDays(0).getTime() / 86400000) - 1 };
@@ -453,9 +426,7 @@
       // names every ring. Rings glide from their last share only when the
       // look's ring animation is on and the system allows motion.
       function donutOf(rings) {
-        const wrap = make("div", "pDonutWrap");
-        wrap.setAttribute("role", "img");
-        wrap.setAttribute("aria-label", P.donutLabel(rings, config.timeframe));
+        const wrap = make("div", "pDonutWrap", null, { role: "img", "aria-label": P.donutLabel(rings, config.timeframe) });
         const svg = P.build(doc, P.donut(rings, rings.rings.map((r) => (r.other ? "" : W.colourFor(r.courseId)))));
         wrap.appendChild(svg);
         const win = doc.defaultView;

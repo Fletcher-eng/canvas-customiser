@@ -13,7 +13,7 @@ const { loadCO, plain } = require("./load.js");
 
 const OUT = path.resolve(process.argv[2] || path.join(__dirname, "..", "..", "docs", "store"));
 const CO = loadCO(["core/ns.js", "core/colour.js", "config/selectors.js", "core/tokens.js", "core/darkPresets.js", "core/schedule.js",
-  "core/gradient.js", "core/keys.js", "config/schema.js", "core/themes.js", "core/themeLib.js", "options/galleryThemes.js", "widgets/looks.js"]);
+  "core/gradient.js", "core/keys.js", "config/schema.js", "core/themes.js", "core/themeLib.js", "options/galleryThemes.js", "widgets/looks.js", "options/lookFiles.js"]);
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 // A gallery theme as the settings Use would save, plus anything extra.

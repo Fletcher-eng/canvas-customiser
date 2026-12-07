@@ -5,7 +5,7 @@ const test = require("node:test");
 const assert = require("node:assert/strict");
 const { loadCO, plain } = require("../helpers/load.js");
 
-const CO = loadCO(["core/ns.js", "core/colour.js", "widgets/looks.js"]);
+const CO = loadCO(["core/ns.js", "core/colour.js", "widgets/looks.js", "options/lookFiles.js"]);
 const L = CO.widgetLooks;
 
 test("every look is a full bundle of every field plus the shared settings", () => {

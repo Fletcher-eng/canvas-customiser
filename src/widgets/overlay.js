@@ -30,19 +30,10 @@
   // The rail sticks this far below the top of the window.
   const STICK = 16;
 
-  const make = (doc, tag, cls, text) => CO.wutil.make(doc, tag, cls, text);
-
-  function applyStyles(root, doc) {
-    try {
-      const sheet = new CSSStyleSheet();
-      sheet.replaceSync(CO.widgetStyles);
-      root.adoptedStyleSheets = [sheet];
-    } catch (_) {
-      const style = doc.createElement("style");
-      style.textContent = CO.widgetStyles;
-      root.appendChild(style);
-    }
-  }
+  const make = (...a) => CO.wutil.make(...a);
+  // Customise mode lives in editMode.js; each of its hooks is called only
+  // when that file is loaded.
+  const hook = (name, ...args) => (W.edit && typeof W.edit[name] === "function" ? W.edit[name](...args) : undefined);
 
   function columnsFor(width) {
     return width < 640 ? 1 : width < 1000 ? 6 : 12;
@@ -109,29 +100,21 @@
 
     const host = doc.createElement("div");
     host.id = "coWidgetsHost";
-    host.style.cssText = "position:absolute!important;top:0!important;left:0!important;width:100%!important;height:0!important;"
-      + "overflow:visible!important;pointer-events:none!important;z-index:1000!important;display:block!important;"
-      + "margin:0!important;padding:0!important;border:0!important;background:none!important;transform:none!important;";
+    host.style.cssText = CO.wutil.important("position:absolute;top:0;left:0;width:100%;height:0;"
+      + "overflow:visible;pointer-events:none;z-index:1000;display:block;"
+      + "margin:0;padding:0;border:0;background:none;transform:none;");
     const root = CO.attachRoot(host);
-    applyStyles(root, doc);
+    CO.wutil.adopt(root, doc, CO.widgetStyles);
     const frame = make(doc, "div", "frame");
-    const band = make(doc, "div", "band");
-    band.dataset.co = "band";
-    const grid = make(doc, "div", "grid");
-    grid.dataset.co = "grid";
+    const band = make(doc, "div", "band", null, { "data-co": "band" });
+    const grid = make(doc, "div", "grid", null, { "data-co": "grid" });
     band.appendChild(grid);
     // The rail: its own column of widgets at the right of the content.
-    const rail = make(doc, "div", "band rail");
-    rail.dataset.co = "rail";
-    rail.setAttribute("aria-label", "Widget rail");
-    rail.setAttribute("role", "group");
-    const railGrid = make(doc, "div", "grid");
-    railGrid.dataset.co = "railGrid";
+    const rail = make(doc, "div", "band rail", null, { "data-co": "rail", "aria-label": "Widget rail", role: "group" });
+    const railGrid = make(doc, "div", "grid", null, { "data-co": "railGrid" });
     rail.appendChild(railGrid);
     rail.hidden = true;
-    const live = make(doc, "div", "visuallyHidden");
-    live.setAttribute("aria-live", "polite");
-    live.dataset.co = "live";
+    const live = make(doc, "div", "visuallyHidden", null, { "aria-live": "polite", "data-co": "live" });
     frame.append(band, rail, live);
     root.appendChild(frame);
     doc.documentElement.appendChild(host);
@@ -233,12 +216,7 @@
       const own = item.config && typeof item.config.label === "string" ? item.config.label.trim().slice(0, 40) : "";
       const same = [...boxes.values()].filter((r) => r.type === item.type).length;
       const label = own ? base + ": " + own : same ? base + " " + (same + 1) : base;
-      const el = make(doc, "section", "box");
-      el.dataset.co = "widget";
-      el.dataset.id = item.id;
-      el.dataset.type = item.type;
-      el.setAttribute("role", "region");
-      el.setAttribute("aria-label", label);
+      const el = make(doc, "section", "box", null, { "data-co": "widget", "data-id": item.id, "data-type": item.type, role: "region", "aria-label": label });
       const bar = make(doc, "div", "bar");
       const badge = make(doc, "span", "typeIcon");
       badge.appendChild(W.icon(doc, def ? item.type : "unknown"));
@@ -249,7 +227,7 @@
       const rec = { id: item.id, type: item.type, el, bar, body, title, label, def, instance: null, configSig: JSON.stringify(item.config) };
       if (def) createWidget(rec, item, def);
       else body.appendChild(make(doc, "p", "placeholder", "This widget type is not known: " + item.type));
-      if (W.edit && typeof W.edit.decorate === "function") W.edit.decorate(rec, api);
+      hook("decorate", rec, api);
       grid.appendChild(el);
       return rec;
     }
@@ -289,11 +267,11 @@
     }
 
     function isHidden() {
-      return Boolean(W.edit && W.edit.isHidden && W.edit.isHidden());
+      return Boolean(hook("isHidden"));
     }
 
     function editing() {
-      return Boolean(W.edit && W.edit.isEditing && W.edit.isEditing());
+      return Boolean(hook("isEditing"));
     }
 
     // Saved positions are tidied once on the full list: overlaps from an old
@@ -337,6 +315,18 @@
       }
     }
 
+    // Puts each box in its grid and cell, leaving out those skip names.
+    function lay(bandList, railList, skip) {
+      for (const [zone, list] of [[grid, bandList], [railGrid, railList]]) {
+        for (const c of list) {
+          const rec = boxes.get(c.id);
+          if (!rec || skip(rec)) continue;
+          if (rec.el.parentNode !== zone) zone.appendChild(rec.el);
+          place(rec.el, c);
+        }
+      }
+    }
+
     function rects() {
       const out = new Map();
       for (const rec of boxes.values()) out.set(rec.id, rec.el.getBoundingClientRect());
@@ -349,14 +339,7 @@
     function show(layouts, opts = {}) {
       const before = opts.first || rects();
       const two = Array.isArray(layouts) ? { band: layouts, rail: railView } : layouts;
-      for (const [zone, list] of [[grid, two.band], [railGrid, two.rail]]) {
-        for (const c of list) {
-          const rec = boxes.get(c.id);
-          if (!rec || (opts.keep && opts.keep === rec.id)) continue;
-          if (rec.el.parentNode !== zone) zone.appendChild(rec.el);
-          place(rec.el, c);
-        }
-      }
+      lay(two.band, two.rail, (rec) => opts.keep && opts.keep === rec.id);
       sizeAll(two.band, two.rail);
       flip(before, opts.ms, opts.easing);
     }
@@ -391,21 +374,24 @@
       sizeGrid(railGrid, 1, rn);
       rail.dataset.rows = String(rn);
       pushPage(heightOf(n), railOn ? heightOf(rn) : 0);
-      if (W.edit && typeof W.edit.afterLayout === "function") W.edit.afterLayout(api, layout, n, rlayout, rn);
+      hook("afterLayout", api, layout, n, rlayout, rn);
       stick();
     }
 
     // Canvas's content area, or the first fallback anchor that is on the
     // page. Each is a selector from the config, never guessed here.
+    function find(key) {
+      try {
+        const e = CO.selectors.elements[key];
+        return e && e.css ? doc.querySelector(e.css) : null;
+      } catch (_) {
+        return null;
+      }
+    }
+
     function contentEl() {
       for (const key of ANCHORS) {
-        const e = CO.selectors.elements[key];
-        let el = null;
-        try {
-          el = e && e.css ? doc.querySelector(e.css) : null;
-        } catch (_) {
-          el = null;
-        }
+        const el = find(key);
         if (el && el.getClientRects().length) {
           anchorKey = key;
           return el;
@@ -632,10 +618,7 @@
       const L = CO.widgetLooks;
       for (const [k, v] of Object.entries(L.frameAttrs(look))) frame.dataset[k] = v;
       const a = L.anims(look, lvl);
-      frame.dataset.aEnter = a.enter ? "1" : "0";
-      frame.dataset.aLift = a.lift ? "1" : "0";
-      frame.dataset.aCount = a.countUp ? "1" : "0";
-      frame.dataset.aRing = a.ringAnim ? "1" : "0";
+      for (const [k, v] of [["aEnter", a.enter], ["aLift", a.lift], ["aCount", a.countUp], ["aRing", a.ringAnim]]) frame.dataset[k] = v ? "1" : "0";
       const accent = L.accentCss(look);
       if (accent) frame.style.setProperty("--wa", accent);
       else frame.style.removeProperty("--wa");
@@ -664,7 +647,7 @@
     function render(opts = {}) {
       // A drag shows its own preview; a resize or a timer must not snap
       // the other widgets back to the saved layout halfway through it.
-      if (W.edit && W.edit.isBusy && W.edit.isBusy()) {
+      if (hook("isBusy")) {
         positionBand();
         return;
       }
@@ -728,14 +711,7 @@
         paintBox(rec, item);
         rec.rail = Boolean(item.rail);
       }
-      for (const [zone, list] of [[grid, view], [railGrid, railView]]) {
-        for (const c of list) {
-          const rec = boxes.get(c.id);
-          if (!rec || rec.dragging) continue;
-          if (rec.el.parentNode !== zone) zone.appendChild(rec.el);
-          place(rec.el, c);
-        }
-      }
+      lay(view, railView, (rec) => rec.dragging);
       positionBand();
       sizeAll(view, railView);
       // New boxes rise in, one after another in reading order, the rail last.
@@ -749,7 +725,7 @@
       firstRender = false;
       capLoops();
       if (W.layoutCheck) check.soon();
-      if (W.edit && typeof W.edit.afterRender === "function") W.edit.afterRender(api, rid);
+      hook("afterRender", api, rid);
     }
 
     function update(next) {
@@ -815,7 +791,7 @@
     function destroy() {
       for (const rec of [...boxes.values()]) destroyBox(rec);
       for (const fn of cleanups.splice(0)) fn();
-      if (W.edit && typeof W.edit.detach === "function") W.edit.detach(api);
+      hook("detach", api);
       spacer.clear();
       spacerCss = "";
       reserved = 0;
@@ -844,12 +820,7 @@
       const watched = new Set();
       const watch = () => {
         for (const key of ["content", "wrapper"]) {
-          let el = null;
-          try {
-            el = doc.querySelector(CO.selectors.elements[key].css);
-          } catch (_) {
-            el = null;
-          }
+          const el = find(key);
           if (el && !watched.has(el)) {
             watched.add(el);
             ro.observe(el);
@@ -897,13 +868,13 @@
       get columns() { return columns; },
       get look() { return look; },
       metrics, data, viewport, findItem, routeId, render, update, save, destroy, on, show, commit, motion, flip, rects,
-      make: (tag, cls, text) => make(doc, tag, cls, text),
+      make: (...a) => make(doc, ...a),
       announce(text) {
         live.textContent = "";
         win.setTimeout(() => { live.textContent = text; }, 30);
       },
     };
-    if (W.edit && typeof W.edit.attach === "function") W.edit.attach(api);
+    hook("attach", api);
     render();
     return api;
   }

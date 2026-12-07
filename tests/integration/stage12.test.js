@@ -446,14 +446,9 @@ test("the drawer holds nothing that runs code, reaches a new site, imports, rese
   const { page } = await openPage(env, base + "/");
   const frame = await openFromDock(page);
   await frame.getByRole("tab", { name: "Other" }).click();
-  const state = () => frame.evaluate((sels) => sels.map((sel) => {
-    const el = document.querySelector(sel);
-    const box = el.closest("[data-full-only]");
-    const focusable = [...box.querySelectorAll("button, input, textarea, select, a[href]")];
-    for (const f of focusable) f.focus();
-    return [sel, box.hidden, box.inert, el.getClientRects().length, focusable.some((f) => document.activeElement === f)];
-  }), RISKY);
-  for (const [sel, hidden, inert, rects, focused] of await state()) assert.deepEqual([hidden, inert, rects, focused], [true, true, 0, false], sel);
+  // The build leaves those sections out of the panel's page, so none of them is there at all.
+  const state = () => frame.evaluate((sels) => [sels.filter((sel) => document.querySelector(sel)), document.querySelectorAll("[data-full-only]").length], RISKY);
+  assert.deepEqual(await state(), [[], 0]);
   assert.equal(await frame.getByRole("button", { name: /Reset everything|Import|Turn on custom JavaScript/ }).count(), 0);
   // One line says where they are, with a way there.
   assert.match(await frame.locator(".embedMore .help").textContent(), /live in the full settings\.$/);
@@ -462,7 +457,7 @@ test("the drawer holds nothing that runs code, reaches a new site, imports, rese
   await frame.getByRole("tab", { name: "Other" }).focus();
   for (let i = 0; i < 80; i++) {
     await page.keyboard.press("Tab");
-    const inRisky = await frame.evaluate(() => Boolean(document.activeElement && document.activeElement.closest("[data-full-only]")));
+    const inRisky = await frame.evaluate((sels) => Boolean(document.activeElement && sels.some((sel) => document.activeElement.closest(sel))), RISKY);
     assert.equal(inRisky, false);
   }
   await page.close();

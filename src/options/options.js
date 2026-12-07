@@ -12,6 +12,12 @@
   const statusEl = document.getElementById("status");
   const rowsEl = document.getElementById("colourRows");
   const seedBox = document.getElementById("useBrandSeed");
+  // The Customise panel's page has no data-full-only sections at all (the
+  // build leaves them out), so their controls may be missing: on() skips those.
+  const on = (id, type, fn) => {
+    const e = document.getElementById(id);
+    if (e) e.addEventListener(type, fn);
+  };
   const domainInput = document.getElementById("domainInput");
   const domainList = document.getElementById("domainList");
   const safeBox = document.getElementById("safeMode");
@@ -51,34 +57,21 @@
     renderReport();
   }
 
+  // A new element with its properties set, in the order given.
+  const mk = (tag, props) => Object.assign(document.createElement(tag), props);
+
   function buildRows() {
     for (const role of CO.tokens.ROLES) {
-      const row = document.createElement("div");
-      row.className = "row colourRow";
-
-      const label = document.createElement("label");
-      label.htmlFor = "pick_" + role;
-      label.textContent = CO.tokens.LABELS[role];
-
-      const picker = document.createElement("input");
-      picker.type = "color";
-      picker.id = "pick_" + role;
+      const row = mk("div", { className: "row colourRow" });
+      const label = mk("label", { htmlFor: "pick_" + role, textContent: CO.tokens.LABELS[role] });
+      const picker = mk("input", { type: "color", id: "pick_" + role });
       picker.addEventListener("input", () => {
         hexBoxes[role].value = picker.value;
         setColour(role, picker.value);
       });
 
-      const hexLabel = document.createElement("label");
-      hexLabel.htmlFor = "hex_" + role;
-      hexLabel.className = "visuallyHidden";
-      hexLabel.textContent = CO.tokens.LABELS[role] + " as text";
-
-      const hex = document.createElement("input");
-      hex.type = "text";
-      hex.id = "hex_" + role;
-      hex.spellcheck = false;
-      hex.autocomplete = "off";
-      hex.placeholder = CO.tokens.DEFAULTS[role];
+      const hexLabel = mk("label", { htmlFor: "hex_" + role, className: "visuallyHidden", textContent: CO.tokens.LABELS[role] + " as text" });
+      const hex = mk("input", { type: "text", id: "hex_" + role, spellcheck: false, autocomplete: "off", placeholder: CO.tokens.DEFAULTS[role] });
       hex.addEventListener("change", () => {
         if (hex.value.trim() === "") {
           setColour(role, null);
@@ -94,9 +87,7 @@
         setColour(role, c);
       });
 
-      const reset = document.createElement("button");
-      reset.type = "button";
-      reset.textContent = "Reset";
+      const reset = mk("button", { type: "button", textContent: "Reset" });
       reset.setAttribute("aria-label", "Reset " + CO.tokens.LABELS[role]);
       reset.addEventListener("click", () => {
         store.reset("theme." + colourKey() + "." + role).then((next) => {
@@ -107,12 +98,7 @@
       });
 
       row.append(label, picker, hexLabel, hex, reset);
-      if (!painted.includes(role)) {
-        const note = document.createElement("span");
-        note.className = "note";
-        note.textContent = "Not painted yet";
-        row.append(note);
-      }
+      if (!painted.includes(role)) row.append(mk("span", { className: "note", textContent: "Not painted yet" }));
       pickers[role] = picker;
       hexBoxes[role] = hex;
       rowsEl.append(row);
@@ -131,14 +117,11 @@
     }
     renderAppearance();
     renderReport();
-    domainList.replaceChildren();
-    for (const host of settings.domains) {
-      const li = document.createElement("li");
-      const name = document.createElement("span");
-      name.textContent = host;
-      const remove = document.createElement("button");
-      remove.type = "button";
-      remove.textContent = "Remove";
+    if (domainList) domainList.replaceChildren();
+    for (const host of domainList ? settings.domains : []) {
+      const li = mk("li");
+      const name = mk("span", { textContent: host });
+      const remove = mk("button", { type: "button", textContent: "Remove" });
       remove.setAttribute("aria-label", "Remove " + host);
       remove.addEventListener("click", () => removeDomain(host));
       li.append(name, remove);
@@ -169,10 +152,7 @@
     school: document.getElementById("appearanceSchool"),
   };
   for (const name of CO.darkPresets.NAMES) {
-    const o = document.createElement("option");
-    o.value = name;
-    o.textContent = CO.darkPresets.LABELS[name];
-    ap.preset.append(o);
+    ap.preset.append(mk("option", { value: name, textContent: CO.darkPresets.LABELS[name] }));
   }
 
   function renderAppearance() {
@@ -190,14 +170,14 @@
     const preset = CO.darkPresets[a.preset] || CO.darkPresets.dark;
     ap.swatch.replaceChildren();
     for (const role of ["bg", "surface", "text", "link", "accent"]) {
-      const chip = document.createElement("span");
+      const chip = mk("span");
       chip.style.background = preset[role];
       ap.swatch.append(chip);
     }
   }
 
   function reportFor(title, palette) {
-    const head = document.createElement("li");
+    const head = mk("li");
     const fails = CO.themes.contrastReport(palette);
     if (!fails.length) {
       head.textContent = "All " + title + " colours are easy to read.";
@@ -207,11 +187,8 @@
     head.textContent = "Some " + title + " colours are hard to read:";
     contrastList.append(head);
     for (const f of fails) {
-      const li = document.createElement("li");
-      li.className = "fail";
       const ratio = Number.isFinite(f.ratio) ? f.ratio.toFixed(1) : "not readable";
-      li.textContent = CO.tokens.LABELS[f.fg] + " on " + CO.tokens.LABELS[f.bg] + " is " + ratio + " to 1, needs " + f.min;
-      contrastList.append(li);
+      contrastList.append(mk("li", { className: "fail", textContent: CO.tokens.LABELS[f.fg] + " on " + CO.tokens.LABELS[f.bg] + " is " + ratio + " to 1, needs " + f.min }));
     }
   }
 
@@ -270,7 +247,7 @@
 
   // The permission prompt only opens inside a user gesture, so everything
   // before ext.permissions.request below must stay synchronous.
-  document.getElementById("addDomain").addEventListener("click", async () => {
+  on("addDomain", "click", async () => {
     const parsed = CO.schema.parseHost(domainInput.value);
     if (!parsed.ok) {
       say(parsed.reason);
@@ -340,13 +317,11 @@
     }
   }
 
-  document.getElementById("exportSettings").addEventListener("click", async () => {
+  on("exportSettings", "click", async () => {
     try {
       const text = await store.exportJson();
       const url = URL.createObjectURL(new Blob([text], { type: "application/json" }));
-      const a = document.createElement("a");
-      a.href = url;
-      a.download = "easelSettings.json";
+      const a = mk("a", { href: url, download: "easelSettings.json" });
       document.body.append(a);
       a.click();
       a.remove();
@@ -357,8 +332,8 @@
     }
   });
 
-  const importFile = document.getElementById("importFile");
-  importFile.addEventListener("change", async () => {
+  on("importFile", "change", async () => {
+    const importFile = document.getElementById("importFile");
     const file = importFile.files && importFile.files[0];
     importFile.value = "";
     if (!file) return;
@@ -391,7 +366,7 @@
     }
   });
 
-  document.getElementById("resetAll").addEventListener("click", async () => {
+  on("resetAll", "click", async () => {
     if (!confirm("Reset every Easel setting? Your calendar links are deleted too. A backup of your settings is kept.")) return;
     try {
       settings = await store.resetAll();
@@ -435,19 +410,13 @@
     if (CO.widgetLookPanel) CO.widgetLookPanel.render(settings);
     widgetList.replaceChildren();
     if (!settings.widgets.items.length) {
-      const li = document.createElement("li");
-      li.className = "help";
-      li.textContent = "No widgets yet.";
-      widgetList.append(li);
+      widgetList.append(mk("li", { className: "help", textContent: "No widgets yet." }));
     }
     for (const item of settings.widgets.items) {
-      const li = document.createElement("li");
-      const name = document.createElement("span");
+      const li = mk("li");
       const label = Object.prototype.hasOwnProperty.call(WIDGET_LABELS, item.type) ? WIDGET_LABELS[item.type] : item.type;
-      name.textContent = label + ", " + (item.showOn === "everywhere" ? "every Canvas page" : "dashboard only");
-      const remove = document.createElement("button");
-      remove.type = "button";
-      remove.textContent = "Remove";
+      const name = mk("span", { textContent: label + ", " + (item.showOn === "everywhere" ? "every Canvas page" : "dashboard only") });
+      const remove = mk("button", { type: "button", textContent: "Remove" });
       remove.setAttribute("aria-label", "Remove " + label);
       remove.addEventListener("click", () => removeWidget(item.id, label));
       li.append(name, remove);

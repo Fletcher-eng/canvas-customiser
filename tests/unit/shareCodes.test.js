@@ -9,7 +9,7 @@ const { loadCO, plain } = require("../helpers/load.js");
 
 const GLOBALS = { btoa, atob, TextEncoder, TextDecoder, Blob, CompressionStream, DecompressionStream, Uint8Array };
 const FILES = ["core/ns.js", "core/colour.js", "config/selectors.js", "core/tokens.js", "core/gradient.js",
-  "core/keys.js", "config/schema.js", "core/themeLib.js", "widgets/looks.js", "options/shareCodes.js"];
+  "core/keys.js", "config/schema.js", "core/themeLib.js", "widgets/looks.js", "options/lookFiles.js", "options/shareCodes.js"];
 const CO = loadCO(FILES, GLOBALS);
 const S = CO.shareCodes;
 const b64url = (buf) => Buffer.from(buf).toString("base64").replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");

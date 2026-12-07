@@ -35,12 +35,7 @@
   const READY_MS = 2000;
   const TYPES = ["ready", "close"];
 
-  const SURFACE = "var(--co-surface, #ffffff)";
-  const TEXT = "var(--co-text, #273540)";
-  const MUTED = "var(--co-text-muted, #6b7780)";
-  const BORDER = "var(--co-border, #c7cdd1)";
-  const ACCENT = "var(--co-accent, #0374b5)";
-  const FONT = "system-ui,-apple-system,'Segoe UI',Roboto,sans-serif";
+  const { SURFACE, TEXT, MUTED, BORDER, ACCENT, FONT } = CO.wutil.css;
   const STYLE = [
     ":host{all:initial}",
     "*{box-sizing:border-box}",
@@ -106,48 +101,25 @@
     // through, move it, blur it, clip it or let clicks pass to something
     // laid over it (click redress). A page script could still change this
     // attribute, which is why the drawer holds no dangerous controls.
-    host.style.cssText = "position:fixed!important;top:0!important;right:0!important;width:0!important;height:0!important;z-index:2147483000!important;"
-      + "display:block!important;margin:0!important;padding:0!important;border:0!important;"
-      + "opacity:1!important;transform:none!important;filter:none!important;clip-path:none!important;visibility:visible!important;"
-      + "pointer-events:auto!important;contain:none!important;";
+    host.style.cssText = CO.wutil.important("position:fixed;top:0;right:0;width:0;height:0;z-index:2147483000;"
+      + "display:block;margin:0;padding:0;border:0;"
+      + "opacity:1;transform:none;filter:none;clip-path:none;visibility:visible;"
+      + "pointer-events:auto;contain:none;");
     const root = CO.attachRoot(host);
-    const sheet = doc.createElement("style");
-    sheet.textContent = STYLE;
-    try {
-      const s = new win.CSSStyleSheet();
-      s.replaceSync(STYLE);
-      root.adoptedStyleSheets = [s];
-    } catch (_) {
-      root.appendChild(sheet);
-    }
-    const make = (tag, cls, text) => {
-      const e = doc.createElement(tag);
-      if (cls) e.className = cls;
-      if (text !== undefined) e.textContent = text;
-      return e;
-    };
-    const drawer = make("div", "drawer enter");
-    drawer.setAttribute("role", "dialog");
-    drawer.setAttribute("aria-label", "Customise Canvas");
+    CO.wutil.adopt(root, doc, STYLE);
+    const make = (...a) => CO.wutil.make(doc, ...a);
+    const drawer = make("div", "drawer enter", null, { role: "dialog", "aria-label": "Customise Canvas" });
     const head = make("div", "head");
-    const title = make("h2", "", "Customise");
-    title.tabIndex = -1;
-    const peek = make("button", "peek", "Hide to preview");
-    peek.type = "button";
-    peek.setAttribute("aria-pressed", "false");
-    const close = make("button", "close", "Close");
-    close.type = "button";
-    close.setAttribute("aria-label", "Close Customise");
+    const title = make("h2", "", "Customise", { tabindex: "-1" });
+    const peek = make("button", "peek", "Hide to preview", { type: "button", "aria-pressed": "false" });
+    const close = make("button", "close", "Close", { type: "button", "aria-label": "Close Customise" });
     head.append(title, peek, close);
     const body = make("div", "body");
-    const msg = make("p", "msg", "Opening settings");
-    msg.setAttribute("role", "status");
+    const msg = make("p", "msg", "Opening settings", { role: "status" });
     body.append(msg);
     drawer.append(head, body);
-    const tab = make("button", "tab", "Customise");
-    tab.type = "button";
+    const tab = make("button", "tab", "Customise", { type: "button", "aria-label": "Show Customise again" });
     tab.hidden = true;
-    tab.setAttribute("aria-label", "Show Customise again");
     root.append(drawer, tab);
     doc.documentElement.appendChild(host);
 

@@ -42,6 +42,7 @@
     "makerPanel.js",
     "../look/background.js",
     "../look/fonts.js",
+    "fontCss.js",
     "../look/courseAccent.js",
     "fontsFetch.js",
     "lookPanel.js",
@@ -58,6 +59,7 @@
     "../widgets/visuals.js",
     "../widgets/styles.js",
     "../widgets/looks.js",
+    "lookFiles.js",
     "../widgets/progress.js",
     "widgetLookPanel.js",
     "../core/customCss.js",
@@ -73,8 +75,13 @@
     "embed.js",
   ];
 
+  // These only drive data-full-only sections, which the panel's page does
+  // not have (the build leaves them out), so the panel never loads them.
+  const FULL_ONLY = ["netlogPanel.js", "feedsPanel.js", "editors.js", "jsPanel.js", "resetPanel.js"];
+
   function load() {
     for (const src of SCRIPTS) {
+      if (CO.embed && FULL_ONLY.includes(src)) continue;
       const s = document.createElement("script");
       s.src = src;
       // Dynamic scripts run as soon as they arrive unless told otherwise;

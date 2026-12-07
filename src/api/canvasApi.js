@@ -349,18 +349,18 @@
     };
   }
 
+  // A client for this page, with the real fetch, timers and clock.
+  const pageClient = (more) => createClient({
+    fetch: (url, init) => globalThis.fetch(url, init),
+    sleep: (ms) => new Promise((resolve) => setTimeout(resolve, ms)),
+    now: () => Date.now(),
+    origin: location.origin,
+    ...more,
+  });
+
   let singleton = null;
   function getClient() {
-    if (!singleton) {
-      singleton = createClient({
-        fetch: (url, init) => globalThis.fetch(url, init),
-        sleep: (ms) => new Promise((resolve) => setTimeout(resolve, ms)),
-        now: () => Date.now(),
-        origin: location.origin,
-        cache: sessionCache(),
-        perUser: true,
-      });
-    }
+    if (!singleton) singleton = pageClient({ cache: sessionCache(), perUser: true });
     return singleton;
   }
 
@@ -391,15 +391,7 @@
   // student types never reach storage and vanish with the tab.
   let searchClient = null;
   function getSearchClient() {
-    if (!searchClient) {
-      searchClient = createClient({
-        fetch: (url, init) => globalThis.fetch(url, init),
-        sleep: (ms) => new Promise((resolve) => setTimeout(resolve, ms)),
-        now: () => Date.now(),
-        origin: location.origin,
-        cache: memoryCache(),
-      });
-    }
+    if (!searchClient) searchClient = pageClient({ cache: memoryCache() });
     return searchClient;
   }
   const SLUG = /^[A-Za-z0-9._~%-]{1,200}$/;

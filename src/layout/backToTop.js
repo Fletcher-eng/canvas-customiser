@@ -11,13 +11,14 @@
   const HOST_ID = "coBackToTopHost";
   const SHOW_AFTER = 600;
   const THROTTLE_MS = 100;
+  const { css, important, adopt, make } = CO.wutil;
   const STYLE = [
     ":host{all:initial}",
-    "button{position:fixed;left:12px;bottom:12px;font:13px/1.3 system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;padding:6px 12px;"
-      + "border-radius:16px;border:1px solid var(--co-border, #c7cdd1);background:var(--co-surface, #ffffff);color:var(--co-text, #273540);"
+    "button{position:fixed;left:12px;bottom:12px;font:13px/1.3 " + css.FONT + ";padding:6px 12px;"
+      + "border-radius:16px;border:1px solid " + css.BORDER + ";background:" + css.SURFACE + ";color:" + css.TEXT + ";"
       + "box-shadow:0 1px 4px rgba(0,0,0,.2);cursor:pointer}",
     "button[hidden]{display:none}",
-    "button:focus-visible{outline:2px solid var(--co-accent, #0374b5);outline-offset:2px}",
+    "button:focus-visible{outline:2px solid " + css.ACCENT + ";outline-offset:2px}",
     "@media print{:host{display:none}}",
   ].join("\n");
 
@@ -53,22 +54,10 @@
       if (host) return;
       host = doc.createElement("div");
       host.id = HOST_ID;
-      host.style.cssText = "position:fixed!important;left:0!important;bottom:0!important;width:0!important;height:0!important;"
-        + "z-index:999!important;display:block!important;margin:0!important;padding:0!important;border:0!important;";
+      host.style.cssText = important("position:fixed;left:0;bottom:0;width:0;height:0;z-index:999;display:block;margin:0;padding:0;border:0;");
       const root = CO.attachRoot(host);
-      try {
-        const sheet = new CSSStyleSheet();
-        sheet.replaceSync(STYLE);
-        root.adoptedStyleSheets = [sheet];
-      } catch (_) {
-        const style = doc.createElement("style");
-        style.textContent = STYLE;
-        root.appendChild(style);
-      }
-      button = doc.createElement("button");
-      button.type = "button";
-      button.textContent = "Back to top";
-      button.setAttribute("aria-label", "Back to top");
+      adopt(root, doc, STYLE);
+      button = make(doc, "button", "", "Back to top", { type: "button", "aria-label": "Back to top" });
       button.hidden = true;
       button.addEventListener("click", CO.guard(() => {
         const reduce = win.matchMedia && win.matchMedia("(prefers-reduced-motion: reduce)").matches;

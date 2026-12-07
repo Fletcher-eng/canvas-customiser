@@ -74,12 +74,12 @@
     return update((s) => { s.look.gradient.stops = copy; });
   }
 
+  // A new element with its properties set, in the order given.
+  const mk = (tag, props) => Object.assign(document.createElement(tag), props);
+
   function stopRow(stop, i) {
-    const li = document.createElement("li");
-    li.className = "row";
-    const colour = document.createElement("input");
-    colour.type = "color";
-    colour.value = stop.colour.slice(0, 7);
+    const li = mk("li", { className: "row" });
+    const colour = mk("input", { type: "color", value: stop.colour.slice(0, 7) });
     colour.setAttribute("aria-label", "Stop " + (i + 1) + " colour");
     colour.addEventListener("input", () => {
       stops[i].colour = colour.value;
@@ -87,11 +87,7 @@
       renderNote();
       saveStops();
     });
-    const pos = document.createElement("input");
-    pos.type = "number";
-    pos.min = "0";
-    pos.max = "100";
-    pos.value = String(stop.pos);
+    const pos = mk("input", { type: "number", min: "0", max: "100", value: String(stop.pos) });
     pos.setAttribute("aria-label", "Stop " + (i + 1) + " position");
     pos.addEventListener("change", () => {
       const n = Number(pos.value);
@@ -101,11 +97,8 @@
       renderStops();
       saveStops();
     });
-    const pct = document.createElement("span");
-    pct.textContent = "%";
-    const remove = document.createElement("button");
-    remove.type = "button";
-    remove.textContent = "Remove";
+    const pct = mk("span", { textContent: "%" });
+    const remove = mk("button", { type: "button", textContent: "Remove" });
     remove.setAttribute("aria-label", "Remove stop " + (i + 1));
     remove.addEventListener("click", () => {
       if (stops.length <= 1) {
@@ -136,7 +129,7 @@
   const SAMPLE = [["Biology", "#e03e2d"], ["History", "#127a1b"], ["Homeroom", "#000000"]];
   const ca = {};
   function buildCourseAccent() {
-    const make = (tag, props) => Object.assign(document.createElement(tag), props);
+    const make = mk;
     const heading = $("lookSection").querySelector("h3");
     const row = make("div", { className: "row" });
     ca.input = make("input", { type: "checkbox", id: "courseAccent" });
@@ -164,18 +157,13 @@
   function renderCourseAccent() {
     ca.input.checked = settings.appearance.courseAccent === true;
     ca.sample.replaceChildren(...SAMPLE.map(([name, colour]) => {
-      const item = document.createElement("span");
+      const item = mk("span");
       PAGE.forEach((bg, i) => item.style.setProperty(i ? "--cd" : "--cl", CO.look.courseAccent.readable(colour, bg)[0]));
-      const dot = document.createElement("span");
-      dot.className = "dot";
+      const dot = mk("span", { className: "dot" });
       dot.style.background = colour;
-      const link = document.createElement("span");
-      link.className = "link";
-      link.textContent = name;
-      const pill = document.createElement("span");
-      pill.className = "pill";
+      const link = mk("span", { className: "link", textContent: name });
       // Outlined, as a quiet stand in for a button in the course colour.
-      pill.textContent = "Open";
+      const pill = mk("span", { className: "pill", textContent: "Open" });
       item.append(dot, link, pill);
       return item;
     }));
@@ -337,7 +325,7 @@
   function renderFont() {
     const font = settings.look.font;
     if (document.activeElement !== f.family) f.family.value = font.source === "system" ? font.family : "";
-    if (document.activeElement !== f.google && font.source === "google") f.google.value = font.family;
+    if (f.google && document.activeElement !== f.google && font.source === "google") f.google.value = font.family;
     setIfIdle(f.size, font.size);
     f.sizeValue.textContent = font.size + "%";
     f.weight.value = String(font.weight);
@@ -361,7 +349,8 @@
 
   // Nothing may be awaited before the download starts: it asks Chrome for
   // permission first, and Chrome only allows that straight after a click.
-  f.download.addEventListener("click", () => {
+  // The Customise panel has no download box at all (it is data-full-only).
+  if (f.download) f.download.addEventListener("click", () => {
     const name = f.google.value;
     say("Downloading the font...");
     CO.fontsFetch.download(name).then(async (r) => {
@@ -379,7 +368,7 @@
           s.look.font.source = "system";
         }
       });
-      f.google.value = "";
+      if (f.google) f.google.value = "";
       say("Downloaded fonts were removed.");
     } catch (err) {
       say(err.message);

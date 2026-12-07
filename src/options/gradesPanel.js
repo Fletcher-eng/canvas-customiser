@@ -43,15 +43,13 @@
     return chain;
   }
 
+  // A new element with its properties set, in the order given.
+  const mk = (tag, props) => Object.assign(document.createElement(tag), props);
+
   function numberRow(parent, id, label, attrs) {
-    const wrap = document.createElement("div");
-    wrap.className = "row";
-    const l = document.createElement("label");
-    l.htmlFor = id;
-    l.textContent = label;
-    const input = document.createElement("input");
-    input.type = "number";
-    input.id = id;
+    const wrap = mk("div", { className: "row" });
+    const l = mk("label", { htmlFor: id, textContent: label });
+    const input = mk("input", { type: "number", id });
     for (const [k, v] of Object.entries(attrs)) input.setAttribute(k, v);
     wrap.append(l, input);
     parent.append(wrap);
@@ -96,15 +94,9 @@
   }
 
   function select(id, label, options, value, onChange) {
-    const s = document.createElement("select");
-    s.id = id;
+    const s = mk("select", { id });
     s.setAttribute("aria-label", label);
-    for (const [v, text] of options) {
-      const o = document.createElement("option");
-      o.value = String(v);
-      o.textContent = text;
-      s.append(o);
-    }
+    for (const [v, text] of options) s.append(mk("option", { value: String(v), textContent: text }));
     s.value = String(value);
     s.addEventListener("change", () => onChange(s.value));
     return s;
@@ -116,12 +108,8 @@
       .sort((a, b) => (names[a] || "").localeCompare(names[b] || "") || a.localeCompare(b));
     courseRows.replaceChildren();
     if (!ids.length) {
-      const tr = document.createElement("tr");
-      const td = document.createElement("td");
-      td.colSpan = 3;
-      td.className = "help";
-      td.textContent = "Open your Canvas dashboard once and your courses appear here.";
-      tr.append(td);
+      const tr = mk("tr");
+      tr.append(mk("td", { colSpan: 3, className: "help", textContent: "Open your Canvas dashboard once and your courses appear here." }));
       courseRows.append(tr);
       return;
     }
@@ -130,14 +118,12 @@
       const name = names[id] || "Course " + id;
       const tr = document.createElement("tr");
       tr.dataset.course = id;
-      const th = document.createElement("th");
-      th.scope = "row";
-      th.textContent = name;
-      const credits = document.createElement("td");
+      const th = mk("th", { scope: "row", textContent: name });
+      const credits = mk("td");
       credits.append(select("credits_" + id, "Credits for " + name, CREDIT_STEPS.map((c) => [c, String(c)]), o.credits, (v) => {
         update((s) => { s.grades.courseOverrides[id] = { ...(s.grades.courseOverrides[id] || { kind: "regular" }), credits: Number(v) }; });
       }));
-      const kind = document.createElement("td");
+      const kind = mk("td");
       kind.append(select("kind_" + id, "Level for " + name, Object.entries(KIND_LABELS), o.kind, (v) => {
         update((s) => { s.grades.courseOverrides[id] = { ...(s.grades.courseOverrides[id] || { credits: 1 }), kind: v }; });
       }));

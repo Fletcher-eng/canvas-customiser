@@ -22,9 +22,9 @@ test("hostOk accepts Canvas hosts only", () => {
 
 test("the widgets module lists its files in load order", () => {
   assert.deepEqual(plain(Object.keys(CO.lazy.MODULES)), ["widgets", "dark", "look", "search", "layout", "customise"]);
-  // The Customise panel is one file of its own, so a page pays for it only
-  // when the student opens it.
-  assert.deepEqual(plain(CO.lazy.MODULES.customise), ["customise/panel.js"]);
+  // The Customise panel is a module of its own (with the shared widget
+  // helpers), so a page pays for it only when the student opens it.
+  assert.deepEqual(plain(CO.lazy.MODULES.customise), ["widgets/util.js", "customise/panel.js"]);
   const list = CO.lazy.MODULES.widgets;
   assert.equal(list[0], "api/canvasApi.js");
   assert.equal(list[list.length - 1], "widgets/boot.js");
@@ -46,7 +46,7 @@ test("the widgets module lists its files in load order", () => {
 });
 
 test("the search module brings the API client and ends with its boot file", () => {
-  assert.deepEqual(plain(CO.lazy.MODULES.search), ["api/canvasApi.js", "search/score.js", "search/sources.js", "search/ui.js", "search/boot.js"]);
+  assert.deepEqual(plain(CO.lazy.MODULES.search), ["api/canvasApi.js", "widgets/util.js", "search/score.js", "search/sources.js", "search/ui.js", "search/boot.js"]);
   for (const f of CO.lazy.MODULES.search) assert.ok(fs.existsSync(path.join(SRC, f)), f);
 });
 

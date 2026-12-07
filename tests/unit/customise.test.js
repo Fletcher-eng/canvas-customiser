@@ -158,7 +158,7 @@ test("mint refuses frames, quiz pages and addresses Easel may not run on, and cu
 });
 
 // The panel's message rule.
-const P = loadCO(["core/ns.js", "customise/panel.js"]).customise;
+const P = loadCO(["core/ns.js", "widgets/util.js", "customise/panel.js"]).customise;
 const frame = {};
 const ORIGIN = "chrome-extension://abc";
 const msg = (over) => ({ source: frame, origin: ORIGIN, data: { easel: "customise", type: "ready" }, ...over });
@@ -205,6 +205,7 @@ function runStart({ framed, page = "embed.html", search = "", reply, ancestorOri
 }
 
 const GOOD = { ok: true, parentOrigin: "https://school.instructure.com" };
+const FULL_ONLY = ["netlogPanel.js", "feedsPanel.js", "editors.js", "jsPanel.js", "resetPanel.js"];
 
 test("the panel page stays blank and loads nothing unless it is framed and its nonce is accepted", async () => {
   const none = runStart({ framed: true, search: "" });
@@ -229,11 +230,14 @@ test("the panel page stays blank and loads nothing unless it is framed and its n
   assert.equal(good.root.cls, "embed");
   assert.ok(good.appended.includes("options.js") && good.appended[good.appended.length - 1] === "embed.js");
   assert.equal(good.context.CO.embed.parentOrigin, "https://school.instructure.com");
+  // The scripts for the data-full-only sections, which the panel page has not got, are never loaded there.
+  for (const f of FULL_ONLY) assert.equal(good.appended.includes(f), false, f);
 });
 
 test("the settings page loads at once as its own tab, and never inside a frame", async () => {
   const own = runStart({ framed: false, page: "options.html", search: "?nonce=abc" });
   assert.ok(own.appended.length > 40);
+  for (const f of FULL_ONLY) assert.ok(own.appended.includes(f), f);
   assert.deepEqual(own.sent, []);
   const framed = runStart({ framed: true, page: "options.html", search: "?nonce=abc", reply: GOOD });
   await new Promise((r) => setImmediate(r));
@@ -241,9 +245,9 @@ test("the settings page loads at once as its own tab, and never inside a frame",
   assert.deepEqual([framed.appended, framed.sent], [[], []]);
 });
 
-test("only the panel page is web accessible, and the build writes it as a copy of the settings page", () => {
+test("only the panel page is web accessible, and the build writes it from the settings page", () => {
   const manifest = JSON.parse(fs.readFileSync(path.join(SRC, "manifest.json"), "utf8"));
   assert.deepEqual(manifest.web_accessible_resources, [{ resources: ["options/embed.html"], matches: ["https://*.instructure.com/*"] }]);
   assert.equal(fs.existsSync(path.join(SRC, "options/embed.html")), false, "never kept by hand, so the two cannot drift");
-  assert.match(fs.readFileSync(path.join(SRC, "..", "tools/build.mjs"), "utf8"), /cpSync\(settingsPage, join\(OUT, "options\/embed\.html"\)\)/);
+  assert.match(fs.readFileSync(path.join(SRC, "..", "tools/build.mjs"), "utf8"), /writeFileSync\(join\(OUT, "options\/embed\.html"\), embedPage\(/);
 });

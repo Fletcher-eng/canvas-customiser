@@ -167,7 +167,7 @@ test("polish: the first nine mix in new themes, the New chip shows the thirty ad
 });
 
 test("nit: the Courses widget fills its box in both starters, and small cards stay small", async () => {
-  const looks = require("../helpers/load.js").loadCO(["core/ns.js", "core/colour.js", "widgets/looks.js"]).widgetLooks;
+  const looks = require("../helpers/load.js").loadCO(["core/ns.js", "core/colour.js", "widgets/looks.js", "options/lookFiles.js"]).widgetLooks;
   for (const kind of ["band", "rail"]) {
     const list = looks.STARTERS[kind].map((s, i) => item({ ...s, id: "strt000" + i, config: { ...(s.config || {}), showFeeds: false } }));
     await setSettings(env.sw, { widgets: { items: list } });

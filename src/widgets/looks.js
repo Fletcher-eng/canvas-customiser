@@ -9,7 +9,8 @@
  * writes the whole bundle; changing one field after that makes it Custom.
  *
  * Loaded by the widgets module and by the options page, so both read the
- * same rules. It needs nothing but CO.colour.
+ * same rules. It needs nothing but CO.colour. Picking, Fine tune and look
+ * files are only for the settings page and live in options/lookFiles.js.
  */
 (function () {
   const CO = (globalThis.CO = globalThis.CO || {});
@@ -93,7 +94,6 @@
       { type: "todo", col: 0, row: 3, cols: 4, rows: 6, rail: true },
     ],
   };
-  const MAX_FILE = 4096;
   const BLOCKED = new Set(["__proto__", "constructor", "prototype"]);
 
   const isObj = (v) => v !== null && typeof v === "object" && !Array.isArray(v);
@@ -167,85 +167,12 @@
     return "custom";
   }
 
-  // What saving a look writes: the shared settings on widgets and the
-  // fields in widgets.look. Content preferences the student set are kept.
-  function apply(widgets, name, keep) {
-    const look = LOOKS[name] || LOOKS.calm;
-    const kept = {};
-    for (const key of CONTENT) if (keep && own(keep, key)) kept[key] = keep[key];
-    const fields = {};
-    for (const key of Object.keys(FIELDS)) fields[key] = own(kept, key) ? kept[key] : look[key];
-    for (const key of Object.keys(SHARED)) widgets[key] = look[key];
-    widgets.look = { name, ...fields };
-    return widgets;
-  }
-
-  // One field changed by Fine tune: the full current look is written, so a
-  // later change to a look's defaults never moves a student's own choice.
-  function setField(widgets, key, value) {
-    const now = resolve(widgets);
-    if (own(SHARED, key)) {
-      const v = check(SHARED[key], value);
-      if (v === undefined) return widgets;
-      now[key] = v;
-      widgets[key] = v;
-      if (key === "motion") Object.assign(now, ANIMS[v]);
-      if (key === "style") Object.assign(now, surfaceFor(v));
-    } else if (own(FIELDS, key)) {
-      const v = check(FIELDS[key], value);
-      if (v === undefined) return widgets;
-      now[key] = v;
-    } else return widgets;
-    const fields = {};
-    for (const k of Object.keys(FIELDS)) fields[k] = now[k];
-    for (const k of Object.keys(SHARED)) widgets[k] = now[k];
-    widgets.look = { name: match({ ...now }), ...fields };
-    return widgets;
-  }
-
   // Animations that may run: the level decides when it is off (or the
   // system asks for less motion), the switches decide otherwise.
   function anims(look, level) {
     const out = {};
     for (const k of Object.keys(ANIMS.full)) out[k] = level !== "off" && look[k] === true;
     return out;
-  }
-
-  // A look file: only the visual fields and the shared ones, never content
-  // preferences beyond the clock and to do switches, and nothing else.
-  function exportLook(widgets) {
-    const r = resolve(widgets);
-    const out = { easelLook: 1, name: r.name };
-    for (const k of [...Object.keys(SHARED), ...Object.keys(FIELDS)]) out[k] = r[k];
-    return JSON.stringify(out, null, 2);
-  }
-
-  // Same rules as a theme file: a size cap, plain JSON, unknown keys
-  // dropped. Returns the fields to save, or an error in plain words.
-  function importLook(text) {
-    if (typeof text !== "string" || text.length > MAX_FILE) return { ok: false, error: "That file is too big for a look (4 KB at most)." };
-    let raw;
-    try {
-      raw = JSON.parse(text);
-    } catch (_) {
-      return { ok: false, error: "That file is not a look file." };
-    }
-    if (!isObj(raw) || raw.easelLook !== 1) return { ok: false, error: "That file is not a look file." };
-    const shared = clean(raw, SHARED);
-    const fields = clean(raw);
-    if (!Object.keys(shared).length && !Object.keys(fields).length) return { ok: false, error: "That look file has nothing Easel can use." };
-    return { ok: true, shared, fields };
-  }
-
-  // Writes an imported look over the current one.
-  function applyImport(widgets, got) {
-    const base = resolve(widgets);
-    const now = { ...base, ...got.shared, ...got.fields };
-    const fields = {};
-    for (const k of Object.keys(FIELDS)) fields[k] = now[k];
-    for (const k of Object.keys(SHARED)) widgets[k] = now[k];
-    widgets.look = { name: match(now), ...fields };
-    return widgets;
   }
 
   // The accent for stripes, rings and chips: never for text.
@@ -266,5 +193,5 @@
     };
   }
 
-  CO.widgetLooks = { STARTERS, FIELDS, SHARED, LOOKS, NAMES, ANIMS, STYLE_SURFACE, CONTENT, clean, resolve, match, apply, setField, anims, exportLook, importLook, applyImport, accentCss, frameAttrs };
+  CO.widgetLooks = { STARTERS, FIELDS, SHARED, LOOKS, NAMES, ANIMS, STYLE_SURFACE, CONTENT, check, clean, resolve, match, anims, accentCss, frameAttrs };
 })();

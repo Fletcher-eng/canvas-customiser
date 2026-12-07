@@ -2,16 +2,15 @@
  * fonts.js: Google fonts kept on this device. The settings page downloads a
  * font once (see options/fontsFetch.js); Canvas pages only ever load the
  * stored bytes with FontFace, so no request leaves a Canvas page and the
- * page's CSP font rules do not apply.
+ * page's CSP font rules do not apply. Reading the downloaded font CSS is
+ * the settings page's job too, so it lives in options/fontCss.js.
  */
 (function () {
   const CO = (globalThis.CO = globalThis.CO || {});
   if (CO.fonts) return;
 
   const MAX_FILES = 4;
-  const MAX_CSS = 100000;
   const GOOGLE_FILES = "https://fonts.gstatic.com";
-  const LATIN = "U+0000-00FF";
   const STYLES = ["normal", "italic"];
   const BASE64_RE = /^[A-Za-z0-9+/]+={0,2}$/;
 
@@ -25,48 +24,6 @@
 
   function familyKey(name) {
     return String(name).toLowerCase().replace(/[^a-z0-9]/g, "").slice(0, 60);
-  }
-
-  function prop(block, name) {
-    const m = new RegExp("(?:^|[;{\\s])" + name + "\\s*:\\s*([^;]+)", "i").exec(block);
-    return m ? m[1].trim() : null;
-  }
-
-  // Only files from the one font host, over https, ending in .woff2 are
-  // kept. The test build may name a local origin instead.
-  function fileUrl(src, origin) {
-    const m = /url\(\s*(['"]?)([^'")\s]+)\1\s*\)/i.exec(src || "");
-    if (!m) return null;
-    let u;
-    try {
-      u = new URL(m[2]);
-    } catch (_) {
-      return null;
-    }
-    if (u.origin !== origin || u.username || u.password) return null;
-    if (!u.pathname.endsWith(".woff2")) return null;
-    return u.origin + u.pathname;
-  }
-
-  function parseFontCss(cssText, opts = {}) {
-    const out = { family: "", files: [] };
-    if (typeof cssText !== "string" || cssText.length > MAX_CSS) return out;
-    const origin = opts.fileOrigin || GOOGLE_FILES;
-    const blocks = cssText.match(/@font-face\s*\{[^}]*\}/gi) || [];
-    for (const block of blocks) {
-      if (out.files.length >= MAX_FILES) break;
-      const range = prop(block, "unicode-range");
-      if (range !== null && !range.toUpperCase().split(/\s*,\s*/).includes(LATIN)) continue;
-      const url = fileUrl(prop(block, "src"), origin);
-      if (!url) continue;
-      const family = (prop(block, "font-family") || "").replace(/^['"]|['"]$/g, "");
-      if (!out.family && validFamily(family)) out.family = family;
-      const w = Number(prop(block, "font-weight"));
-      const weight = Number.isInteger(w) && w >= 100 && w <= 900 ? w : 400;
-      const s = (prop(block, "font-style") || "normal").toLowerCase();
-      out.files.push({ weight, style: STYLES.includes(s) ? s : "normal", url });
-    }
-    return out;
   }
 
   function validEntry(e) {
@@ -123,5 +80,5 @@
     return { apply, clear };
   }
 
-  CO.fonts = { MAX_FILES, GOOGLE_FILES, parseFontCss, validFamily, familyKey, validEntry, createFontLoader };
+  CO.fonts = { MAX_FILES, GOOGLE_FILES, STYLES, validFamily, familyKey, validEntry, createFontLoader };
 })();

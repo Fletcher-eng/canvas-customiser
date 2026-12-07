@@ -23,15 +23,15 @@
     create(ctx) {
       const doc = ctx.doc;
       const ext = CO.ext;
-      const make = (tag, cls, text) => CO.wutil.make(doc, tag, cls, text);
-      const svgEl = (tag, attrs) => {
+      const make = (...a) => CO.wutil.make(doc, ...a);
+      const svgEl = (tag, attrs, text) => {
         const e = doc.createElementNS(SVG, tag);
         for (const [k, v] of Object.entries(attrs || {})) e.setAttribute(k, String(v));
+        if (text) e.textContent = text;
         return e;
       };
       const el = make("div", "trend");
-      const picker = make("select", "courseSelect");
-      picker.setAttribute("aria-label", "Course");
+      const picker = make("select", "courseSelect", null, { "aria-label": "Course" });
       const chart = make("div", "trendChart");
       el.append(picker, chart);
 
@@ -52,13 +52,7 @@
 
       function drawPicker() {
         const ids = [...new Set([...Object.keys(names), ...Object.keys(hist)])].sort((a, b) => nameOf(a).localeCompare(nameOf(b)));
-        const all = make("option", "", "Average of all courses");
-        all.value = "";
-        picker.replaceChildren(all, ...ids.map((id) => {
-          const o = make("option", "", nameOf(id));
-          o.value = id;
-          return o;
-        }));
+        picker.replaceChildren(make("option", "", "Average of all courses", { value: "" }), ...ids.map((id) => make("option", "", nameOf(id), { value: id })));
         picker.value = ids.includes(chosen()) ? chosen() : "";
       }
 
@@ -91,9 +85,7 @@
         const x = (i) => PAD.left + (points.length === 1 ? (WIDTH - PAD.left - PAD.right) / 2 : (i * (WIDTH - PAD.left - PAD.right)) / (points.length - 1));
         const y = (s) => PAD.top + ((max - s) * (HEIGHT - PAD.top - PAD.bottom)) / (max - min);
         const svg = svgEl("svg", { viewBox: "0 0 " + WIDTH + " " + HEIGHT, role: "img", "aria-label": label, width: "100%" });
-        const title = svgEl("title");
-        title.textContent = label;
-        svg.appendChild(title);
+        svg.appendChild(svgEl("title", null, label));
         // A soft fill under the line, faded to nothing at the bottom.
         const fillId = "coTrend" + ctx.id;
         const defs = svgEl("defs");
@@ -107,14 +99,10 @@
         svg.appendChild(svgEl("line", { class: "axis", x1: PAD.left, y1: PAD.top, x2: PAD.left, y2: HEIGHT - PAD.bottom }));
         svg.appendChild(svgEl("line", { class: "axis", x1: PAD.left, y1: HEIGHT - PAD.bottom, x2: WIDTH - PAD.right, y2: HEIGHT - PAD.bottom }));
         for (const [value, yy] of [[max, PAD.top + 4], [min, HEIGHT - PAD.bottom]]) {
-          const t = svgEl("text", { x: PAD.left - 4, y: yy, "text-anchor": "end", class: "tick" });
-          t.textContent = Math.round(value) + "%";
-          svg.appendChild(t);
+          svg.appendChild(svgEl("text", { x: PAD.left - 4, y: yy, "text-anchor": "end", class: "tick" }, Math.round(value) + "%"));
         }
         for (const [p, anchor, xx] of [[first, "start", PAD.left], [last, "end", WIDTH - PAD.right]]) {
-          const t = svgEl("text", { x: xx, y: HEIGHT - 4, "text-anchor": anchor, class: "tick" });
-          t.textContent = p.d.slice(5);
-          svg.appendChild(t);
+          svg.appendChild(svgEl("text", { x: xx, y: HEIGHT - 4, "text-anchor": anchor, class: "tick" }, p.d.slice(5)));
         }
         const pts = points.map((p, i) => x(i).toFixed(1) + "," + y(p.s).toFixed(1)).join(" ");
         // The line draws itself the first time it is shown for a course.

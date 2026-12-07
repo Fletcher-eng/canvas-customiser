@@ -34,16 +34,16 @@
     ],
     create(ctx) {
       const doc = ctx.doc;
-      const el = CO.wutil.make(doc, "div", "countdown");
+      const make = (...a) => CO.wutil.make(doc, ...a);
+      const el = make("div", "countdown");
       // The ring drains over the last 30 days, so it empties as the day nears.
-      const face = CO.wutil.make(doc, "div", "countRing");
+      const face = make("div", "countRing");
       const ring = W.ring(doc, 60, 6);
-      const days = CO.wutil.make(doc, "span", "countDays");
-      days.setAttribute("aria-hidden", "true");
+      const days = make("span", "countDays", null, { "aria-hidden": "true" });
       face.append(ring.el, days);
-      const text = doc.createElement("div");
-      const label = CO.wutil.make(doc, "div", "countLabel");
-      const num = CO.wutil.make(doc, "div", "countNum");
+      const text = make("div");
+      const label = make("div", "countLabel");
+      const num = make("div", "countNum");
       const bar = W.thinBar(doc);
       text.append(label, num, bar.el);
       el.append(face, text);
@@ -67,8 +67,9 @@
         const p = CO.wutil.countdownParts(target, now);
         W.roll(num, p.past ? "Done, " + spell(p, false) + " ago" : spell(p, config.showSeconds));
         days.textContent = p.past ? "0" : String(p.days);
-        ring.set(p.past ? 0 : (target - now) / (30 * 86400000));
-        bar.set(p.past ? 0 : (target - now) / (30 * 86400000));
+        const left = p.past ? 0 : (target - now) / (30 * 86400000);
+        ring.set(left);
+        bar.set(left);
       }
 
       function restart() {

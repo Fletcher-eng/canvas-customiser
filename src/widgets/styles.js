@@ -14,17 +14,10 @@
   const CO = (globalThis.CO = globalThis.CO || {});
   if (CO.widgetStyles) return;
 
-  const SURFACE = "var(--co-surface, #ffffff)";
-  const RAISED = "var(--co-surface-raised, #f5f5f5)";
-  const TEXT = "var(--co-text, #273540)";
-  const MUTED = "var(--co-text-muted, #6b7780)";
-  const BORDER = "var(--co-border, #c7cdd1)";
-  const ACCENT = "var(--co-accent, #0374b5)";
-  const ON_ACCENT = "var(--co-on-accent, #ffffff)";
+  const { SURFACE, RAISED, TEXT, MUTED, BORDER, ACCENT, ON_ACCENT, FONT } = CO.wutil.css;
   const LINK = "var(--co-link, #0374b5)";
   const DANGER = "var(--co-danger, #c23c2d)";
   const SUCCESS = "var(--co-success, #127a1b)";
-  const FONT = "system-ui,-apple-system,'Segoe UI',Roboto,sans-serif";
   // A share of a theme colour over transparent, so tints follow every theme.
   const tint = (c, pct) => "color-mix(in srgb," + c + " " + pct + "%,transparent)";
   // An opaque tint over the surface, for anything with words on it, so the
@@ -43,6 +36,28 @@
   const MOVES = "@media (prefers-reduced-motion: no-preference){";
   const ON = ".frame:not([data-motion=off]) ";
   const FULL = ".frame[data-motion=full] ";
+  // Declarations and selectors the rules below repeat many times, said
+  // once here so a change reaches every rule that shares them.
+  const NUM = "font-variant-numeric:tabular-nums";
+  const CUT = "overflow:hidden;text-overflow:ellipsis";
+  const ROW = "display:flex;align-items:center";
+  // A flex column.
+  const COL = "display:flex;flex-direction:column";
+  // Keeps a line on one line, and centres along the main axis.
+  const NOWRAP = "white-space:nowrap";
+  const JUSTIFY = "justify-content:center";
+  const MID = "display:grid;place-items:center";
+  const DIM = "color:" + MUTED;
+  // A course's own colour on a row, the accent where it has none.
+  const DOT = "var(--dot," + ACCENT + ")";
+  const edge = (pct) => "1px solid " + tint(BORDER, pct);
+  const CHIPS = ".todo[data-view=chips] ";
+  const NARROW = ".todo:not([data-view=chips]) li[data-key]>";
+  const OWN = ".box[data-own][data-style=";
+  // Parts the Vivid sheen, the ring animation and the hover lift switch on.
+  const SHEEN = ".frame[data-sheen='1'] ";
+  const RING = ".frame[data-a-ring='1'] ";
+  const LIFT = ".frame[data-a-lift='1'] ";
   // The header wash of the gradient style, fading into the surface so the
   // title keeps the same contrast as on a plain card.
   const WASH = "linear-gradient(180deg,color-mix(in srgb," + SURFACE + " 52%,transparent)," + SURFACE + " 84px) 0 0/100% 100% no-repeat,"
@@ -73,7 +88,7 @@
     // in on the frame (shadow, border, stripe, sheen, tint, see through) and
     // a widget with its own style overrides on its box, so a change of look
     // costs a few attributes and no script work.
-    ".box{position:relative;z-index:1;pointer-events:auto;display:flex;flex-direction:column;min-width:0;min-height:0;--wsurf:var(--wbase," + SURFACE + ");"
+    ".box{position:relative;z-index:1;pointer-events:auto;" + COL + ";min-width:0;min-height:0;--wsurf:var(--wbase," + SURFACE + ");"
       + "background:var(--wstr,none) 0 0/100% 3px no-repeat,var(--wsheen,none),var(--wsurf);color:" + TEXT + ";"
       + "border:var(--wbw,0px) solid var(--wbc,transparent);border-radius:var(--r,12px);box-shadow:var(--wsh,none);"
       + "-webkit-backdrop-filter:var(--wbf,none);backdrop-filter:var(--wbf,none);overflow:visible}",
@@ -91,22 +106,22 @@
     // See through: the share of surface is set on the frame from the look.
     ".frame[data-see='1'] .box{--wsurf:color-mix(in srgb,var(--wbase," + SURFACE + ") var(--wop,100%),transparent)}",
     // A widget's own style, chosen in its settings form, wins over the look.
-    ".box[data-own][data-style=flat]{--wsh:none;--wbw:0px}",
-    ".box[data-own][data-style=outlined]{--wsh:none;--wbw:1px;--wbc:" + BORDER + "}",
-    ".box[data-own][data-style=raised]{--wsh:" + SOFT + ";--wbw:0px}",
+    OWN + "flat]{--wsh:none;--wbw:0px}",
+    OWN + "outlined]{--wsh:none;--wbw:1px;--wbc:" + BORDER + "}",
+    OWN + "raised]{--wsh:" + SOFT + ";--wbw:0px}",
     // 85 per cent surface: enough to show the blur, still enough for muted
     // text to pass contrast whatever sits behind.
-    ".box[data-own][data-style=glass]{--wop:85%;--wsurf:color-mix(in srgb,var(--wbase," + SURFACE + ") 85%,transparent);--wbf:blur(18px) saturate(1.6);--wbw:1px;--wbc:" + tint(BORDER, 60) + "}",
-    ".box[data-own][data-style=gradient]{--wsheen:" + WASH + "}",
+    OWN + "glass]{--wop:85%;--wsurf:color-mix(in srgb,var(--wbase," + SURFACE + ") 85%,transparent);--wbf:blur(18px) saturate(1.6);--wbw:1px;--wbc:" + tint(BORDER, 60) + "}",
+    OWN + "gradient]{--wsheen:" + WASH + "}",
     // Without a blur, or when the system asks for less see through, the
     // surface is solid.
     ".frame[data-solid='1'] .box{--wsurf:var(--wbase," + SURFACE + ")!important;--wbf:none!important}",
     "@media (prefers-reduced-transparency: reduce){.box{--wsurf:var(--wbase," + SURFACE + ")!important;--wbf:none!important}}",
     ".frame[data-style=gradient] .typeIcon,.box[data-style=gradient] .typeIcon{background:color-mix(in srgb," + SURFACE + " 82%,transparent)}",
-    ".bar{display:flex;align-items:center;gap:8px;padding:12px 12px 4px 16px;min-height:40px;border-radius:var(--r,12px) var(--r,12px) 0 0;user-select:none}",
+    ".bar{" + ROW + ";gap:8px;padding:12px 12px 4px 16px;min-height:40px;border-radius:var(--r,12px) var(--r,12px) 0 0;user-select:none}",
     // Header styles: a full bar with a line under it, the title alone (the
     // calm default), or hidden until the widget is hovered or focused.
-    ".frame[data-header=bar] .bar{padding-bottom:9px;margin-bottom:8px;border-bottom:1px solid " + tint(BORDER, 45) + ";background:" + tint(TEXT, 2.5) + "}",
+    ".frame[data-header=bar] .bar{padding-bottom:9px;margin-bottom:8px;border-bottom:" + edge(45) + ";background:" + tint(TEXT, 2.5) + "}",
     ".frame[data-header=hidden]:not(.editing) .bar,.frame:not(.editing) .noTitle .bar{position:absolute;left:0;right:0;top:0;z-index:2;opacity:0;pointer-events:none;background:var(--wsurf," + SURFACE + ")}",
     ".frame[data-header=hidden]:not(.editing) .box:is(:hover,:focus-within) .bar,.frame:not(.editing) .noTitle:is(:hover,:focus-within) .bar{opacity:1}",
     ".frame[data-header=hidden]:not(.editing) .body,.frame:not(.editing) .noTitle .body{padding-top:16px}",
@@ -117,15 +132,15 @@
     "[data-radius=pill] .body{padding-left:20px;padding-right:20px}",
     // Header icons: a plain line icon in the muted colour, a coloured chip
     // (the Vivid look) or none.
-    ".typeIcon{flex:none;display:inline-grid;place-items:center;width:16px;height:16px;color:" + MUTED + "}",
+    ".typeIcon{flex:none;display:inline-grid;place-items:center;width:16px;height:16px;" + DIM + "}",
     ".frame[data-icons=chip] .typeIcon{width:24px;height:24px;border-radius:8px;color:" + WA + ";background:" + tint(WA, 13) + "}",
     // No icons means none in the rows either, so Minimal stays text only.
     ".frame[data-icons=none] :is(.typeIcon,.todoKind){display:none}",
     ".icon{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round;flex:none}",
-    ".title{flex:1;min-width:0;font-weight:600;font-size:13px;letter-spacing:.01em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}",
+    ".title{flex:1;min-width:0;font-weight:600;font-size:13px;letter-spacing:.01em;" + NOWRAP + ";" + CUT + "}",
     ".frame[data-header=bar] .title{font-weight:650;font-size:13.5px}",
     // The count in the header: quiet words, or an accent chip on a full bar.
-    ".bar .chip{background:none;color:" + MUTED + ";font-weight:550;padding:0}",
+    ".bar .chip{background:none;" + DIM + ";font-weight:550;padding:0}",
     ".frame[data-header=bar] .bar .chip{background:" + solid(WA, 14) + ";color:" + TEXT + ";font-weight:650;padding:0 7px}",
     ".body{flex:1;overflow:auto;padding:4px 16px 16px;min-height:0;scrollbar-width:thin;container-type:inline-size}",
     // The header bar is a container too: on a narrow widget in Customise
@@ -141,7 +156,7 @@
     ".editing[data-columns='1'] .tool[data-co=handle]{cursor:default}",
     ".editing:not([data-columns='1']) .resize{display:block}",
     "button{font:inherit;color:inherit;cursor:pointer}",
-    ".tool{align-items:center;justify-content:center;flex:none;width:26px;height:26px;padding:0;border:1px solid transparent;border-radius:8px;background:transparent;color:" + MUTED + "}",
+    ".tool{align-items:center;" + JUSTIFY + ";flex:none;width:26px;height:26px;padding:0;border:1px solid transparent;border-radius:8px;background:transparent;" + DIM + "}",
     ".tool:hover{background:" + tint(TEXT, 8) + ";color:" + TEXT + "}",
     ".tool[data-co=delete]:hover{color:" + DANGER + ";background:" + tint(DANGER, 10) + "}",
     ".tool[data-co=handle]{cursor:grab;touch-action:none}",
@@ -150,7 +165,7 @@
       + "background:radial-gradient(circle," + MUTED + " 1.2px,transparent 1.6px) 0 0/6px 6px;clip-path:polygon(100% 0,100% 100%,0 100%);opacity:.8}",
     ".resize:hover{opacity:1}",
     "button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,[tabindex]:focus-visible{outline:2px solid " + ACCENT + ";outline-offset:2px}",
-    ".placeholder,.hint,.muted{color:" + MUTED + "}",
+    ".placeholder,.hint,.muted{" + DIM + "}",
     ".body p{margin:.35em 0}",
 
     // Customise mode: soft dashed cells, a ghost where the widget will land
@@ -161,30 +176,30 @@
     ".editing .rail::before{content:\"\";position:absolute;inset:-8px;border:2px dashed " + tint(ACCENT, 30) + ";border-radius:calc(var(--r,16px) + 8px);background:" + tint(ACCENT, 3) + ";pointer-events:none}",
     ".editing .rail.dropTarget::before{border-color:" + ACCENT + ";background:" + tint(ACCENT, 10) + "}",
     ".addTile.railEmpty{flex-direction:column;gap:4px}",
-    ".addTile.railEmpty::after{content:\"or drag a widget here\";font-weight:500;font-size:12px;color:" + MUTED + "}",
+    ".addTile.railEmpty::after{content:\"or drag a widget here\";font-weight:500;font-size:12px;" + DIM + "}",
     ".editing .box{box-shadow:" + SHADOW_UP + "}",
     ".box.lifted,.box.sizing{z-index:8;box-shadow:" + SHADOW_LIFT + ";cursor:grabbing}",
     ".box.lifted .bar{cursor:grabbing}",
     ".box.lifted{scale:1.02;opacity:.96}",
-    ".ghost{z-index:0;position:relative;border-radius:var(--r,16px);border:2px solid " + tint(ACCENT, 55) + ";background:" + tint(ACCENT, 14) + ";display:grid;place-items:center;pointer-events:none}",
+    ".ghost{z-index:0;position:relative;border-radius:var(--r,16px);border:2px solid " + tint(ACCENT, 55) + ";background:" + tint(ACCENT, 14) + ";" + MID + ";pointer-events:none}",
     ".ghostLabel{padding:3px 10px;border-radius:999px;background:" + ACCENT + ";color:" + ON_ACCENT + ";font-weight:650;font-size:12px}",
-    ".addTile{z-index:1;grid-column:1/-1;pointer-events:auto;display:flex;align-items:center;justify-content:center;gap:8px;border:1.5px dashed " + tint(ACCENT, 40) + ";border-radius:var(--r,16px);background:" + solid(ACCENT, 5) + ";color:" + TEXT + ";font-weight:650}",
+    ".addTile{z-index:1;grid-column:1/-1;pointer-events:auto;" + ROW + ";" + JUSTIFY + ";gap:8px;border:1.5px dashed " + tint(ACCENT, 40) + ";border-radius:var(--r,16px);background:" + solid(ACCENT, 5) + ";color:" + TEXT + ";font-weight:650}",
     ".addTile .icon{color:" + ACCENT + "}",
     ".addTile:hover{background:" + solid(ACCENT, 11) + "}",
-    ".emptyCard{z-index:1;grid-column:1/-1;grid-row:1/span 3;pointer-events:auto;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;text-align:center;padding:16px;"
+    ".emptyCard{z-index:1;grid-column:1/-1;grid-row:1/span 3;pointer-events:auto;" + COL + ";align-items:center;" + JUSTIFY + ";gap:2px;text-align:center;padding:16px;"
       + "border:2px dashed " + tint(ACCENT, 45) + ";border-radius:16px;background:radial-gradient(120% 90% at 50% 0%," + tint(ACCENT, 9) + ",transparent 70%)," + SURFACE + "}",
-    ".emptyArt{display:grid;place-items:center;width:44px;height:44px;border-radius:14px;background:" + tint(ACCENT, 14) + ";color:" + ACCENT + ";margin-bottom:6px}",
+    ".emptyArt{" + MID + ";width:44px;height:44px;border-radius:14px;background:" + tint(ACCENT, 14) + ";color:" + ACCENT + ";margin-bottom:6px}",
     ".emptyArt .icon{width:24px;height:24px}",
     ".emptyTitle{font-size:17px;font-weight:700;margin:0}",
     ".emptyCard .muted{max-width:440px;margin:2px 0 10px}",
-    ".emptyActions{display:flex;gap:8px;flex-wrap:wrap;justify-content:center}",
+    ".emptyActions{display:flex;gap:8px;flex-wrap:wrap;" + JUSTIFY + "}",
 
     ".form{position:absolute;left:0;top:100%;margin-top:8px;z-index:9;min-width:250px;max-height:60vh;overflow:auto;padding:12px;background:" + SURFACE + ";color:" + TEXT + ";border:1px solid " + BORDER + ";border-radius:12px;box-shadow:" + SHADOW_LIFT + ";display:grid;gap:10px}",
     ".form.above{top:auto;bottom:100%;margin:0 0 8px}",
     ".form.right{left:auto;right:0}",
     ".form label{display:grid;gap:3px;font-size:13px}",
-    ".form label.check{display:flex;align-items:center;gap:8px}",
-    ".formHead{margin:2px 0 -4px;font-size:12px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:" + MUTED + "}",
+    ".form label.check{" + ROW + ";gap:8px}",
+    ".formHead{margin:2px 0 -4px;font-size:12px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;" + DIM + "}",
     // 24 pixel boxes, the smallest target size the accessibility pass allows.
     ".form input[type=checkbox]{flex:none;width:24px;height:24px;margin:0;accent-color:" + ACCENT + "}",
     "input,select,textarea{font:inherit;color:" + TEXT + ";background:" + SURFACE + ";border:1px solid " + BORDER + ";border-radius:8px;padding:5px 8px}",
@@ -194,7 +209,7 @@
     // The dock: one frosted pill at the bottom right of the window.
     ".dock{position:fixed;z-index:10;right:14px;bottom:14px;pointer-events:auto;display:flex;flex-wrap:wrap;justify-content:flex-end;align-items:center;gap:4px;padding:4px;max-width:calc(100vw - 28px);"
       + "font:13px/1.3 " + FONT + ";color:" + TEXT + ";background:color-mix(in srgb," + SURFACE + " 90%,transparent);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);"
-      + "border:1px solid " + tint(BORDER, 80) + ";border-radius:20px;box-shadow:" + SHADOW_UP + "}",
+      + "border:" + edge(80) + ";border-radius:20px;box-shadow:" + SHADOW_UP + "}",
     ".dock button{padding:7px 12px;border:1px solid transparent;border-radius:16px;background:transparent;color:" + TEXT + ";font-weight:550}",
     ".dock button:hover{background:" + tint(TEXT, 8) + "}",
     ".dock button[aria-pressed=true]{background:" + ACCENT + ";color:" + ON_ACCENT + "}",
@@ -203,20 +218,20 @@
     ".btn:hover{background:" + RAISED + "}",
     ".btn.primary{background:" + ACCENT + ";border-color:" + ACCENT + ";color:" + ON_ACCENT + "}",
     ".palette{position:fixed;z-index:11;right:14px;bottom:64px;width:min(360px,calc(100vw - 28px));pointer-events:auto;display:grid;grid-template-columns:1fr 1fr;gap:6px;padding:12px;background:" + SURFACE + ";color:" + TEXT
-      + ";border:1px solid " + tint(BORDER, 80) + ";border-radius:16px;box-shadow:" + SHADOW_LIFT + ";font:13px/1.3 " + FONT + ";max-height:calc(100vh - 96px);overflow:auto}",
+      + ";border:" + edge(80) + ";border-radius:16px;box-shadow:" + SHADOW_LIFT + ";font:13px/1.3 " + FONT + ";max-height:calc(100vh - 96px);overflow:auto}",
     ".paletteTitle{grid-column:1/-1;margin:0 0 4px;font-weight:700;font-size:14px}",
     ".palette .muted{grid-column:1/-1;margin:0}",
-    ".palette button{display:flex;align-items:center;gap:8px;text-align:left;padding:8px 10px;border:1px solid " + tint(BORDER, 70) + ";border-radius:10px;background:" + RAISED + "}",
+    ".palette button{" + ROW + ";gap:8px;text-align:left;padding:8px 10px;border:" + edge(70) + ";border-radius:10px;background:" + RAISED + "}",
     ".palette button .icon{color:" + ACCENT + "}",
     ".palette button:hover:not([disabled]){border-color:" + ACCENT + "}",
     ".palette button[disabled]{opacity:.55;cursor:not-allowed}",
-    ".palette .starterChoice{grid-column:1/-1;justify-content:center;background:" + solid(ACCENT, 12) + ";color:" + TEXT + ";font-weight:650}",
+    ".palette .starterChoice{grid-column:1/-1;" + JUSTIFY + ";background:" + solid(ACCENT, 12) + ";color:" + TEXT + ";font-weight:650}",
 
     // Shared widget parts.
-    ".visuallyHidden{position:absolute!important;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0}",
-    ".row{display:flex;align-items:center;gap:6px;justify-content:space-between}",
-    ".badge{display:inline-block;font-size:12px;line-height:1.5;padding:0 8px;border-radius:var(--rc,999px);background:" + RAISED + ";border:1px solid " + tint(BORDER, 80) + ";white-space:nowrap;font-variant-numeric:tabular-nums}",
-    ".chip{display:inline-flex;align-items:center;min-width:22px;justify-content:center;height:20px;padding:0 7px;border-radius:var(--rc,999px);font-size:12px;font-weight:650;background:" + solid(WA, 14) + ";color:" + TEXT + "}",
+    ".visuallyHidden{position:absolute!important;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip:rect(0 0 0 0);" + NOWRAP + ";border:0}",
+    ".row{" + ROW + ";gap:6px;justify-content:space-between}",
+    ".badge{display:inline-block;font-size:12px;line-height:1.5;padding:0 8px;border-radius:var(--rc,999px);background:" + RAISED + ";border:" + edge(80) + ";" + NOWRAP + ";" + NUM + "}",
+    ".chip{display:inline-flex;align-items:center;min-width:22px;" + JUSTIFY + ";height:20px;padding:0 7px;border-radius:var(--rc,999px);font-size:12px;font-weight:650;background:" + solid(WA, 14) + ";color:" + TEXT + "}",
     ".skeleton{display:grid;gap:10px;padding-top:6px}",
     ".skLine{display:block;height:12px;border-radius:6px;background:" + tint(TEXT, 9) + "}",
     ".skLine:first-of-type{height:18px}",
@@ -233,33 +248,33 @@
     ".roll{display:inline-block}",
 
     // Clock.
-    ".clock{display:flex;flex-direction:column;justify-content:safe center;height:100%;min-height:0}",
-    ".clockTop{display:flex;align-items:center;gap:6px;min-width:0}",
+    ".clock{" + COL + ";justify-content:safe center;height:100%;min-height:0}",
+    ".clockTop{" + ROW + ";gap:6px;min-width:0}",
     ".clockDot{flex:none;width:6px;height:6px;border-radius:50%;background:" + WA + "}",
     ".frame:not([data-sheen='1']) .clockDot,.frame[data-greeting='0'] .clockTop{display:none}",
     ".dayBar{margin-top:12px;flex:none;height:3px;border-radius:3px;background:" + tint(TEXT, 8) + ";overflow:hidden}",
     ".dayFill{display:block;height:100%;background:" + tint(TEXT, 30) + ";transform-origin:left}",
-    ".frame[data-sheen='1'] .dayFill{background:var(--co-gradient," + WA + ")}",
-    ".clockGreet{font-size:13px;font-weight:550;color:" + MUTED + ";white-space:nowrap;overflow:hidden;text-overflow:ellipsis}",
-    ".clockTime{margin:2px 0;font-size:clamp(30px,15cqi,48px);font-weight:700;line-height:1.1;letter-spacing:-.02em;font-variant-numeric:tabular-nums;white-space:nowrap}",
-    ".clockSec{font-size:15px;font-weight:600;color:" + MUTED + ";margin-left:2px}",
-    ".clockDate{color:" + MUTED + ";font-size:13px;text-wrap:balance}",
+    SHEEN + ".dayFill{background:var(--co-gradient," + WA + ")}",
+    ".clockGreet{font-size:13px;font-weight:550;" + DIM + ";" + NOWRAP + ";" + CUT + "}",
+    ".clockTime{margin:2px 0;font-size:clamp(30px,15cqi,48px);font-weight:700;line-height:1.1;letter-spacing:-.02em;" + NUM + ";" + NOWRAP + "}",
+    ".clockSec{font-size:15px;font-weight:600;" + DIM + ";margin-left:2px}",
+    ".clockDate{" + DIM + ";font-size:13px;text-wrap:balance}",
 
     // Countdown and Next due.
-    ".countdown{display:flex;align-items:center;gap:14px;height:100%}",
-    ".countRing{position:relative;flex:none;display:grid;place-items:center}",
+    ".countdown{" + ROW + ";gap:14px;height:100%}",
+    ".countRing{position:relative;flex:none;" + MID + "}",
     ".countRing .ring{width:60px;height:60px}",
-    ".countRing .countDays{position:absolute;font-weight:700;font-size:15px;font-variant-numeric:tabular-nums}",
-    ".countNum{font-size:clamp(15px,9cqi,22px);font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap}",
-    ".countLabel{font-size:13px;font-weight:550;color:" + MUTED + "}",
+    ".countRing .countDays{position:absolute;font-weight:700;font-size:15px;" + NUM + "}",
+    ".countNum{font-size:clamp(15px,9cqi,22px);font-weight:700;" + NUM + ";" + NOWRAP + "}",
+    ".countLabel{font-size:13px;font-weight:550;" + DIM + "}",
     ".dueList,.linkList{list-style:none;margin:0;padding:0}",
     ".dueRow{align-items:center}",
-    ".dueRing{position:relative;flex:none;width:30px;height:30px;display:grid;place-items:center}",
+    ".dueRing{position:relative;flex:none;width:30px;height:30px;" + MID + "}",
     ".dueRing .pulseDot{position:absolute}",
     ".dueRing .ring{width:30px;height:30px}",
     ".urgency-overdue .ringArc{stroke:" + DANGER + "}",
     ".urgency-today .ringArc{stroke:#b45f06}",
-    ".dueLeft{white-space:nowrap;font-variant-numeric:tabular-nums}",
+    ".dueLeft{" + NOWRAP + ";" + NUM + "}",
     // In a very narrow Next due the time left wraps under the title, so the
     // title and course keep the width instead of one word a line.
     "@container (max-width:190px){.dueRow{flex-wrap:wrap;row-gap:4px}.dueRow .todoMain{flex-basis:calc(100% - 38px)}.dueRow .todoMain+.badge{margin-left:38px}}",
@@ -272,7 +287,7 @@
     ".urgency-overdue .pulseDot{background:" + DANGER + "}",
 
     // Notes.
-    ".notes{display:flex;flex-direction:column;height:100%}",
+    ".notes{" + COL + ";height:100%}",
     ".notes .noteView{flex:1;min-height:0;overflow:auto;border-radius:10px}",
     ".notes.paper .noteView,.notes.paper textarea{background:color-mix(in srgb,#f6d860 14%," + SURFACE + ");padding:8px 10px;border-color:color-mix(in srgb,#f6d860 30%," + BORDER + ")}",
     ".notes h1,.notes h2,.notes h3{margin:.2em 0;font-size:1.15em}",
@@ -287,16 +302,16 @@
     // Course cards.
     // The cards fill the widget's height, the colour band taking the extra,
     // so a tall Courses box never ends in an empty strip.
-    ".body:has(>*>.cards){display:flex;flex-direction:column}.body>:has(>.cards){flex:1 0 auto;display:flex;flex-direction:column}",
+    ".body:has(>*>.cards){" + COL + "}.body>:has(>.cards){flex:1 0 auto;" + COL + "}",
     ".cards{display:grid;gap:10px;grid-template-columns:repeat(var(--cols,2),minmax(0,1fr));flex:1 0 auto;grid-auto-rows:1fr}",
-    ".card{position:relative;display:flex;flex-direction:column;text-decoration:none;color:" + TEXT + ";border:1px solid " + tint(BORDER, 55) + ";border-radius:var(--ri,10px);overflow:hidden;background:" + SURFACE + "}",
-    ".frame[data-sheen='1'] .card{border-color:" + tint(BORDER, 70) + ";box-shadow:0 1px 2px rgba(16,24,40,.06)}",
+    ".card{position:relative;" + COL + ";text-decoration:none;color:" + TEXT + ";border:" + edge(55) + ";border-radius:var(--ri,10px);overflow:hidden;background:" + SURFACE + "}",
+    SHEEN + ".card{border-color:" + tint(BORDER, 70) + ";box-shadow:0 1px 2px rgba(16,24,40,.06)}",
     ".card:hover{border-color:" + tint(ACCENT, 50) + "}",
-    ".frame[data-sheen='1'] .card:hover{box-shadow:" + SHADOW_UP + "}",
+    SHEEN + ".card:hover{box-shadow:" + SHADOW_UP + "}",
     // A flat band of the course colour; the Vivid look adds the gloss.
     ".swatch{position:relative;height:32px;flex:1 0 auto}",
-    ".frame[data-sheen='1'] .swatch{height:44px;background-image:linear-gradient(135deg,rgba(255,255,255,.22),rgba(255,255,255,0) 55%),linear-gradient(0deg,rgba(0,0,0,.16),rgba(0,0,0,0))}",
-    ".frame[data-sheen='1'] .swatch::after{content:\"\";position:absolute;right:-14px;top:-18px;width:64px;height:64px;border-radius:50%;background:rgba(255,255,255,.14)}",
+    SHEEN + ".swatch{height:44px;background-image:linear-gradient(135deg,rgba(255,255,255,.22),rgba(255,255,255,0) 55%),linear-gradient(0deg,rgba(0,0,0,.16),rgba(0,0,0,0))}",
+    SHEEN + ".swatch::after{content:\"\";position:absolute;right:-14px;top:-18px;width:64px;height:64px;border-radius:50%;background:rgba(255,255,255,.14)}",
     ".condensed .swatch{height:10px;flex:none}",
     // A picture the student chose, in place of the colour band.
     // One picture makes every band in the widget the same taller height, so
@@ -309,9 +324,9 @@
     ".card:is(:hover,:focus-visible,:focus-within) .badge.onPoint{opacity:1}",
     ".condensed .swatch::after{display:none}",
     ".cardText{padding:8px 10px 10px;display:grid;grid-template-columns:minmax(0,1fr);gap:2px}",
-    ".cardName{font-weight:650;line-height:1.3;overflow:hidden;text-overflow:ellipsis;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}",
-    ".cardCode{font-size:12px;color:" + MUTED + ";white-space:nowrap;overflow:hidden;text-overflow:ellipsis}",
-    ".card .badge{justify-self:start;max-width:100%;overflow:hidden;text-overflow:ellipsis;margin-top:4px;font-weight:650}",
+    ".cardName{font-weight:650;line-height:1.3;" + CUT + ";display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}",
+    ".cardCode{font-size:12px;" + DIM + ";" + NOWRAP + ";" + CUT + "}",
+    ".card .badge{justify-self:start;max-width:100%;" + CUT + ";margin-top:4px;font-weight:650}",
     // A narrow Courses widget keeps at most two cards a row, and the
     // narrowest one card, so a grade chip is never cut off at the card edge.
     "@container (max-width:240px){.cards:not([data-cols='1']){grid-template-columns:repeat(2,minmax(0,1fr))}.cards{gap:8px}.cardText{padding:7px 8px 8px}.card .badge{padding:0 6px}}",
@@ -319,8 +334,8 @@
 
     // To do.
     ".todo ul{list-style:none;margin:0;padding:0}",
-    ".todo h3,.agenda h3,.whatIf h3{display:flex;align-items:center;gap:6px;margin:10px 0 2px;font-size:12.5px;font-weight:650;color:" + MUTED + "}",
-    ".todoRow{display:flex;align-items:flex-start;gap:8px;padding:7px 0;border-bottom:1px solid " + tint(BORDER, 55) + "}",
+    ".todo h3,.agenda h3,.whatIf h3{" + ROW + ";gap:6px;margin:10px 0 2px;font-size:12.5px;font-weight:650;" + DIM + "}",
+    ".todoRow{display:flex;align-items:flex-start;gap:8px;padding:7px 0;border-bottom:" + edge(55) + "}",
     ".todoRow:last-child{border-bottom:0}",
     ".todoMain{flex:1;min-width:0}",
     ".todoTitle{position:relative;background:linear-gradient(currentColor,currentColor) 0 55%/0 1.5px no-repeat}",
@@ -330,21 +345,21 @@
     // The strike line is on the inline words, so it crosses every line.
     ".todoText{background:linear-gradient(currentColor,currentColor) 0 55%/0 1.5px no-repeat;-webkit-box-decoration-break:clone;box-decoration-break:clone}",
     ".todo a.todoTitle:hover{text-decoration:underline}",
-    ".todoCourse{font-size:12px;color:" + MUTED + "}",
+    ".todoCourse{font-size:12px;" + DIM + "}",
     // One line: the course gives way first, the time always shows.
     // The meta line wraps the time under the course in a narrow widget, so the
     // course name is never cut to "Bi...". The separator dot is part of the
     // time text, so a wrapped line never starts or ends with a lone dot.
-    ".todoMeta{display:flex;flex-wrap:wrap;align-items:center;column-gap:5px;margin-top:1px;font-size:12px;color:" + MUTED + ";font-variant-numeric:tabular-nums;white-space:nowrap;min-width:0}",
-    ".todoMeta .todoCourse{flex:0 1 auto;min-width:0;max-width:calc(100% - 12px);overflow:hidden;text-overflow:ellipsis}",
+    ".todoMeta{display:flex;flex-wrap:wrap;align-items:center;column-gap:5px;margin-top:1px;font-size:12px;" + DIM + ";" + NUM + ";" + NOWRAP + ";min-width:0}",
+    ".todoMeta .todoCourse{flex:0 1 auto;min-width:0;max-width:calc(100% - 12px);" + CUT + "}",
     ".todoWhen{flex:none}",
-    ".todoDot{flex:none;width:8px;height:8px;border-radius:50%;background:var(--dot," + ACCENT + ")}",
+    ".todoDot{flex:none;width:8px;height:8px;border-radius:50%;background:" + DOT + "}",
     // Kind icons are muted; the Vivid look tints them in the course colour.
-    ".todoKind{flex:none;display:inline-grid;place-items:center;width:22px;height:22px;margin-top:-1px;border-radius:var(--ri,8px);color:" + MUTED + "}",
-    ".frame[data-icons=chip] .todoKind{color:var(--dot," + ACCENT + ");background:color-mix(in srgb,var(--dot," + ACCENT + ") 13%,transparent)}",
+    ".todoKind{flex:none;display:inline-grid;place-items:center;width:22px;height:22px;margin-top:-1px;border-radius:var(--ri,8px);" + DIM + "}",
+    ".frame[data-icons=chip] .todoKind{color:" + DOT + ";background:color-mix(in srgb," + DOT + " 13%,transparent)}",
     ".todoKind .icon{width:14px;height:14px}",
-    ".todoSide{flex:none;display:flex;flex-direction:column;align-items:flex-end;gap:3px}",
-    ".todoPts{font-size:11px;font-weight:650;color:" + MUTED + "}",
+    ".todoSide{flex:none;" + COL + ";align-items:flex-end;gap:3px}",
+    ".todoPts{font-size:11px;font-weight:650;" + DIM + "}",
     ".todo h3 .chip{height:18px;min-width:18px;font-size:11px;letter-spacing:0;background:none;color:inherit;padding:0 2px}",
     ".frame[data-due=chips] .todo h3 .chip{background:" + tint(TEXT, 8) + ";padding:0 7px}",
     ".frame[data-due=chips] .todo h3.g-overdue .chip{background:" + DANGER + ";color:var(--co-bg, #ffffff)}",
@@ -369,17 +384,17 @@
     "[data-check=square] .cb input{border-radius:2px}",
     "[data-radius=pill] .cb input{border-radius:50%}",
     // Cards and chips, the other two ways to show the rows.
-    ".todo[data-view=cards] .todoRow{margin:6px 0;padding:9px 10px;border:1px solid " + tint(BORDER, 65) + ";border-left:3px solid var(--dot," + ACCENT + ");border-radius:var(--ri,12px);background:" + SURFACE + "}",
-    ".todo[data-view=cards] .todoRow:last-child{border-bottom:1px solid " + tint(BORDER, 65) + "}",
-    ".todo[data-view=chips] ul{display:flex;flex-wrap:wrap;gap:6px}",
-    ".todo[data-view=chips] .todoRow{align-items:center;max-width:100%;padding:3px 10px 3px 4px;border:1px solid " + tint(BORDER, 70) + ";border-radius:var(--rc,999px);background:" + RAISED + "}",
-    ".todo[data-view=chips] .todoRow:last-child{border-bottom:1px solid " + tint(BORDER, 70) + "}",
-    ".todo[data-view=chips] .todoMeta,.todo[data-view=chips] .todoKind,.todo[data-view=chips] .todoPts{display:none}",
-    ".todo[data-view=chips] .todoMain{display:flex;align-items:center;gap:6px;min-width:0}",
-    ".todo[data-view=chips] .todoTitle{display:block;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:13px}",
-    ".todo[data-view=chips] .todoSide{flex-direction:row}",
-    ".todo[data-view=chips] .cb,.todo[data-view=chips] .cb input{width:22px;height:22px;margin:0}",
-    ".todo[data-view=chips] .cb svg{width:18px;height:18px}",
+    ".todo[data-view=cards] .todoRow{margin:6px 0;padding:9px 10px;border:" + edge(65) + ";border-left:3px solid " + DOT + ";border-radius:var(--ri,12px);background:" + SURFACE + "}",
+    ".todo[data-view=cards] .todoRow:last-child{border-bottom:" + edge(65) + "}",
+    CHIPS + "ul{display:flex;flex-wrap:wrap;gap:6px}",
+    CHIPS + ".todoRow{align-items:center;max-width:100%;padding:3px 10px 3px 4px;border:" + edge(70) + ";border-radius:var(--rc,999px);background:" + RAISED + "}",
+    CHIPS + ".todoRow:last-child{border-bottom:" + edge(70) + "}",
+    CHIPS + ".todoMeta," + CHIPS + ".todoKind," + CHIPS + ".todoPts{display:none}",
+    CHIPS + ".todoMain{" + ROW + ";gap:6px;min-width:0}",
+    CHIPS + ".todoTitle{display:block;min-width:0;" + NOWRAP + ";" + CUT + ";font-size:13px}",
+    CHIPS + ".todoSide{flex-direction:row}",
+    CHIPS + ".cb," + CHIPS + ".cb input{width:22px;height:22px;margin:0}",
+    CHIPS + ".cb svg{width:18px;height:18px}",
     // A narrow To do: beside the title there is only room for a few letters,
     // so the due chip and points move to their own line under it, the kind
     // icon steps under the tick box, and the title gets the whole width.
@@ -387,22 +402,22 @@
     // says how soon, so the due chip is kept for screen readers only.
     "@container (max-width:270px){"
       + ".todo:not([data-view=chips]) li[data-key]{display:grid;grid-template-columns:22px minmax(0,1fr);gap:5px 8px;align-items:center;justify-items:center}"
-      + ".todo:not([data-view=chips]) li[data-key]>.cb{align-self:start}"
-      + ".todo:not([data-view=chips]) li[data-key]>.todoMain{grid-area:1/2;justify-self:stretch}"
-      + ".todo:not([data-view=chips]) li[data-key]>.todoKind{grid-area:2/1;margin:0}"
+      + NARROW + ".cb{align-self:start}"
+      + NARROW + ".todoMain{grid-area:1/2;justify-self:stretch}"
+      + NARROW + ".todoKind{grid-area:2/1;margin:0}"
       // A plain line icon alone on its own line reads as a stray mark, so
       // only the coloured chips keep the kind icon this narrow.
-      + ".frame:not([data-icons=chip]) .todo:not([data-view=chips]) li[data-key]>.todoKind{display:none}"
-      + ".todo:not([data-view=chips]) li[data-key]>.todoSide{grid-area:2/2;justify-self:start;flex-direction:row;flex-wrap:wrap;align-items:center;gap:4px 6px}"
-      + ".todo[data-view=chips] .todoRow{flex:1 1 100%}"
-      + ".todo[data-view=chips] .todoSide{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}"
+      + ".frame:not([data-icons=chip]) " + NARROW + ".todoKind{display:none}"
+      + NARROW + ".todoSide{grid-area:2/2;justify-self:start;flex-direction:row;flex-wrap:wrap;align-items:center;gap:4px 6px}"
+      + CHIPS + ".todoRow{flex:1 1 100%}"
+      + CHIPS + ".todoSide{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}"
       + "}",
     // The preview card on hover or focus, beside the widget.
-    ".peek{position:absolute;z-index:20;width:240px;padding:12px 14px;display:grid;gap:4px;pointer-events:none;color:" + TEXT + ";background:" + SURFACE + ";border:1px solid " + tint(BORDER, 80) + ";border-radius:var(--ri,12px);box-shadow:" + SHADOW_LIFT + ";font-size:13px}",
+    ".peek{position:absolute;z-index:20;width:240px;padding:12px 14px;display:grid;gap:4px;pointer-events:none;color:" + TEXT + ";background:" + SURFACE + ";border:" + edge(80) + ";border-radius:var(--ri,12px);box-shadow:" + SHADOW_LIFT + ";font-size:13px}",
     ".peek[hidden]{display:none}",
-    ".peekKind{display:flex;align-items:center;gap:6px;font-size:12px;font-weight:600;color:" + MUTED + "}",
+    ".peekKind{" + ROW + ";gap:6px;font-size:12px;font-weight:600;" + DIM + "}",
     ".peekTitle{font-size:15px;font-weight:700;line-height:1.3;overflow-wrap:anywhere}",
-    ".peekRow{display:flex;align-items:center;gap:6px;color:" + MUTED + "}",
+    ".peekRow{" + ROW + ";gap:6px;" + DIM + "}",
     ".peek .badge{justify-self:start;margin-top:4px}",
     ".todoRow input[type=checkbox]{margin-top:2px}",
     ".todoRow .cb input[type=checkbox]{margin:0}",
@@ -414,60 +429,60 @@
     // Quiet due times: plain words unless overdue or today. In To do the
     // group heading already says how soon (Overdue in red), so the row
     // chips would only repeat it and they go.
-    ".frame[data-due=quiet] :is(.urgency-soon,.urgency-later) .badge:not(.tagCalendar){background:none;border-color:transparent;padding:0;color:" + MUTED + "}",
+    ".frame[data-due=quiet] :is(.urgency-soon,.urgency-later) .badge:not(.tagCalendar){background:none;border-color:transparent;padding:0;" + DIM + "}",
     ".frame[data-due=quiet] .todo .todoSide .badge:not(.tagCalendar){display:none}",
     // Highlight urgent off: overdue and today read like any other row.
-    ".todo[data-urgent='0'] h3.g-overdue{color:" + MUTED + "}",
-    ".todo[data-urgent='0'] :is(.urgency-overdue,.urgency-today) .badge{background:none;border-color:transparent;padding:0;color:" + MUTED + "}",
+    ".todo[data-urgent='0'] h3.g-overdue{" + DIM + "}",
+    ".todo[data-urgent='0'] :is(.urgency-overdue,.urgency-today) .badge{background:none;border-color:transparent;padding:0;" + DIM + "}",
     // Class progress: small quiet tiles in the course colour above the
     // list. Bars and plain numbers sit in rows instead. Each tile is a
     // button that shows only that class's tasks.
     ".progStrip{margin:2px 0 4px}",
     ".progStrip[hidden]{display:none}",
     ".progList{display:flex;flex-wrap:wrap;gap:2px}",
-    ".prog{display:grid;justify-items:center;align-content:start;gap:4px;width:60px;min-height:24px;padding:6px 2px 5px;border:0;border-radius:var(--ri,10px);background:none;color:" + MUTED + ";font:11px/1.2 " + FONT + ";cursor:pointer}",
+    ".prog{display:grid;justify-items:center;align-content:start;gap:4px;width:60px;min-height:24px;padding:6px 2px 5px;border:0;border-radius:var(--ri,10px);background:none;" + DIM + ";font:11px/1.2 " + FONT + ";cursor:pointer}",
     ".prog:hover,.prog[aria-pressed=true]{background:" + tint(TEXT, 6) + ";color:" + TEXT + "}",
-    ".progName{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}",
-    ".progNum{display:none;font-variant-numeric:tabular-nums}",
+    ".progName{max-width:100%;" + CUT + ";" + NOWRAP + "}",
+    ".progNum{display:none;" + NUM + "}",
     ".progList:is([data-shape=bar],[data-shape=none]){display:grid}",
-    ".progList:is([data-shape=bar],[data-shape=none]) .prog{display:flex;align-items:center;gap:8px;width:auto;padding:4px 6px;font-size:12px;text-align:left}",
+    ".progList:is([data-shape=bar],[data-shape=none]) .prog{" + ROW + ";gap:8px;width:auto;padding:4px 6px;font-size:12px;text-align:left}",
     ".progList:is([data-shape=bar],[data-shape=none]) .progName{flex:1;min-width:0}",
     ".progList:is([data-shape=bar],[data-shape=none]) .progNum{display:inline;order:2}",
     ".progList[data-shape=bar] .pShape{order:1}",
     ".pShape{display:block;flex:none}",
     ".pTrack{fill:none;stroke:" + tint(TEXT, 12) + "}",
-    ".pFill{fill:none;stroke:var(--dot," + ACCENT + ");stroke-linecap:round}",
+    ".pFill{fill:none;stroke:" + DOT + ";stroke-linecap:round}",
     // Nothing done yet draws no fill at all, not a round dot.
     ".zero .pFill{stroke:none}",
     ".pNum{font:650 11px " + FONT + ";fill:" + TEXT + "}",
-    ".p-square{position:relative;width:22px;height:22px;margin:3px;border-radius:6px;overflow:hidden;box-shadow:inset 0 0 0 1.5px var(--dot," + ACCENT + ")}",
-    ".p-square>span{position:absolute;left:0;right:0;bottom:0;background:var(--dot," + ACCENT + ")}",
+    ".p-square{position:relative;width:22px;height:22px;margin:3px;border-radius:6px;overflow:hidden;box-shadow:inset 0 0 0 1.5px " + DOT + "}",
+    ".p-square>span{position:absolute;left:0;right:0;bottom:0;background:" + DOT + "}",
     ".p-bar{width:56px;height:6px;border-radius:3px;background:" + tint(TEXT, 10) + ";overflow:hidden}",
-    ".p-bar>span{display:block;height:100%;border-radius:inherit;background:var(--dot," + ACCENT + ")}",
-    ".p-dots{display:flex;flex-wrap:wrap;justify-content:center;align-content:center;gap:3px;width:56px;min-height:28px}",
-    ".p-dots>span{width:7px;height:7px;border-radius:50%;box-shadow:inset 0 0 0 1.5px var(--dot," + ACCENT + ")}",
-    ".p-dots>span.on{background:var(--dot," + ACCENT + ")}",
+    ".p-bar>span{display:block;height:100%;border-radius:inherit;background:" + DOT + "}",
+    ".p-dots{display:flex;flex-wrap:wrap;" + JUSTIFY + ";align-content:center;gap:3px;width:56px;min-height:28px}",
+    ".p-dots>span{width:7px;height:7px;border-radius:50%;box-shadow:inset 0 0 0 1.5px " + DOT + "}",
+    ".p-dots>span.on{background:" + DOT + "}",
     // Rings: one donut, a thin ring per class, the total in the middle,
     // and a wrapping legend of the same class buttons under it.
-    ".pDonutWrap{display:flex;justify-content:center;margin:4px 0 6px}",
+    ".pDonutWrap{display:flex;" + JUSTIFY + ";margin:4px 0 6px}",
     ".pDonut{display:block;width:min(128px,58%);aspect-ratio:1;height:auto;overflow:visible}",
     ".pDonut .pNone{stroke:none}",
     ".pDonut .pOther{stroke:" + tint(MUTED, 70) + "}",
-    ".pPct{font:700 22px " + FONT + ";fill:" + TEXT + ";font-variant-numeric:tabular-nums}",
+    ".pPct{font:700 22px " + FONT + ";fill:" + TEXT + ";" + NUM + "}",
     ".pOf{font:500 10.5px " + FONT + ";fill:" + MUTED + "}",
-    ".progList[data-shape=rings]{justify-content:center;gap:0 2px}",
-    ".progList[data-shape=rings] .prog{display:flex;align-items:center;gap:6px;width:auto;max-width:100%;padding:3px 8px;font-size:12px}",
+    ".progList[data-shape=rings]{" + JUSTIFY + ";gap:0 2px}",
+    ".progList[data-shape=rings] .prog{" + ROW + ";gap:6px;width:auto;max-width:100%;padding:3px 8px;font-size:12px}",
     ".progList[data-shape=rings] .progNum{display:inline;flex:none}",
     ".p-rings{width:8px;height:8px;border-radius:50%;background:var(--dot," + MUTED + ")}",
-    MOVES + ".frame[data-a-ring='1'] .pFill{transition:stroke-dasharray .5s " + EASE + "}.frame[data-a-ring='1'] :is(.p-square,.p-bar)>span{transition:height .5s " + EASE + ",width .5s " + EASE + "}}",
-    ".body .progTip{margin:2px 0 0;font-size:12px;color:" + MUTED + ";white-space:nowrap;overflow:hidden;text-overflow:ellipsis}",
-    ".streak{display:flex;flex-wrap:wrap;align-items:baseline;column-gap:8px;margin:2px 0 0;font-size:12px;color:" + MUTED + "}",
-    ".streak .btn{padding:0;border:0;background:none;color:" + MUTED + ";font-size:12px;font-weight:500;text-decoration:underline;text-underline-offset:2px}",
+    MOVES + RING + ".pFill{transition:stroke-dasharray .5s " + EASE + "}" + RING + ":is(.p-square,.p-bar)>span{transition:height .5s " + EASE + ",width .5s " + EASE + "}}",
+    ".body .progTip{margin:2px 0 0;font-size:12px;" + DIM + ";" + NOWRAP + ";" + CUT + "}",
+    ".streak{display:flex;flex-wrap:wrap;align-items:baseline;column-gap:8px;margin:2px 0 0;font-size:12px;" + DIM + "}",
+    ".streak .btn{padding:0;border:0;background:none;" + DIM + ";font-size:12px;font-weight:500;text-decoration:underline;text-underline-offset:2px}",
     ".formGroup{display:grid;gap:10px}",
     ".formGroup>summary{cursor:pointer;font-size:13px;font-weight:650}",
-    ".done .todoTitle{color:" + MUTED + "}",
+    ".done .todoTitle{" + DIM + "}",
     ".done .todoText{background-size:100% 1.5px}",
-    ".allClear{display:flex;flex-direction:column;align-items:center;text-align:center;gap:4px;padding:10px 0;color:" + MUTED + "}",
+    ".allClear{" + COL + ";align-items:center;text-align:center;gap:4px;padding:10px 0;" + DIM + "}",
     ".allClear svg{width:56px;height:56px}",
     ".allClear .acBack{fill:" + tint(SUCCESS, 14) + "}",
     ".allClear .acTick{fill:none;stroke:" + SUCCESS + ";stroke-width:3;stroke-linecap:round;stroke-linejoin:round}",
@@ -476,26 +491,26 @@
     ".ok{color:" + SUCCESS + "}",
 
     // GPA, what if and the trend.
-    ".gpaHead{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:8px}",
-    ".gauge{position:relative;flex:none;display:grid;place-items:center}",
+    ".gpaHead{" + ROW + ";gap:12px;flex-wrap:wrap;margin-bottom:8px}",
+    ".gauge{position:relative;flex:none;" + MID + "}",
     ".gauge .ring{width:72px;height:72px}",
     ".gauge .gpaValue{position:absolute}",
-    ".gpaValue{font-size:20px;font-weight:700;font-variant-numeric:tabular-nums}",
+    ".gpaValue{font-size:20px;font-weight:700;" + NUM + "}",
     ".gpaMeta{display:grid;gap:2px;min-width:0}",
     ".gradeTable{width:100%;border-collapse:collapse;font-size:13px}",
-    ".gradeTable td{padding:4px;border-bottom:1px solid " + tint(BORDER, 55) + ";font-variant-numeric:tabular-nums}",
+    ".gradeTable td{padding:4px;border-bottom:" + edge(55) + ";" + NUM + "}",
     ".gradeTable tr:last-child td{border-bottom:0}",
     ".gradeTable .gName{width:100%;overflow-wrap:break-word;hyphens:auto}",
     "@container (max-width:240px){.gradeTable .gPoints{display:none}}",
-    ".gradeTable .gPct,.gradeTable .gPoints,.gradeTable .gNone{white-space:nowrap;text-align:right}",
+    ".gradeTable .gPct,.gradeTable .gPoints,.gradeTable .gNone{" + NOWRAP + ";text-align:right}",
     ".gradeTable .gLetter{font-weight:650}",
     ".whatIf select,.whatIf .wiTargetInput{max-width:100%}",
     ".wiList{list-style:none;margin:0;padding:0}",
-    ".wiRow{display:flex;align-items:center;gap:6px;padding:3px 0;border-bottom:1px solid " + tint(BORDER, 55) + "}",
-    ".wiName{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis}",
+    ".wiRow{" + ROW + ";gap:6px;padding:3px 0;border-bottom:" + edge(55) + "}",
+    ".wiName{flex:1;min-width:0;" + CUT + "}",
     ".wiRow .score{width:5.5em}",
     ".wiProjected{font-weight:650}",
-    ".trend{display:flex;flex-direction:column;gap:6px;height:100%}",
+    ".trend{" + COL + ";gap:6px;height:100%}",
     ".trendChart{flex:1;min-height:0}",
     ".trendChart svg{display:block;width:100%;height:100%;max-height:220px;overflow:visible}",
     ".trendChart .axis{stroke:" + tint(BORDER, 80) + ";stroke-width:1}",
@@ -510,14 +525,14 @@
     ".agendaList{list-style:none;margin:0;padding:0 0 0 20px;position:relative}",
     ".agendaList::before{content:\"\";position:absolute;left:4px;top:6px;bottom:6px;width:2px;border-radius:2px;background:" + tint(BORDER, 70) + "}",
     ".agendaRow{position:relative;display:flex;align-items:flex-start;gap:8px;padding:4px 0}",
-    ".agendaRow::before{content:\"\";position:absolute;left:-20px;top:7px;width:10px;height:10px;border-radius:50%;background:" + SURFACE + ";border:2px solid var(--dot," + ACCENT + ")}",
+    ".agendaRow::before{content:\"\";position:absolute;left:-20px;top:7px;width:10px;height:10px;border-radius:50%;background:" + SURFACE + ";border:2px solid " + DOT + "}",
     ".agendaRow.past{opacity:.6}",
-    ".agendaTime{min-width:5.2em;font-variant-numeric:tabular-nums;color:" + MUTED + ";font-size:13px}",
+    ".agendaTime{min-width:5.2em;" + NUM + ";" + DIM + ";font-size:13px}",
     ".agendaMain{flex:1;min-width:0;overflow-wrap:break-word}",
     // A narrow Agenda puts the time and source on one line and the title
     // on the next, so the title is not squeezed to a letter or two.
-    "@container (max-width:260px){.agendaRow{display:grid;grid-template-columns:auto minmax(0,1fr);gap:2px 8px;align-items:center}.agendaRow>.agendaMain{grid-column:1/-1;grid-row:2}.agendaSource{justify-self:start;max-width:100%;overflow:hidden;text-overflow:ellipsis}}",
-    ".nowMark{position:relative;display:flex;align-items:center;gap:6px;margin:2px 0;font-size:12px;font-weight:650;color:" + DANGER + "}",
+    "@container (max-width:260px){.agendaRow{display:grid;grid-template-columns:auto minmax(0,1fr);gap:2px 8px;align-items:center}.agendaRow>.agendaMain{grid-column:1/-1;grid-row:2}.agendaSource{justify-self:start;max-width:100%;" + CUT + "}}",
+    ".nowMark{position:relative;" + ROW + ";gap:6px;margin:2px 0;font-size:12px;font-weight:650;color:" + DANGER + "}",
     ".nowMark::before{content:\"\";position:absolute;left:-20px;width:10px;height:10px;border-radius:50%;background:" + DANGER + "}",
     ".nowMark::after{content:\"\";flex:1;height:2px;border-radius:2px;background:" + tint(DANGER, 55) + "}",
     ".tagCalendar{margin-right:4px}",
@@ -525,7 +540,7 @@
     // Quick links as chips.
     ".linkList{display:flex;flex-wrap:wrap;gap:8px}",
     ".linkList li.muted{flex-basis:100%}",
-    ".quickLink{display:inline-flex;align-items:center;gap:6px;padding:6px 12px;border-radius:var(--rc,999px);border:1px solid " + tint(BORDER, 80) + ";background:" + RAISED + ";text-decoration:none;font-weight:550}",
+    ".quickLink{display:inline-flex;align-items:center;gap:6px;padding:6px 12px;border-radius:var(--rc,999px);border:" + edge(80) + ";background:" + RAISED + ";text-decoration:none;font-weight:550}",
     ".quickLink:hover{border-color:" + ACCENT + ";background:" + tint(ACCENT, 9) + "}",
     ".quickLink .icon{width:14px;height:14px;color:" + ACCENT + "}",
     // A long link title wraps between words; one word wider than the widget
@@ -562,30 +577,30 @@
     // only on full; nothing at all runs with reduced motion.
     MOVES
       + ON + ".box{transition:box-shadow .22s " + EASE + ",border-color .22s " + EASE + ",transform .22s " + EASE + ",scale .18s " + EASE + "}"
-      + ".frame[data-a-lift='1'] .box:not(.lifted):not(.sizing):hover{transform:translateY(-2px)}"
+      + LIFT + ".box:not(.lifted):not(.sizing):hover{transform:translateY(-2px)}"
       + ".frame[data-shadow=soft]:not([data-motion=off]) .box:not(.lifted):not(.sizing):hover{--wsh:0 6px 22px -8px rgba(16,24,40,.22)}"
       + ".frame[data-shadow=strong]:not([data-motion=off]) .box:not(.lifted):not(.sizing):hover{--wsh:" + SHADOW_UP + "}"
       + ".frame[data-shadow=none]:not([data-motion=off]) .box:not([data-own]):not(.lifted):hover{--wbc:" + tint(ACCENT, 45) + "}"
-      + ON + ".box[data-own][data-style=outlined]:not(.lifted):hover{--wbc:" + tint(ACCENT, 55) + "}"
+      + ON + OWN + "outlined]:not(.lifted):hover{--wbc:" + tint(ACCENT, 55) + "}"
       + ".frame[data-a-enter='1'][data-motion=full] .box.enter{animation:coRise .5s " + EASE + " var(--d,0ms) both}"
       + ".frame[data-a-enter='1'][data-motion=calm] .box.enter{animation:coIn .24s ease both}"
       + ON + ".ghost{transition:none}"
       + ON + ".card{transition:transform .18s " + EASE + ",box-shadow .18s " + EASE + ",border-color .18s}"
-      + ".frame[data-a-lift='1'] .card:hover{transform:translateY(-2px)}"
+      + LIFT + ".card:hover{transform:translateY(-2px)}"
       + ON + ".quickLink{transition:transform .15s " + EASE + ",border-color .15s}"
-      + ".frame[data-a-lift='1'] .quickLink:hover{transform:translateY(-1px)}"
+      + LIFT + ".quickLink:hover{transform:translateY(-1px)}"
       + ".frame[data-a-count='1'] .roll{animation:coRoll .34s " + EASE + "}"
-      + ".frame[data-a-ring='1'] .ringArc{transition:stroke-dasharray .8s " + EASE + "}"
-      + ".frame[data-a-ring='1'] .thinBar>span{transition:transform .8s " + EASE + "}"
+      + RING + ".ringArc{transition:stroke-dasharray .8s " + EASE + "}"
+      + RING + ".thinBar>span{transition:transform .8s " + EASE + "}"
       + ON + ".todoTitle,.todoText{transition:background-size .3s " + EASE + ",color .3s}"
       + FULL + ".todoRow input[type=checkbox]:checked{animation:coPop .32s " + EASE + "}"
       + FULL + ".peek{animation:coRise .18s " + EASE + "}"
       + ".frame[data-motion=calm] .peek{animation:coIn .15s ease}"
-      + ON + ".todo[data-view=cards] .todoRow,.todo[data-view=chips] .todoRow{transition:transform .15s " + EASE + ",border-color .15s}"
-      + ".frame[data-a-lift='1'] .todo:is([data-view=cards],[data-view=chips]) .todoRow:hover{transform:translateX(2px)}"
-      + ON + ".todo[data-view=cards] .todoRow:hover,.todo[data-view=chips] .todoRow:hover{border-color:" + tint(ACCENT, 50) + "}"
-      + ".frame[data-a-ring='1'] .trendChart .line.draw{stroke-dasharray:1;stroke-dashoffset:1;animation:coDraw 1.1s " + EASE + " .1s forwards}"
-      + ".frame[data-a-ring='1'] .trendChart .area.draw{opacity:0;animation:coFade .6s ease .7s forwards}"
+      + ON + ".todo[data-view=cards] .todoRow," + CHIPS + ".todoRow{transition:transform .15s " + EASE + ",border-color .15s}"
+      + LIFT + ".todo:is([data-view=cards],[data-view=chips]) .todoRow:hover{transform:translateX(2px)}"
+      + ON + ".todo[data-view=cards] .todoRow:hover," + CHIPS + ".todoRow:hover{border-color:" + tint(ACCENT, 50) + "}"
+      + RING + ".trendChart .line.draw{stroke-dasharray:1;stroke-dashoffset:1;animation:coDraw 1.1s " + EASE + " .1s forwards}"
+      + RING + ".trendChart .area.draw{opacity:0;animation:coFade .6s ease .7s forwards}"
       + FULL + ".allClear svg{animation:coPop .5s " + EASE + "}"
       + FULL + ".pulseDot.loop[data-live]{animation:coPulse 2s ease-out infinite}"
       + FULL + ".trendChart .halo.loop[data-live]{animation:coHalo 2.2s ease-out infinite;transform-box:fill-box;transform-origin:center}"

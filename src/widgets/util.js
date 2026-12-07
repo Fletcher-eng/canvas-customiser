@@ -5,6 +5,9 @@
  */
 (function () {
   const CO = (globalThis.CO = globalThis.CO || {});
+  // Several lazy modules bring this file. The first copy stays, so state
+  // kept here (privacy mode) is never reset when another module loads.
+  if (CO.wutil) return;
 
   const ID_CHARS = "abcdefghijklmnopqrstuvwxyz0123456789";
   // Muted colours for courses that have none of their own, picked so white
@@ -198,15 +201,50 @@
     return out;
   }
 
-  // An element with a class and text, the shape nearly every widget part has.
-  function make(doc, tag, cls, text) {
+  // An element with a class and text, the shape nearly every widget part
+  // has, and any attributes it needs (strings only: a boolean attribute
+  // such as disabled is set as a property instead). null text means none.
+  function make(doc, tag, cls, text, attrs) {
     const e = doc.createElement(tag);
     if (cls) e.className = cls;
-    if (text !== undefined) e.textContent = text;
+    if (text !== undefined && text !== null) e.textContent = text;
+    for (const k in attrs) e.setAttribute(k, attrs[k]);
     return e;
   }
 
+  // The theme variables every Easel shadow root paints with, each with the
+  // stock Canvas colour as its fallback, and the system font stack.
+  const css = {
+    SURFACE: "var(--co-surface, #ffffff)",
+    RAISED: "var(--co-surface-raised, #f5f5f5)",
+    TEXT: "var(--co-text, #273540)",
+    MUTED: "var(--co-text-muted, #6b7780)",
+    BORDER: "var(--co-border, #c7cdd1)",
+    ACCENT: "var(--co-accent, #0374b5)",
+    ON_ACCENT: "var(--co-on-accent, #ffffff)",
+    FONT: "system-ui,-apple-system,'Segoe UI',Roboto,sans-serif",
+  };
+
+  // Every declaration in a style made important, for the hosts on <html>
+  // that no page rule may move, hide or restyle.
+  function important(text) {
+    return text.replace(/;/g, "!important;");
+  }
+
+  // A stylesheet for a shadow root: adopted where the browser can, else a
+  // style element inside the root.
+  function adopt(root, doc, text) {
+    try {
+      const sheet = new CSSStyleSheet();
+      sheet.replaceSync(text);
+      root.adoptedStyleSheets = [sheet];
+    } catch (_) {
+      root.appendChild(make(doc, "style", "", text));
+    }
+  }
+
   CO.wutil = {
+    css, important, adopt,
     make, nicknames, markPrivate, setPrivacy,
     newId, courseColour, gradeText, urgency,
     normalisePlannerItem, countdownParts, safePath, dayIndex, todoGroup, isoDate, shiftDays,

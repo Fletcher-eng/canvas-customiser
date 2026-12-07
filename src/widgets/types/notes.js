@@ -18,17 +18,13 @@
     fields: [{ key: "paper", label: "Paper tint", kind: "checkbox" }],
     create(ctx) {
       const doc = ctx.doc;
-      const el = CO.wutil.make(doc, "div", "notes" + (ctx.config.paper ? " paper" : ""));
-      const row = CO.wutil.make(doc, "div", "row");
-      const button = doc.createElement("button");
-      button.type = "button";
-      button.className = "btn";
-      const count = CO.wutil.make(doc, "span", "muted");
+      const make = (...a) => CO.wutil.make(doc, ...a);
+      const el = make("div", "notes" + (ctx.config.paper ? " paper" : ""));
+      const row = make("div", "row");
+      const button = make("button", "btn", null, { type: "button" });
+      const count = make("span", "muted");
       row.append(count, button);
-      const view = CO.wutil.make(doc, "div", "noteView");
-      view.tabIndex = 0;
-      view.setAttribute("role", "region");
-      view.setAttribute("aria-label", String(ctx.label || "Notes").replace(/^Notes/, "Note"));
+      const view = make("div", "noteView", null, { tabindex: "0", role: "region", "aria-label": String(ctx.label || "Notes").replace(/^Notes/, "Note") });
       el.append(row, view);
       let area = null;
 
@@ -43,8 +39,7 @@
         count.textContent = "";
         const t = text();
         if (t.trim() === "") {
-          const hint = CO.wutil.make(doc, "p", "hint", "Choose Edit, or double click, to write a note");
-          view.replaceChildren(hint);
+          view.replaceChildren(make("p", "hint", "Choose Edit, or double click, to write a note"));
         } else {
           view.replaceChildren(CO.markdown.toDom(CO.markdown.parse(t), doc));
         }
@@ -73,10 +68,8 @@
 
       function startEditing() {
         if (area) return;
-        area = doc.createElement("textarea");
-        area.maxLength = MAX_TEXT;
+        area = make("textarea", "", null, { maxlength: MAX_TEXT, "aria-label": "Note text" });
         area.value = text();
-        area.setAttribute("aria-label", "Note text");
         area.addEventListener("input", save);
         area.addEventListener("blur", (e) => {
           // Clicking Done also blurs; let the click finish it instead.

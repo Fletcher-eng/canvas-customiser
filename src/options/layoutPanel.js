@@ -44,16 +44,14 @@
     return chain;
   }
 
+  // A new element with its properties set, in the order given.
+  const mk = (tag, props) => Object.assign(document.createElement(tag), props);
+
   for (const [flag, label] of LAYOUT_LABELS) {
-    const row = document.createElement("div");
-    row.className = "row";
-    const l = document.createElement("label");
-    l.htmlFor = "layout_" + flag;
-    l.textContent = label;
-    const box = document.createElement("input");
-    box.type = "checkbox";
+    const row = mk("div", { className: "row" });
+    const l = mk("label", { htmlFor: "layout_" + flag, textContent: label });
+    const box = mk("input", { type: "checkbox", id: "layout_" + flag });
     box.setAttribute("role", "switch");
-    box.id = "layout_" + flag;
     box.addEventListener("change", () => update((s) => { s.layout[flag] = box.checked; }));
     row.append(l, box);
     $("layoutRows").append(row);
@@ -152,25 +150,13 @@
   }
 
   for (const [action, label] of ACTION_LABELS) {
-    const row = document.createElement("div");
-    row.className = "row";
-    const l = document.createElement("label");
-    l.htmlFor = "shortcut_" + action;
-    l.textContent = label;
-    const box = document.createElement("input");
-    box.type = "text";
-    box.id = "shortcut_" + action;
-    box.readOnly = true;
-    box.placeholder = "Off";
-    box.className = "shortcutBox";
-    const change = document.createElement("button");
-    change.type = "button";
-    change.textContent = "Change";
+    const row = mk("div", { className: "row" });
+    const l = mk("label", { htmlFor: "shortcut_" + action, textContent: label });
+    const box = mk("input", { type: "text", id: "shortcut_" + action, readOnly: true, placeholder: "Off", className: "shortcutBox" });
+    const change = mk("button", { type: "button", textContent: "Change" });
     change.setAttribute("aria-label", "Change " + label + " shortcut");
     change.addEventListener("click", () => startListening(action));
-    const clear = document.createElement("button");
-    clear.type = "button";
-    clear.textContent = "Clear";
+    const clear = mk("button", { type: "button", textContent: "Clear" });
     clear.setAttribute("aria-label", "Clear " + label + " shortcut");
     clear.addEventListener("click", () => {
       stopListening();
@@ -248,9 +234,7 @@
   }
 
   function smallButton(text, label, onClick) {
-    const b = document.createElement("button");
-    b.type = "button";
-    b.textContent = text;
+    const b = mk("button", { type: "button", textContent: text });
     b.setAttribute("aria-label", label);
     b.addEventListener("click", onClick);
     return b;
@@ -261,18 +245,12 @@
     if (bookmarkList.contains(document.activeElement) && document.activeElement.type === "text") return;
     bookmarkList.replaceChildren();
     if (!settings.bookmarks.length) {
-      const li = document.createElement("li");
-      li.className = "help";
-      li.textContent = "No bookmarks yet.";
-      bookmarkList.append(li);
+      bookmarkList.append(mk("li", { className: "help", textContent: "No bookmarks yet." }));
       return;
     }
     settings.bookmarks.forEach((b, i) => {
-      const li = document.createElement("li");
-      const input = document.createElement("input");
-      input.type = "text";
-      input.maxLength = 60;
-      input.value = b.title;
+      const li = mk("li");
+      const input = mk("input", { type: "text", maxLength: 60, value: b.title });
       input.setAttribute("aria-label", "Title of " + b.title);
       input.addEventListener("change", () => {
         const t = CO.schema.bookmarkTitle(input.value);
@@ -286,9 +264,7 @@
           if (hit) hit.title = t;
         });
       });
-      const where = document.createElement("span");
-      where.className = "help";
-      where.textContent = b.url;
+      const where = mk("span", { className: "help", textContent: b.url });
       const up = smallButton("Up", "Move " + b.title + " up", () => moveBookmark(b.id, -1));
       up.disabled = i === 0;
       const down = smallButton("Down", "Move " + b.title + " down", () => moveBookmark(b.id, 1));

@@ -8,7 +8,7 @@ const assert = require("node:assert/strict");
 const { loadCO, plain } = require("../helpers/load.js");
 
 const CO = loadCO(["core/ns.js", "core/colour.js", "config/selectors.js", "core/tokens.js", "core/gradient.js", "core/keys.js",
-  "config/schema.js", "widgets/util.js", "search/sources.js", "widgets/looks.js", "options/coursePictures.js", "options/quickSetup.js"], { URL });
+  "config/schema.js", "widgets/util.js", "search/sources.js", "widgets/looks.js", "options/lookFiles.js", "options/coursePictures.js", "options/quickSetup.js"], { URL });
 
 test("nicknames: numeric ids only, control characters gone, 40 characters at most", () => {
   const got = plain(CO.wutil.nicknames({ names: {

@@ -10,6 +10,7 @@ import { deflateRawSync } from "node:zlib";
 import { tmpdir } from "node:os";
 import { audit, formatFinding } from "./audit.mjs";
 import { MARKER, outProblem, valueProblem } from "./outGuard.mjs";
+import { embedPage } from "./embedPage.mjs";
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
 const PACKAGE_LIMIT = 1024 * 1024;
@@ -115,8 +116,15 @@ function buildOne(target, OUT) {
   // and only that name is web accessible. start.js runs it only inside a
   // frame whose nonce the service worker accepts, so a website can never
   // open the real settings page, nor this copy at the top of a window.
+  // The copy leaves out every data-full-only section (see embedPage.mjs).
   const settingsPage = join(OUT, "options/options.html");
-  if (existsSync(settingsPage)) cpSync(settingsPage, join(OUT, "options/embed.html"));
+  if (existsSync(settingsPage)) {
+    try {
+      writeFileSync(join(OUT, "options/embed.html"), embedPage(readFileSync(settingsPage, "utf8")));
+    } catch (err) {
+      problems.push(err.message);
+    }
+  }
 
   const manifestPath = join(OUT, "manifest.json");
   let manifest = JSON.parse(readFileSync(manifestPath, "utf8"));

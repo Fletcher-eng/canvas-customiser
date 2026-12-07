@@ -28,18 +28,18 @@
     statusEl.textContent = text;
   }
 
+  // A new element with its properties set, in the order given.
+  const mk = (tag, props) => Object.assign(document.createElement(tag), props);
+
   function chip(colour) {
-    const c = document.createElement("span");
-    c.className = "chip";
+    const c = mk("span", { className: "chip" });
     c.style.background = colour;
     c.title = colour;
     return c;
   }
 
   function button(text, label, onClick) {
-    const b = document.createElement("button");
-    b.type = "button";
-    b.textContent = text;
+    const b = mk("button", { type: "button", textContent: text });
     b.setAttribute("aria-label", label);
     b.addEventListener("click", () => {
       Promise.resolve().then(onClick).catch((err) => say(err.message));
@@ -56,9 +56,7 @@
 
   function download(theme) {
     const url = URL.createObjectURL(new Blob([CO.themeLib.toText(theme)], { type: "application/json" }));
-    const a = document.createElement("a");
-    a.href = url;
-    a.download = fileName(theme.name);
+    const a = mk("a", { href: url, download: fileName(theme.name) });
     document.body.append(a);
     a.click();
     a.remove();
@@ -77,21 +75,16 @@
   }
 
   function card(id, theme) {
-    const li = document.createElement("li");
-    li.className = "themeCard";
+    const li = mk("li", { className: "themeCard" });
     li.dataset.themeId = id;
     if (id === activeId) li.dataset.active = "1";
-    const name = document.createElement("span");
-    name.className = "themeName";
-    name.textContent = theme.name;
-    const strip = document.createElement("div");
-    strip.className = "swatchRow";
+    const name = mk("span", { className: "themeName", textContent: theme.name });
+    const strip = mk("div", { className: "swatchRow" });
     strip.setAttribute("aria-hidden", "true");
     const settings = CO.themeLib.applyToSettings(CO.schema.defaults(), theme);
     const palette = CO.themes.lightPalette(settings);
     for (const role of ["surface", "text", "accent", "nav"]) strip.append(chip(palette[role]));
-    const actions = document.createElement("div");
-    actions.className = "actions";
+    const actions = mk("div", { className: "actions" });
     actions.append(button("Use", "Use " + theme.name, () => use(id, theme)));
     actions.append(button("Duplicate", "Duplicate " + theme.name, async () => {
       await lib.duplicate(id);
@@ -120,10 +113,7 @@
   async function render() {
     const saved = await lib.list();
     if (!saved.length) {
-      const li = document.createElement("li");
-      li.className = "help";
-      li.textContent = "No saved themes yet.";
-      savedList.replaceChildren(li);
+      savedList.replaceChildren(mk("li", { className: "help", textContent: "No saved themes yet." }));
       return;
     }
     savedList.replaceChildren(...saved.map((x) => card(x.id, x.theme)));

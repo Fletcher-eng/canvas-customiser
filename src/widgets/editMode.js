@@ -23,6 +23,8 @@
   const SPRING = "cubic-bezier(.34,1.45,.64,1)";
   const MAX_CELLS = 12 * 60;
   const ARROWS = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] };
+  // A click handler that cannot throw into the page.
+  const tap = (el, fn, name) => el.addEventListener("click", CO.guard(fn, name));
 
   let api = null;
   let editing = false;
@@ -104,9 +106,7 @@
 
   function showGhost(c, label, into = api.grid) {
     if (!ghost) {
-      ghost = api.make("div", "ghost");
-      ghost.dataset.co = "ghost";
-      ghost.setAttribute("aria-hidden", "true");
+      ghost = api.make("div", "ghost", null, { "data-co": "ghost", "aria-hidden": "true" });
       ghost.appendChild(api.make("span", "ghostLabel"));
     }
     ghost.style.gridColumn = c.col + 1 + " / span " + c.cols;
@@ -386,11 +386,7 @@
   }
 
   function tool(rec, co, label, iconName) {
-    const b = api.make("button", "tool");
-    b.type = "button";
-    b.dataset.co = co;
-    b.setAttribute("aria-label", label);
-    b.title = label;
+    const b = api.make("button", "tool", null, { type: "button", "data-co": co, "aria-label": label, title: label });
     b.appendChild(W.icon(api.doc, iconName));
     rec.bar.appendChild(b);
     return b;
@@ -415,9 +411,7 @@
     const item = api.findItem(rec.id);
     if (!item) return;
     const def = rec.def;
-    const form = api.make("div", "form");
-    form.setAttribute("role", "group");
-    form.setAttribute("aria-label", rec.label + " settings");
+    const form = api.make("div", "form", null, { role: "group", "aria-label": rec.label + " settings" });
     const config = def ? W.normaliseConfig(def, item.config) : {};
     const setConfig = (key, value) => {
       const it = api.findItem(rec.id);
@@ -426,6 +420,15 @@
     };
     // Fields with a group sit in a closed section, so a widget with many
     // settings still opens to a short form.
+    // This widget's own look, merged into what it has. drop leaves out the
+    // fields set back to "match the rest" (empty or off).
+    const setLook = (patch, drop) => {
+      const it = api.findItem(rec.id);
+      if (!it) return;
+      const look = { ...((it.config && it.config.look) || {}), ...patch };
+      if (drop) for (const k of Object.keys(patch)) if (patch[k] === "" || patch[k] === false) delete look[k];
+      commitConfig(rec.id, { config: def ? W.normaliseConfig(def, { ...it.config, look }) : { ...it.config, look } });
+    };
     const groups = {};
     const holder = (f) => {
       if (!f.group) return form;
@@ -441,8 +444,7 @@
       let control;
       if (f.quick && config[f.key] !== f.quick.value) {
         // A one click way to the setting most people want from the group.
-        const b = api.make("button", "btn", f.quick.label);
-        b.type = "button";
+        const b = api.make("button", "btn", f.quick.label, { type: "button" });
         b.addEventListener("click", () => {
           setConfig(f.key, f.quick.value);
           const sel = form.querySelector('[data-key="' + f.key + '"]');
@@ -452,21 +454,14 @@
         form.appendChild(b);
       }
       if (f.kind === "checkbox") {
-        control = api.make("input");
-        control.type = "checkbox";
+        control = api.make("input", "", null, { type: "checkbox" });
         control.checked = Boolean(config[f.key]);
         control.addEventListener("change", () => setConfig(f.key, control.checked));
         field(holder(f), f.label, control, true);
         continue;
       }
       if (f.kind === "select") {
-        control = api.make("select");
-        for (const o of f.options || []) {
-          const opt = api.make("option", "", o.label);
-          opt.value = String(o.value);
-          control.appendChild(opt);
-        }
-        control.value = String(config[f.key]);
+        control = picker((f.options || []).map((o) => [o.value, o.label]), config[f.key]);
         control.dataset.key = f.key;
         control.addEventListener("change", () => setConfig(f.key, control.value));
       } else {
@@ -486,81 +481,42 @@
     // Look: this widget's own corners and style, or the shared ones.
     form.appendChild(api.make("p", "formHead", "Look"));
     for (const [key, words, list] of [["radius", "Corners", CO.schema.RADII], ["style", "Style", CO.schema.STYLES]]) {
-      const sel = api.make("select");
+      const sel = picker(["", ...list].map((v) => [v, v ? v[0].toUpperCase() + v.slice(1) : "Match the rest"]), (config.look && config.look[key]) || "");
       sel.dataset.look = key;
-      for (const v of ["", ...list]) {
-        const opt = api.make("option", "", v ? v[0].toUpperCase() + v.slice(1) : "Match the rest");
-        opt.value = v;
-        sel.appendChild(opt);
-      }
-      sel.value = (config.look && config.look[key]) || "";
-      sel.addEventListener("change", () => {
-        const it = api.findItem(rec.id);
-        if (!it) return;
-        const look = { ...((it.config && it.config.look) || {}), [key]: sel.value };
-        commitConfig(rec.id, { config: def ? W.normaliseConfig(def, { ...it.config, look }) : { ...it.config, look } });
-      });
+      sel.addEventListener("change", () => setLook({ [key]: sel.value }));
       field(form, words, sel, false);
     }
     // Its own title, a hidden title and its own accent colour. Empty or
     // off means "match the rest".
-    const setLook = (patch) => {
-      const it = api.findItem(rec.id);
-      if (!it) return;
-      const look = { ...((it.config && it.config.look) || {}), ...patch };
-      for (const k of Object.keys(patch)) if (patch[k] === "" || patch[k] === false) delete look[k];
-      commitConfig(rec.id, { config: def ? W.normaliseConfig(def, { ...it.config, look }) : { ...it.config, look } });
-    };
     const own = config.look || {};
-    const titleBox = api.make("input");
-    titleBox.type = "text";
-    titleBox.maxLength = 40;
-    titleBox.dataset.look = "title";
-    titleBox.placeholder = def ? def.label : "";
+    const titleBox = api.make("input", "", null, { type: "text", maxlength: "40", "data-look": "title", placeholder: def ? def.label : "" });
     titleBox.value = own.title || "";
-    titleBox.addEventListener("input", () => setLook({ title: titleBox.value }));
+    titleBox.addEventListener("input", () => setLook({ title: titleBox.value }, true));
     field(form, "Title", titleBox, false);
-    const hideTitle = api.make("input");
-    hideTitle.type = "checkbox";
-    hideTitle.dataset.look = "hideTitle";
+    const hideTitle = api.make("input", "", null, { type: "checkbox", "data-look": "hideTitle" });
     hideTitle.checked = own.hideTitle === true;
-    hideTitle.addEventListener("change", () => setLook({ hideTitle: hideTitle.checked }));
+    hideTitle.addEventListener("change", () => setLook({ hideTitle: hideTitle.checked }, true));
     field(form, "Hide the title", hideTitle, true);
-    const ownAccent = api.make("input");
-    ownAccent.type = "checkbox";
-    ownAccent.dataset.look = "ownAccent";
+    const ownAccent = api.make("input", "", null, { type: "checkbox", "data-look": "ownAccent" });
     ownAccent.checked = Boolean(own.accent);
-    const accent = api.make("input");
-    accent.type = "color";
-    accent.dataset.look = "accent";
+    const accent = api.make("input", "", null, { type: "color", "data-look": "accent" });
     accent.value = own.accent || "#0374b5";
     accent.disabled = !own.accent;
     ownAccent.addEventListener("change", () => {
       accent.disabled = !ownAccent.checked;
-      setLook({ accent: ownAccent.checked ? accent.value : "" });
+      setLook({ accent: ownAccent.checked ? accent.value : "" }, true);
     });
-    accent.addEventListener("input", () => { if (ownAccent.checked) setLook({ accent: accent.value }); });
+    accent.addEventListener("input", () => { if (ownAccent.checked) setLook({ accent: accent.value }, true); });
     field(form, "Own accent colour", ownAccent, true);
     field(form, "Accent colour", accent, false);
-    const showOn = api.make("select");
-    for (const [value, text] of [["dashboard", "Dashboard only"], ["everywhere", "Every Canvas page"]]) {
-      const opt = api.make("option", "", text);
-      opt.value = value;
-      showOn.appendChild(opt);
-    }
-    showOn.value = item.showOn;
+    const showOn = picker([["dashboard", "Dashboard only"], ["everywhere", "Every Canvas page"]], item.showOn);
     showOn.addEventListener("change", () => commitConfig(rec.id, { showOn: showOn.value }));
     field(form, "Show on", showOn, false);
-    const opacity = api.make("input");
-    opacity.type = "range";
-    opacity.min = "0.2";
-    opacity.max = "1";
-    opacity.step = "0.05";
+    const opacity = api.make("input", "", null, { type: "range", min: "0.2", max: "1", step: "0.05" });
     opacity.value = String(item.opacity);
     opacity.addEventListener("input", () => commitConfig(rec.id, { opacity: Number(opacity.value) }));
     field(form, "Opacity", opacity, false);
-    const done = api.make("button", "btn primary", "Done");
-    done.type = "button";
+    const done = api.make("button", "btn primary", "Done", { type: "button" });
     done.addEventListener("click", () => closeForm(rec, true));
     form.appendChild(done);
     const r = rec.el.getBoundingClientRect();
@@ -572,6 +528,14 @@
     rec.gear.setAttribute("aria-expanded", "true");
     const first = form.querySelector("input,select");
     if (first) first.focus();
+  }
+
+  // A select with one option for each [value, words] pair.
+  function picker(pairs, value) {
+    const sel = api.make("select");
+    for (const [v, words] of pairs) sel.appendChild(api.make("option", "", words, { value: String(v) }));
+    sel.value = String(value);
+    return sel;
   }
 
   // The focus goes back to the gear that opened the form, so a keyboard
@@ -617,18 +581,16 @@
     rec.gear = tool(rec, "gear", rec.label + " settings", "gear");
     rec.gear.setAttribute("aria-expanded", "false");
     const del = tool(rec, "delete", "Delete " + rec.label, "close");
-    const grip = api.make("div", "resize");
-    grip.dataset.co = "resize";
-    grip.setAttribute("aria-hidden", "true");
+    const grip = api.make("div", "resize", null, { "data-co": "resize", "aria-hidden": "true" });
     rec.el.appendChild(grip);
     rec.bar.addEventListener("pointerdown", CO.guard((e) => startGesture(rec, e, "move"), "widget grab"));
     grip.addEventListener("pointerdown", CO.guard((e) => startGesture(rec, e, "resize"), "widget grab"));
     keyboard(rec, handle);
-    upB.addEventListener("click", CO.guard(() => swapInOrder(rec, -1), "widget up"));
-    downB.addEventListener("click", CO.guard(() => swapInOrder(rec, 1), "widget down"));
-    rec.railBtn.addEventListener("click", CO.guard(() => toggleRail(rec), "widget rail"));
-    rec.gear.addEventListener("click", CO.guard(() => openForm(rec), "widget form"));
-    del.addEventListener("click", CO.guard(() => removeWidget(rec), "widget delete"));
+    tap(upB, () => swapInOrder(rec, -1), "widget up");
+    tap(downB, () => swapInOrder(rec, 1), "widget down");
+    tap(rec.railBtn, () => toggleRail(rec), "widget rail");
+    tap(rec.gear, () => openForm(rec), "widget form");
+    tap(del, () => removeWidget(rec), "widget delete");
   }
 
   function newItem(type, at, showOn, config, rail) {
@@ -713,8 +675,7 @@
   }
 
   function paletteButton(text, iconName, cls) {
-    const b = api.make("button", cls || "");
-    b.type = "button";
+    const b = api.make("button", cls || "", null, { type: "button" });
     b.append(W.icon(api.doc, iconName), api.make("span", "", text));
     palette.appendChild(b);
     return b;
@@ -726,11 +687,8 @@
       return;
     }
     paletteZone = zone === "rail" ? "rail" : "band";
-    palette = api.make("div", "palette");
-    palette.dataset.co = "palette";
-    palette.setAttribute("role", "group");
     const title = paletteZone === "rail" ? "Add widget to the rail" : "Add widget";
-    palette.setAttribute("aria-label", title);
+    palette = api.make("div", "palette", null, { "data-co": "palette", role: "group", "aria-label": title });
     palette.appendChild(api.make("p", "paletteTitle", title));
     const full = api.settings.widgets.items.length >= CO.schema.MAX_WIDGETS;
     if (full) palette.appendChild(api.make("p", "muted", "You have 30 widgets, the most there can be."));
@@ -738,14 +696,14 @@
       const b = paletteButton(label, type);
       b.dataset.type = type;
       b.disabled = full;
-      b.addEventListener("click", CO.guard(() => addWidget(type), "widget add"));
+      tap(b, () => addWidget(type), "widget add");
     }
     palette.appendChild(api.make("p", "paletteTitle starterTitle", "Starter layouts"));
     for (const [kind, text, co, ico] of [["band", "Top band", "starterLayout", "sparkle"], ["rail", "Right rail", "starterRail", "toRail"]]) {
       const starter = paletteButton(text, ico, "starterChoice");
       starter.dataset.co = co;
       starter.disabled = api.settings.widgets.items.length + STARTER_SIZE > CO.schema.MAX_WIDGETS;
-      starter.addEventListener("click", CO.guard(() => addStarter(kind), "widget starter"));
+      tap(starter, () => addStarter(kind), "widget starter");
     }
     api.frame.appendChild(palette);
     dock.add.setAttribute("aria-expanded", "true");
@@ -754,20 +712,14 @@
   }
 
   function dockButton(co, text) {
-    const b = api.make("button", "", text);
-    b.type = "button";
-    if (co) b.dataset.co = co;
-    b.setAttribute("aria-label", text);
+    const b = api.make("button", "", text, { type: "button", "data-co": co, "aria-label": text });
     dock.el.appendChild(b);
     return b;
   }
 
   function buildDock() {
-    dock = { el: api.make("div", "dock") };
-    dock.el.dataset.co = "dock";
     // group, not toolbar: a toolbar promises arrow keys, and only Tab moves here.
-    dock.el.setAttribute("role", "group");
-    dock.el.setAttribute("aria-label", "Easel widgets");
+    dock = { el: api.make("div", "dock", null, { "data-co": "dock", role: "group", "aria-label": "Easel widgets" }) };
     dock.starter = dockButton("starter", "Add a starter set");
     dock.add = dockButton("add", "Add widget");
     dock.add.setAttribute("aria-expanded", "false");
@@ -777,8 +729,7 @@
     dock.privacy = dockButton("privacy", "Privacy mode");
     // Visible on purpose so a screenshot never goes out with it left on by
     // mistake, or a forgotten blur is never mistaken for a broken page.
-    dock.note = api.make("span", "privacyNote", "Privacy mode on");
-    dock.note.dataset.co = "privacyNote";
+    dock.note = api.make("span", "privacyNote", "Privacy mode on", { "data-co": "privacyNote" });
     dock.el.insertBefore(dock.note, dock.el.firstChild);
     dock.privacy.addEventListener("click", CO.guard(() => {
       const p = api.settings.privacy;
@@ -786,13 +737,13 @@
       api.render();
       api.save();
     }, "widget privacy"));
-    dock.starter.addEventListener("click", CO.guard(() => addStarter("band"), "widget starter"));
-    dock.add.addEventListener("click", CO.guard(() => togglePalette("band"), "widget palette"));
+    tap(dock.starter, () => addStarter("band"), "widget starter");
+    tap(dock.add, () => togglePalette("band"), "widget palette");
     dock.hide.addEventListener("click", CO.guard(() => {
       writeHidden(!hidden);
       api.render();
     }, "widget hide"));
-    dock.edit.addEventListener("click", CO.guard(toggle, "widget edit"));
+    tap(dock.edit, toggle, "widget edit");
     // The in page settings drawer is its own small module, fetched on the
     // first click so pages that never open it pay nothing.
     dock.custom.addEventListener("click", CO.guard(() => CO.lazyLoad("customise").then((ok) => {
@@ -805,8 +756,7 @@
   function fillCells(list, into, cols, n) {
     while (list.length > n) list.pop().remove();
     for (let i = list.length; i < n; i++) {
-      const c = api.make("div", "cell");
-      c.setAttribute("aria-hidden", "true");
+      const c = api.make("div", "cell", null, { "aria-hidden": "true" });
       list.push(c);
       into.insertBefore(c, into.firstChild);
     }
@@ -817,11 +767,9 @@
   }
 
   function tileButton(co, words, onClick) {
-    const b = api.make("button", "addTile");
-    b.type = "button";
-    b.dataset.co = co;
+    const b = api.make("button", "addTile", null, { type: "button", "data-co": co });
     b.append(W.icon(api.doc, "plus"), api.make("span", "", words));
-    b.addEventListener("click", CO.guard(onClick, "widget add tile"));
+    tap(b, onClick, "widget add tile");
     return b;
   }
 
@@ -856,18 +804,15 @@
     }
     const showEmpty = editing && used === 0;
     if (showEmpty && !empty) {
-      empty = a.make("div", "emptyCard");
-      empty.dataset.co = "empty";
+      empty = a.make("div", "emptyCard", null, { "data-co": "empty" });
       const art = a.make("div", "emptyArt");
       art.appendChild(W.icon(a.doc, "sparkle"));
       const h = a.make("p", "emptyTitle", "Add your first widget");
       const p = a.make("p", "muted", "Widgets sit above your dashboard or in a column on the right, and the page grows as you add more. Start with a ready made layout or pick your own.");
       const row = a.make("div", "emptyActions");
       const btn = (cls, words, co, fn) => {
-        const b = a.make("button", cls, words);
-        b.type = "button";
-        b.dataset.co = co;
-        b.addEventListener("click", CO.guard(fn, "widget starter"));
+        const b = a.make("button", cls, words, { type: "button", "data-co": co });
+        tap(b, fn, "widget starter");
         row.appendChild(b);
       };
       btn("btn primary", "Top band", "emptyStarter", () => addStarter("band"));

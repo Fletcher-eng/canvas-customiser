@@ -80,29 +80,21 @@
     say((names[id] || "Course " + id) + " has no picture now.");
   }
 
+  // A new element with its properties set, in the order given.
+  const mk = (tag, props) => Object.assign(document.createElement(tag), props);
+
   function profileSelect(list, value, course) {
-    const sel = document.createElement("select");
+    const sel = mk("select");
     sel.dataset.course = course;
     sel.setAttribute("aria-label", "Look for " + (names[course] || "course " + course));
-    const main = document.createElement("option");
-    main.value = "";
-    main.textContent = "Use main look";
-    sel.append(main);
-    for (const p of list) {
-      const o = document.createElement("option");
-      o.value = p.id;
-      o.textContent = p.name;
-      sel.append(o);
-    }
+    sel.append(mk("option", { value: "", textContent: "Use main look" }));
+    for (const p of list) sel.append(mk("option", { value: p.id, textContent: p.name }));
     sel.value = list.some((p) => p.id === value) ? value : "";
     return sel;
   }
 
   function nickBox(id, value) {
-    const box = document.createElement("input");
-    box.type = "text";
-    box.maxLength = MAX_NAME;
-    box.autocomplete = "off";
+    const box = mk("input", { type: "text", maxLength: MAX_NAME, autocomplete: "off" });
     box.dataset.nick = id;
     box.value = value || "";
     box.placeholder = canvasNicks[id] || "";
@@ -112,26 +104,12 @@
   }
 
   function pictureCell(id, pic) {
-    const cell = document.createElement("td");
-    cell.className = "picCell";
+    const cell = mk("td", { className: "picCell" });
     const label = names[id] || "course " + id;
-    if (pic) {
-      const img = document.createElement("img");
-      img.className = "picThumb";
-      img.src = pic.dataUrl;
-      img.alt = "Picture for " + label;
-      cell.append(img);
-    }
-    const input = document.createElement("input");
-    input.type = "file";
-    input.accept = "image/png,image/jpeg,image/webp,image/gif";
-    input.className = "visuallyHidden";
-    input.id = "pic_" + id;
+    if (pic) cell.append(mk("img", { className: "picThumb", src: pic.dataUrl, alt: "Picture for " + label }));
+    const input = mk("input", { type: "file", accept: "image/png,image/jpeg,image/webp,image/gif", className: "visuallyHidden", id: "pic_" + id });
     input.dataset.pic = id;
-    const choose = document.createElement("label");
-    choose.className = "button";
-    choose.htmlFor = input.id;
-    choose.textContent = pic ? "Change" : "Choose a picture";
+    const choose = mk("label", { className: "button", htmlFor: input.id, textContent: pic ? "Change" : "Choose a picture" });
     choose.setAttribute("aria-label", (pic ? "Change the picture for " : "Choose a picture for ") + label);
     input.addEventListener("change", () => {
       const file = input.files && input.files[0];
@@ -140,9 +118,7 @@
     });
     cell.append(input, choose);
     if (pic) {
-      const rm = document.createElement("button");
-      rm.type = "button";
-      rm.textContent = "Remove";
+      const rm = mk("button", { type: "button", textContent: "Remove" });
       rm.setAttribute("aria-label", "Remove the picture for " + label);
       rm.addEventListener("click", () => removePicture(id).catch((err) => say(err.message)));
       cell.append(rm);
@@ -154,12 +130,7 @@
     const [{ settings }, list, pics] = await Promise.all([store.load(), CO.profiles.createStore(ext.storage.local, async () => ({}), async () => {}).list(), readPics()]);
     const keep = profileBox.value;
     profileBox.replaceChildren();
-    for (const p of list) {
-      const o = document.createElement("option");
-      o.value = p.id;
-      o.textContent = p.name;
-      profileBox.append(o);
-    }
+    for (const p of list) profileBox.append(mk("option", { value: p.id, textContent: p.name }));
     if (keep) profileBox.value = keep;
     const map = settings.profile.courseMap;
     const nicks = CO.wutil.nicknames(settings.courses);
@@ -168,21 +139,17 @@
     $("coursePicUse").textContent = usedKb ? "Pictures use " + usedKb + " KB of 400 KB." : "";
     rowsEl.replaceChildren();
     if (!ids.length) {
-      const tr = document.createElement("tr");
-      const td = document.createElement("td");
-      td.colSpan = 4;
-      td.textContent = "Open your Canvas dashboard once and your courses appear here, or type a course number below.";
-      tr.append(td);
+      const tr = mk("tr");
+      tr.append(mk("td", { colSpan: 4, textContent: "Open your Canvas dashboard once and your courses appear here, or type a course number below." }));
       rowsEl.append(tr);
       return;
     }
     for (const id of ids) {
-      const tr = document.createElement("tr");
-      const name = document.createElement("td");
-      name.textContent = names[id] || "Course " + id;
-      const nick = document.createElement("td");
+      const tr = mk("tr");
+      const name = mk("td", { textContent: names[id] || "Course " + id });
+      const nick = mk("td");
       nick.append(nickBox(id, nicks[id]));
-      const cell = document.createElement("td");
+      const cell = mk("td");
       const sel = profileSelect(list, map[id], id);
       sel.addEventListener("change", () => update((m) => {
         if (sel.value) m[id] = sel.value;

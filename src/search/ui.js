@@ -16,20 +16,15 @@
   const REMOTE_LIMIT = 8;
   const KIND_LABELS = { course: "Course", nav: "Menu", page: "Page", assignment: "Assignment", bookmark: "Quick link", action: "Action" };
 
-  const SURFACE = "var(--co-surface, #ffffff)";
-  const RAISED = "var(--co-surface-raised, #f5f5f5)";
-  const TEXT = "var(--co-text, #273540)";
-  const MUTED = "var(--co-text-muted, #6b7780)";
-  const BORDER = "var(--co-border, #c7cdd1)";
-  const ACCENT = "var(--co-accent, #0374b5)";
-  const ON_ACCENT = "var(--co-on-accent, #ffffff)";
+  const { SURFACE, RAISED, TEXT, MUTED, BORDER, ACCENT, ON_ACCENT, FONT } = CO.wutil.css;
+  const { make } = CO.wutil;
   const STYLE = [
     ":host{all:initial}",
     "*{box-sizing:border-box}",
     ".backdrop{position:fixed;inset:0;background:rgba(0,0,0,.35)}",
     ".dialog{position:fixed;top:12vh;left:50%;transform:translateX(-50%);width:min(640px,calc(100vw - 24px));max-height:70vh;display:flex;flex-direction:column;"
       + "background:" + SURFACE + ";color:" + TEXT + ";border:1px solid " + BORDER + ";border-radius:10px;box-shadow:0 8px 32px rgba(0,0,0,.3);"
-      + "font:14px/1.4 system-ui,-apple-system,'Segoe UI',Roboto,sans-serif}",
+      + "font:14px/1.4 " + FONT + "}",
     "@media (prefers-reduced-motion: no-preference){.dialog{animation:coFade .12s ease-out}@keyframes coFade{from{opacity:0}to{opacity:1}}}",
     ".top{display:flex;gap:6px;padding:10px;border-bottom:1px solid " + BORDER + "}",
     "input{flex:1;min-width:0;font:inherit;font-size:16px;padding:6px 8px;color:" + TEXT + ";background:" + SURFACE + ";border:1px solid " + BORDER + ";border-radius:6px}",
@@ -49,13 +44,6 @@
   ].join("\n");
 
   let state = null;
-
-  function make(doc, tag, cls, text) {
-    const el = doc.createElement(tag);
-    if (cls) el.className = cls;
-    if (text !== undefined) el.textContent = text;
-    return el;
-  }
 
   const deepActive = CO.deepActive;
 
@@ -139,43 +127,20 @@
     const opener = deepActive(doc);
     const host = doc.createElement("div");
     host.id = HOST_ID;
-    host.style.cssText = "position:fixed!important;inset:0!important;z-index:2147483001!important;display:block!important;"
-      + "margin:0!important;padding:0!important;border:0!important;background:none!important;";
+    host.style.cssText = CO.wutil.important("position:fixed;inset:0;z-index:2147483001;display:block;margin:0;padding:0;border:0;background:none;");
     const root = CO.attachRoot(host);
-    try {
-      const sheet = new CSSStyleSheet();
-      sheet.replaceSync(STYLE);
-      root.adoptedStyleSheets = [sheet];
-    } catch (_) {
-      root.appendChild(make(doc, "style", "", STYLE));
-    }
+    CO.wutil.adopt(root, doc, STYLE);
     const backdrop = make(doc, "div", "backdrop");
-    const dialog = make(doc, "div", "dialog");
-    dialog.setAttribute("role", "dialog");
-    dialog.setAttribute("aria-modal", "true");
-    dialog.setAttribute("aria-label", "Search Easel and this course");
+    const dialog = make(doc, "div", "dialog", null, { role: "dialog", "aria-modal": "true", "aria-label": "Search Easel and this course" });
     const top = make(doc, "div", "top");
-    const input = make(doc, "input");
-    input.type = "text";
-    input.autocomplete = "off";
-    input.spellcheck = false;
-    input.maxLength = 100;
-    input.placeholder = "Search courses, pages and actions";
-    input.setAttribute("role", "combobox");
-    input.setAttribute("aria-label", "Search");
-    input.setAttribute("aria-autocomplete", "list");
-    input.setAttribute("aria-controls", LIST_ID);
-    input.setAttribute("aria-expanded", "false");
-    const closeBtn = make(doc, "button", "", "Close");
-    closeBtn.type = "button";
-    closeBtn.setAttribute("aria-label", "Close search");
+    const input = make(doc, "input", "", null, {
+      type: "text", autocomplete: "off", spellcheck: "false", maxlength: "100", placeholder: "Search courses, pages and actions",
+      role: "combobox", "aria-label": "Search", "aria-autocomplete": "list", "aria-controls": LIST_ID, "aria-expanded": "false",
+    });
+    const closeBtn = make(doc, "button", "", "Close", { type: "button", "aria-label": "Close search" });
     top.append(input, closeBtn);
-    const list = make(doc, "ul");
-    list.id = LIST_ID;
-    list.setAttribute("role", "listbox");
-    list.setAttribute("aria-label", "Results");
-    const status = make(doc, "p", "status");
-    status.setAttribute("role", "status");
+    const list = make(doc, "ul", "", null, { id: LIST_ID, role: "listbox", "aria-label": "Results" });
+    const status = make(doc, "p", "status", null, { role: "status" });
     dialog.append(top, list, status);
     root.append(backdrop, dialog);
     doc.documentElement.appendChild(host);
@@ -234,10 +199,7 @@
       }
       shown = [...local, ...extra];
       list.replaceChildren(...shown.map((r, i) => {
-        const li = make(doc, "li");
-        li.id = "coOpt" + i;
-        li.setAttribute("role", "option");
-        li.setAttribute("aria-selected", "false");
+        const li = make(doc, "li", "", null, { id: "coOpt" + i, role: "option", "aria-selected": "false" });
         li.append(make(doc, "span", "kind", KIND_LABELS[r.item.kind] || ""), highlighted(doc, r.item.title, r.positions));
         if (r.item.hint) li.appendChild(make(doc, "span", "hint", r.item.hint));
         return li;
@@ -339,13 +301,17 @@
     dialog.addEventListener("keyup", (e) => e.stopPropagation());
     dialog.addEventListener("keypress", (e) => e.stopPropagation());
 
-    list.addEventListener("click", CO.guard((e) => {
+    // The result under the pointer, or -1.
+    const under = (e) => {
       const li = e.target && e.target.closest ? e.target.closest("[role=option]") : null;
-      if (li) activate([...list.children].indexOf(li));
+      return li ? [...list.children].indexOf(li) : -1;
+    };
+    list.addEventListener("click", CO.guard((e) => {
+      const i = under(e);
+      if (i >= 0) activate(i);
     }, "search click"));
     list.addEventListener("mousemove", CO.guard((e) => {
-      const li = e.target && e.target.closest ? e.target.closest("[role=option]") : null;
-      const i = li ? [...list.children].indexOf(li) : -1;
+      const i = under(e);
       if (i >= 0 && i !== active) setActive(i);
     }, "search hover"));
     // Keeps focus in the input while a result is clicked.

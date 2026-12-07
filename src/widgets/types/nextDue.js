@@ -43,14 +43,13 @@
     ],
     create(ctx) {
       const doc = ctx.doc;
-      const el = CO.wutil.make(doc, "div", "nextDue");
+      const make = (...a) => CO.wutil.make(doc, ...a);
+      const el = make("div", "nextDue");
       let config = ctx.config;
       let state = { loading: true };
       let feed = { events: [] };
       // Last badge text per item, so a changed countdown rolls in.
       let shown = new Map();
-
-      const make = (tag, cls, text) => CO.wutil.make(doc, tag, cls, text);
 
       function feedItems(now) {
         if (!config.showFeeds) return [];
@@ -96,11 +95,7 @@
           const holder = make("span", "dueRing");
           holder.appendChild(ring.el);
           li.appendChild(holder);
-          if (u === "today" || u === "overdue") {
-            const dot = make("span", "pulseDot loop");
-            dot.setAttribute("aria-hidden", "true");
-            holder.appendChild(dot);
-          }
+          if (u === "today" || u === "overdue") holder.appendChild(make("span", "pulseDot loop", null, { "aria-hidden": "true" }));
           const main = make("div", "todoMain");
           const title = make(it.path ? "a" : "span", "dueTitle todoTitle", it.title);
           if (it.path) title.href = it.path;
@@ -111,10 +106,9 @@
           // The text says the urgency too, so it never rests on colour alone.
           // aria-label on a span is not read, so the badge is hidden from
           // screen readers and the full words sit next to it, out of sight.
-          const left = make("span", "badge dueLeft", before.get(it.key) || "");
+          const left = make("span", "badge dueLeft", before.get(it.key) || "", { "aria-hidden": "true" });
           W.roll(left, countdownText(it.due, now));
           shown.set(it.key, left.textContent);
-          left.setAttribute("aria-hidden", "true");
           li.append(left, make("span", "visuallyHidden", spokenText(it.due, now)));
           ul.appendChild(li);
         }

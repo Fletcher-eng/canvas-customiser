@@ -65,7 +65,7 @@
       let config = ctx.config;
       let feed = { feeds: [], events: [] };
       let canvas = { idle: true };
-      const make = (tag, cls, text) => CO.wutil.make(doc, tag, cls, text);
+      const make = (...a) => CO.wutil.make(doc, ...a);
       const dayFmt = new Intl.DateTimeFormat(undefined, { weekday: "short", day: "numeric", month: "short" });
 
       function timeText(ms) {
@@ -98,14 +98,11 @@
       }
 
       function row(it, now) {
-        const li = make("li", "agendaRow" + (!it.allDay && it.start < now ? " past" : ""));
-        li.dataset.source = it.source;
+        const li = make("li", "agendaRow" + (!it.allDay && it.start < now ? " past" : ""), null, { "data-source": it.source });
         if (it.colour) li.style.setProperty("--dot", it.colour);
         const when = make("span", "agendaTime", it.allDay ? "All day" : timeText(it.start));
         const main = make("div", "agendaMain");
-        const title = make(it.path ? "a" : "span", "agendaTitle", it.title);
-        if (it.path) title.href = it.path;
-        main.appendChild(title);
+        main.appendChild(make(it.path ? "a" : "span", "agendaTitle", it.title, it.path ? { href: it.path } : null));
         if (it.location) main.appendChild(make("div", "muted agendaWhere", it.location));
         const badge = make("span", "badge agendaSource", it.sourceName);
         if (it.colour) {
@@ -118,9 +115,7 @@
       }
 
       function nowMark() {
-        const li = make("li", "nowMark", "Now " + timeText(Date.now()));
-        li.dataset.co = "now";
-        return li;
+        return make("li", "nowMark", "Now " + timeText(Date.now()), { "data-co": "now" });
       }
 
       function draw() {
@@ -139,8 +134,7 @@
         }
         const frag = doc.createDocumentFragment();
         for (const g of groups) {
-          const h = make("h3", "", heading(g.key, now));
-          h.dataset.day = g.key;
+          const h = make("h3", "", heading(g.key, now), { "data-day": g.key });
           const ul = make("ul", "agendaList");
           // Today gets a now marker between what has started and what is next.
           const today = g.key === isoDay(now);

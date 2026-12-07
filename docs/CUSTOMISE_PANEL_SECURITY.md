@@ -7,7 +7,7 @@ Files:
 - `src/background/customise.js`: the nonce table and the window fallback.
 - `src/background/serviceWorker.js`: the `customise:*` messages.
 - `src/options/start.js`: the gate inside the frame.
-- `tools/build.mjs`: writes `options/embed.html` as a copy of `options/options.html`.
+- `tools/build.mjs` and `tools/embedPage.mjs`: write `options/embed.html` from `options/options.html`, leaving out every `data-full-only` section (Stage 15; before that it was a plain copy).
 - `src/options/embed.js`: tabs, and the two outgoing words.
 - `tests/unit/customise.test.js` and the panel tests in `tests/integration/stage12.test.js`.
 
@@ -17,7 +17,7 @@ No permission was added. The manifest gains one `web_accessible_resources` entry
 
 The settings page ships under two names:
 - `options/options.html` is the settings page as its own tab or window. It is **not** web accessible, so no website can frame it or open it in a window; Chrome shows its error page instead. If it is framed anyway, it stays blank.
-- `options/embed.html` is the same file under a second name, written by the build so the two can never drift. It is the only page Canvas may load, and it runs only as the panel: inside a frame, with a nonce the service worker accepts. Opened at the top of a window, with or without an opener, it stays blank and does not even try its nonce.
+- `options/embed.html` is the same page under a second name, written by the build so the two can never drift, with every `data-full-only` section left out. It is the only page Canvas may load, and it runs only as the panel: inside a frame, with a nonce the service worker accepts. Opened at the top of a window, with or without an opener, it stays blank and does not even try its nonce.
 
 An earlier draft made `options.html` itself web accessible. The reviewer pointed out that a Canvas page could then `window.open` the full, working settings page in a popup it sized and placed, and try to trick a click on Reset or Import. Checking `window.opener` would not be enough, because `noopener` hides it. A small shell page that framed the real page was tried first, but Chrome refuses a page that is not web accessible even inside an extension frame on a website. Hence the second name.
 
@@ -72,7 +72,7 @@ The manifest cannot list a school's own domain, so the frame is never tried ther
 ### Click redress: the page dresses up or covers the drawer
 
 A Canvas page cannot reach inside the drawer, but it can style the host element, or lay its own elements over the drawer, to trick a click. Two things stop this, both added after the independent review:
-- The drawer never holds a dangerous control. In the panel, the settings page hides every section that can run code, reach a new site, import, reset or ask for a permission: Custom CSS, Custom JavaScript, Custom code, School domains, Calendar feeds, Backup and import, Reset everything, the Network log and the Google font download. Each is marked `data-full-only` in `options.html` and gets the `hidden` attribute and `inert`, so it is not drawn and cannot take focus. One line in the drawer says these live in the full settings, with an "Open full settings" button; no page can frame, open or cover that tab. Tests check that none of them is drawn or focusable in the drawer, including by walking the Other tab with Tab, and that all of them still work in the full settings tab.
+- The drawer never holds a dangerous control. In the panel, the settings page hides every section that can run code, reach a new site, import, reset or ask for a permission: Custom CSS, Custom JavaScript, Custom code, School domains, Calendar feeds, Backup and import, Reset everything, the Network log and the Google font download. Each is marked `data-full-only` in `options.html`. Since Stage 15 the build leaves each one out of `embed.html` altogether, start tag to matching end tag (`tools/embedPage.mjs`; the build fails if a mark is on anything but a section or a div, or has no end tag), and `start.js` does not load the five scripts that only drive them (`netlogPanel.js`, `feedsPanel.js`, `editors.js`, `jsPanel.js`, `resetPanel.js`) in the panel. So those controls are not hidden in the drawer: they are not there. `embed.js` still gives anything marked `data-full-only` the `hidden` attribute and `inert`, as a second guard should one ever reach the panel page. One line in the drawer says these live in the full settings, with an "Open full settings" button; no page can frame, open or cover that tab. Tests check that the panel page is the settings page minus exactly those sections, that none of them is in the drawer, including by walking the Other tab with Tab, that the panel never loads their scripts, and that all of them still work in the full settings tab.
 - The host's inline style sets `opacity`, `transform`, `filter`, `clip-path`, `visibility`, `pointer-events` and `contain` with `!important`, so a page stylesheet cannot make the drawer see through, move it, blur it, clip it or let clicks fall through. The host also gets a new random id each time it opens. A test applies a hostile stylesheet and checks the computed values. A page script can still rewrite the host's style attribute or cover the drawer, which is why the first point matters most.
 
 ### The page removes the drawer
@@ -102,6 +102,6 @@ If a page script removes the host, an observer closes the panel properly (listen
 
 ## Deviations from the plan
 
-The settings page is web accessible under a second name (`embed.html`), not its own, for the reasons in Permissions above. It costs about 30 KB of package size.
+The settings page is web accessible under a second name (`embed.html`), not its own, for the reasons in Permissions above. It costs about 23 KB of package size (about 31 KB before Stage 15 left the `data-full-only` sections out of it).
 
 The plan named a third message, `size`. It was dropped because the drawer has a fixed size and the frame scrolls itself, so no size message was needed. Accepting fewer words leaves less to attack.

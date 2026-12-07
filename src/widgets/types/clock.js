@@ -22,19 +22,17 @@
     ],
     create(ctx) {
       const doc = ctx.doc;
-      const make = (tag, cls) => CO.wutil.make(doc, tag, cls);
+      const make = (...a) => CO.wutil.make(doc, ...a);
+      const hide = { "aria-hidden": "true" };
       const el = make("div", "clock");
       // A dot that ticks on the second and a thin bar for how much of the
       // day has gone. Both are pictures only; the text says the same.
       const top = make("div", "clockTop");
       const greet = make("span", "clockGreet");
-      const dot = make("span", "clockDot loop");
-      dot.setAttribute("aria-hidden", "true");
-      top.append(dot, greet);
+      top.append(make("span", "clockDot loop", null, hide), greet);
       const time = make("div", "clockTime");
       const date = make("div", "clockDate muted");
-      const bar = make("div", "dayBar");
-      bar.setAttribute("aria-hidden", "true");
+      const bar = make("div", "dayBar", null, hide);
       const fill = make("span", "dayFill");
       bar.appendChild(fill);
       el.append(top, time, date, bar);
@@ -72,11 +70,7 @@
         const main = big.join("").trim();
         const tail = small.join("").trim();
         time.replaceChildren(doc.createTextNode(main));
-        if (tail) {
-          const s = make("span", "clockSec");
-          s.textContent = " " + tail;
-          time.appendChild(s);
-        }
+        if (tail) time.appendChild(make("span", "clockSec", " " + tail));
         greet.textContent = greeting(now.getHours());
         date.textContent = config.date ? dateFmt.format(now) : "";
         date.hidden = !config.date;

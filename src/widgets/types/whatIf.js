@@ -37,12 +37,10 @@
     fields: [],
     create(ctx) {
       const doc = ctx.doc;
-      const make = (tag, cls, text) => CO.wutil.make(doc, tag, cls, text);
+      const make = (...a) => CO.wutil.make(doc, ...a);
       const el = make("div", "whatIf");
-      const picker = make("select", "courseSelect");
-      picker.setAttribute("aria-label", "Course");
-      const summary = CO.wutil.markPrivate(make("div", "wiSummary"));
-      summary.setAttribute("aria-live", "polite");
+      const picker = make("select", "courseSelect", null, { "aria-label": "Course" });
+      const summary = CO.wutil.markPrivate(make("div", "wiSummary", null, { "aria-live": "polite" }));
       const target = make("div", "wiTarget");
       const list = make("div", "wiGroups");
       el.append(picker, summary, target, list);
@@ -66,14 +64,8 @@
 
       function drawPicker() {
         const keep = data().courseId;
-        const first = make("option", "", courses.loading ? "Loading courses" : "Pick a course");
-        first.value = "";
-        picker.replaceChildren(first);
-        for (const r of courses.value || []) {
-          const o = make("option", "", r.name);
-          o.value = r.id;
-          picker.appendChild(o);
-        }
+        picker.replaceChildren(make("option", "", courses.loading ? "Loading courses" : "Pick a course", { value: "" }));
+        for (const r of courses.value || []) picker.appendChild(make("option", "", r.name, { value: r.id }));
         picker.value = (courses.value || []).some((r) => r.id === keep) ? keep : "";
       }
 
@@ -84,14 +76,10 @@
           return;
         }
         const base = G.calcCourse(groups.value, { weighted: r.weighted });
-        const now = make("p", "wiNow");
-        now.textContent = "Now: " + pct(base.percent) + (r.currentScore === null ? "" : ". Canvas says " + pct(r.currentScore) + ".");
-        const parts = [now];
+        const parts = [make("p", "wiNow", "Now: " + pct(base.percent) + (r.currentScore === null ? "" : ". Canvas says " + pct(r.currentScore) + "."))];
         if (base.percent !== null && r.currentScore !== null && Math.abs(base.percent - r.currentScore) > MISMATCH) {
-          const alert = make("p", "alert", "Our number is " + base.percent.toFixed(1) + " and Canvas says " + r.currentScore.toFixed(1)
-            + ". Your school may use rules we do not handle.");
-          alert.setAttribute("role", "alert");
-          parts.push(alert);
+          parts.push(make("p", "alert", "Our number is " + base.percent.toFixed(1) + " and Canvas says " + r.currentScore.toFixed(1)
+            + ". Your school may use rules we do not handle.", { role: "alert" }));
         }
         const projected = G.calcCourse(groups.value, { weighted: r.weighted, whatIf: whatIf() });
         const letter = G.letter(projected.percent, cutoffs);
@@ -99,26 +87,13 @@
         summary.replaceChildren(...parts);
       }
 
-      const targetInput = make("input", "wiTargetInput");
-      targetInput.type = "number";
-      targetInput.min = "0";
-      targetInput.max = "200";
-      targetInput.step = "0.1";
-      targetInput.setAttribute("aria-label", "Target percent");
+      const targetInput = make("input", "wiTargetInput", null, { type: "number", min: "0", max: "200", step: "0.1", "aria-label": "Target percent" });
       const targetResult = CO.wutil.markPrivate(make("p", "wiTargetResult"));
-      const letterSelect = make("select", "wiLetter");
-      letterSelect.setAttribute("aria-label", "Target letter");
+      const letterSelect = make("select", "wiLetter", null, { "aria-label": "Target letter" });
       const letterResult = CO.wutil.markPrivate(make("p", "wiLetterResult"));
       {
-        const none = make("option", "", "Pick a letter");
-        none.value = "";
-        letterSelect.appendChild(none);
-        for (const l of CO.schema.LETTERS) {
-          if (l === "F") continue;
-          const o = make("option", "", l);
-          o.value = l;
-          letterSelect.appendChild(o);
-        }
+        letterSelect.appendChild(make("option", "", "Pick a letter", { value: "" }));
+        for (const l of CO.schema.LETTERS) if (l !== "F") letterSelect.appendChild(make("option", "", l, { value: l }));
         const l1 = make("label", "row", "Target ");
         l1.appendChild(targetInput);
         const l2 = make("label", "row", "Target letter ");
@@ -138,11 +113,7 @@
       }
 
       function scoreInput(a) {
-        const input = CO.wutil.markPrivate(make("input", "score"));
-        input.type = "number";
-        input.step = "any";
-        input.min = "0";
-        input.setAttribute("aria-label", "Score for " + (a.name || "assignment " + a.id));
+        const input = CO.wutil.markPrivate(make("input", "score", null, { type: "number", step: "any", min: "0", "aria-label": "Score for " + (a.name || "assignment " + a.id) }));
         const s = whatIf();
         const real = a.submission ? a.submission.score : null;
         const value = Object.prototype.hasOwnProperty.call(s, a.id) ? s[a.id] : real;
@@ -191,15 +162,13 @@
             if (a.submission && a.submission.excused) {
               li.appendChild(make("span", "muted", "Excused"));
             } else {
-              li.appendChild(scoreInput(a));
-              li.appendChild(make("span", "muted", "of " + (a.points_possible === null ? 0 : a.points_possible)));
+              li.append(scoreInput(a), make("span", "muted", "of " + (a.points_possible === null ? 0 : a.points_possible)));
             }
             ul.appendChild(li);
           }
           frag.appendChild(ul);
         }
-        const reset = make("button", "btn", "Reset what ifs");
-        reset.type = "button";
+        const reset = make("button", "btn", "Reset what ifs", { type: "button" });
         reset.addEventListener("click", () => {
           const next = data();
           next.scores = {};

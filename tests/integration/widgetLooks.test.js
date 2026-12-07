@@ -9,7 +9,7 @@ const { launch, setSettings, getLocal, clearLocal } = require("../helpers/harnes
 const { item, openPage, settled, sleep, until } = require("../helpers/widgets.js");
 const { loadCO } = require("../helpers/load.js");
 
-const L = loadCO(["core/ns.js", "core/colour.js", "widgets/looks.js"]).widgetLooks;
+const L = loadCO(["core/ns.js", "core/colour.js", "widgets/looks.js", "options/lookFiles.js"]).widgetLooks;
 
 let env;
 let servers;

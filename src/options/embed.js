@@ -49,10 +49,12 @@
   });
   // Anything that can run code, reach a new site, import, reset or ask
   // for a permission (data-full-only in options.html) is not in the drawer
-  // at all: hidden, so it is not drawn and cannot take focus, and inert as
-  // well. A Canvas page can lay things over the drawer, so it must never
-  // be able to steer a click onto one of those. They stay one click away in
-  // the full settings tab, which no page can show or cover.
+  // at all: the build leaves those sections out of embed.html, and start.js
+  // does not load their scripts here. A Canvas page can lay things over the
+  // drawer, so it must never be able to steer a click onto one of those.
+  // They stay one click away in the full settings tab, which no page can
+  // show or cover. Should a marked section ever reach this page anyway, it
+  // is hidden, so it is not drawn and cannot take focus, and inert as well.
   for (const el of document.querySelectorAll("[data-full-only]")) {
     el.hidden = true;
     el.inert = true;

@@ -8,7 +8,7 @@ const path = require("node:path");
 const { startServers } = require("./server.js");
 const { launch, setSettings, setLocal, clearLocal } = require("./harness.js");
 const { loadCO, plain } = require("./load.js");
-const LOOKS = loadCO(["core/ns.js", "core/colour.js", "widgets/looks.js"]).widgetLooks;
+const LOOKS = loadCO(["core/ns.js", "core/colour.js", "widgets/looks.js", "options/lookFiles.js"]).widgetLooks;
 // The widgets settings one click on a look card would save.
 const lookOf = (name) => plain(LOOKS.apply({}, name));
 

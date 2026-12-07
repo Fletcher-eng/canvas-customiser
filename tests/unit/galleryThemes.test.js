@@ -367,7 +367,7 @@ test("new names are short, plain and distinct from the first thirty", () => {
 test("every new theme round trips through a share code", async () => {
   const globals = { btoa, atob, TextEncoder, TextDecoder, Blob, CompressionStream, DecompressionStream, Uint8Array };
   const C2 = loadCO(["core/ns.js", "core/colour.js", "config/selectors.js", "core/tokens.js", "core/gradient.js", "core/keys.js",
-    "config/schema.js", "core/themeLib.js", "widgets/looks.js", "options/shareCodes.js", "options/galleryThemes.js"], globals);
+    "config/schema.js", "core/themeLib.js", "widgets/looks.js", "options/lookFiles.js", "options/shareCodes.js", "options/galleryThemes.js"], globals);
   for (const t of C2.galleryThemes.list().slice(FIRST_THIRTY.length)) {
     const s = C2.themeLib.applyToSettings(C2.schema.defaults(), t.theme);
     const code = await C2.shareCodes.themeCode(s, t.name);
