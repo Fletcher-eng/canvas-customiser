@@ -294,7 +294,7 @@ test("safe mode and quiz pages show no timer", async () => {
 
 // Every style, 2 by 2 and 3 by 2, a single column on a phone width, and
 // 2 by 2 on the dashboard with Canvas's side column (about 120 pixels wide,
-// where only Start or Pause shows): nothing spills out of the box and
+// where Skip is left out): nothing spills out of the box and
 // nothing needs a scroll bar.
 for (const style of ["flat", "outlined", "raised", "glass", "gradient"]) {
   test("looks: the " + style + " style fits at 2 by 2, 3 by 2 and in one column", async () => {
@@ -309,10 +309,15 @@ for (const style of ["flat", "outlined", "raised", "glass", "gradient"]) {
           return q.width && (q.right > r.right + 0.5 || q.bottom > r.bottom + 0.5 || q.left < r.left - 0.5);
         }).length;
         const body = b.querySelector(".body");
-        return { spill, scroll: body.scrollHeight > body.clientHeight + 1 };
+        // The buttons sit on one row, and the time never overlaps the phase.
+        const rows = new Set([...b.querySelectorAll(".focusBtns button")].filter((e) => e.offsetWidth).map((e) => Math.round(e.getBoundingClientRect().top))).size;
+        const overlap = b.querySelector(".focusTime").getBoundingClientRect().bottom > b.querySelector(".focusPhase").getBoundingClientRect().top + 0.5;
+        return { spill, scroll: body.scrollHeight > body.clientHeight + 1, rows, overlap };
       });
-      assert.deepEqual(fit, { spill: 0, scroll: false }, style + " " + cols + "x" + rows + " at " + width + (path || ""));
+      assert.deepEqual(fit, { spill: 0, scroll: false, rows: 1, overlap: false }, style + " " + cols + "x" + rows + " at " + width + (path || ""));
+      // Pause and Reset always show; Skip only where there is room.
       assert.ok(await box.getByRole("button", { name: "Pause" }).isVisible());
+      assert.ok(await box.getByRole("button", { name: "Reset" }).isVisible());
       assert.ok(await box.locator(".focusTime").isVisible());
       assert.deepEqual(errors, []);
       await page.close();

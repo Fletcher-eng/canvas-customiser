@@ -14,12 +14,12 @@
   const int = (v, lo, hi) => (Number.isInteger(v) && v >= lo && v <= hi ? v : 0);
   const fresh = (s) => ({ phase: "ready", end: 0, left: 0, round: 0, day: s.day, done: s.done, fin: "", at: 0 });
 
-  // Saved data is untrusted: clamp it; an end time must be within a day.
+  // Saved data is untrusted: clamp it; an end is cut to the phase length.
   function read(raw, c, now) {
     const r = raw && typeof raw === "object" ? raw : {};
     const phase = PHASES.includes(r.phase) ? r.phase : "ready";
     const s = {
-      phase, end: int(r.end, now - DAY, now + DAY), left: int(r.left, 1, len(phase, c)), round: int(r.round, 0, c.rounds - 1),
+      phase, end: Math.min(int(r.end, now - DAY, now + DAY), now + len(phase, c)), left: int(r.left, 1, len(phase, c)), round: int(r.round, 0, c.rounds - 1),
       day: typeof r.day === "string" && /^\d{4}-\d\d-\d\d$/.test(r.day) ? r.day : "", done: int(r.done, 0, 99),
       fin: PHASES.indexOf(r.fin) > 0 ? r.fin : "", at: int(r.at, now - DAY, now),
     };
@@ -81,7 +81,6 @@
       phase.textContent = s.fin && !s.end ? name(s.fin) + " done" : name(s.phase);
       ring.set(ms / len(s.phase, c));
       go.textContent = s.end ? "Pause" : "Start";
-      el.dataset.phase = s.phase;
       dots.replaceChildren(...Array.from({ length: Math.min(s.done, 12) }, () => make("span", "focusDot")));
       dots.setAttribute("aria-label", "Focus sessions today: " + s.done);
     }
@@ -132,7 +131,7 @@
       else {
         if (s.phase === "ready") s.phase = "focus";
         try {
-          if (c.chime && !audio) audio = new globalThis.AudioContext();
+          if (c.chime && !audio) audio = new AudioContext();
         } catch (_) {
           // No sound then.
         }

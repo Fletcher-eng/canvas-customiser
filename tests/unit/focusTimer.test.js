@@ -140,6 +140,11 @@ test("saved data is read safely: odd values end in Ready or are clamped", () => 
   const cases = [
     [null, ready()], [undefined, ready()], [42, ready()], ["focus", ready()], [[], ready()],
     [{ phase: "focus", end: NOW + 1441 * MIN }, ready()],
+    // An end further ahead than the phase is long is cut to its length, so
+    // 23 hours of junk, or a timer started at 180 minutes and then set to 25,
+    // shows no more than 25:00.
+    [{ phase: "focus", end: NOW + 23 * 60 * MIN }, ready({ phase: "focus", end: NOW + 25 * MIN })],
+    [{ phase: "short", end: NOW + 170 * MIN }, ready({ phase: "short", end: NOW + 5 * MIN })],
     [{ phase: "focus", end: NOW - 25 * 60 * MIN }, ready()],
     [{ phase: "focus", end: NOW + 0.5 }, ready()],
     [{ phase: "focus", end: String(NOW + 1000) }, ready()],
@@ -172,7 +177,7 @@ function assertSafe(s, c, now) {
   assert.ok(!(s.end && s.left));
   const full = (s.phase === "short" ? c.short : s.phase === "long" ? c.long : c.focus) * MIN;
   assert.ok(s.left <= full);
-  if (s.end) assert.ok(s.end >= now - 1440 * MIN && s.end <= now + 1440 * MIN);
+  if (s.end) assert.ok(s.end >= now - 1440 * MIN && s.end <= now + full);
   assert.ok(Number.isInteger(s.at) && (s.at === 0 || (s.at >= now - 1440 * MIN && s.at <= now)));
   if (s.phase === "ready") assert.deepEqual([s.end, s.left], [0, 0]);
   assert.ok(typeof s.day === "string" && (s.day === "" || /^\d{4}-\d\d-\d\d$/.test(s.day)));

@@ -81,8 +81,8 @@ Tips:
 | Focus timer gear: Chime when a phase ends, Start the next phase by itself, Focus minutes 1 | A soft tone when the minute ends, and the break starts by itself | [ ] |
 | Focus timer: start a 1 minute focus, switch to another tab for 5 minutes, come back | It says Focus done, a dot appears and the chime (if on) sounds when you come back | [ ] |
 | Focus timer: start a 1 minute focus, close the tab, open the dashboard again 15 minutes later | It is back at Ready and counted nothing; within 10 minutes it shows Focus done | [ ] |
-| Focus timer: one real 25 minute session (unverified by the builder) | It ends on time; the dot count starts again the next day | [ ] |
-| Focus timer: make it 2 by 2 in edit mode | The time, the phase and Start or Pause still show without a scroll bar | [ ] |
+| Focus timer: one real 25 minute session, started at the same moment as a phone timer, with the widget set to show everywhere; go to a course page and back during it (unverified by the builder) | It ends within a second or two of the phone timer, the time is right on the course page and back on the dashboard, and the dot count starts again the next day | [ ] |
+| Focus timer: make it 2 by 2 in edit mode | The time, the phase, Start or Pause and Reset still show without a scroll bar (Skip only when there is room) | [ ] |
 | If you use a screen reader: Next due, two Notes widgets, the dock | Next due says "Due in 2 days 4 hours"; the Notes widgets are called Notes and Notes 2; the dock is a group (no real screen reader was run) | [ ] |
 
 ## 3. Dark mode
