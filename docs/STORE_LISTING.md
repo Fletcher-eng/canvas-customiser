@@ -31,6 +31,7 @@ Easel lets you make Canvas LMS look and work the way you like, in your own brows
 * Your own saved themes, and theme files to share
 * A Customise drawer that opens your settings right on the Canvas page
 * Paste any colour codes and get a readable palette
+* Course colours on course pages, if you want them: links take your colour for that course, readable in light and dark
 * Gradient headers, a background picture with blur and tint, patterns and soft washes made from your colours, and fonts (from your computer or Google Fonts)
 
 **Dark mode**

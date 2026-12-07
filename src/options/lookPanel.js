@@ -145,7 +145,7 @@
     row.append(make("label", { htmlFor: "courseAccent", textContent: "Use each course's colour on its pages" }), ca.input);
     const help = make("p", {
       className: "help", id: "courseAccentHelp",
-      textContent: "On a course page, links and the accent take that course's colour. Your menu and school logo are left alone. Needs no sign in; uses the colour you chose for the course in Canvas.",
+      textContent: "On a course page, links take that course's colour, the same as its dot in the Courses widget, made easy to read. Buttons do too when \"Keep my school's colours\" is off. Your menu and school logo are left alone.",
     });
     ca.sample = make("div", { className: "courseSample" });
     ca.sample.setAttribute("aria-hidden", "true");

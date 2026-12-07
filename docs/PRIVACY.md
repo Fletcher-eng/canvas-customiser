@@ -10,6 +10,7 @@ Two smaller copies also stay on the device:
 
 * The Canvas page's own storage holds Easel's current page styles and a yes or no for whether Easel may paint that one site, so the theme shows at once. Canvas can read it. It holds no school addresses, grades, names or notes.
 * Canvas data the widgets read is kept in the browser's session storage until the browser closes, and reused for up to five minutes. It is filed under a scrambled code (a hash) of who is signed in, never your Canvas id itself, and it is all deleted when a different person signs in or Canvas says you are signed out. To know who is signed in, Easel asks your school's Canvas once per page (`/api/v1/users/self`). The words you type in the search box are never stored: they stay in the open tab's memory only.
+* If you switch on "Use each course's colour on its pages", a course page asks your school's Canvas for your course colours (`/api/v1/users/self/colors`, read only, the same call the Courses widget makes) through the same client, so the answer is filed in the same session cache and nothing new is kept. Nothing else is asked for and nothing is sent anywhere else.
 
 Theme codes and look codes are text you copy and paste yourself. Easel makes them on your device and reads them on your device; it never sends them anywhere. A code holds only colours, a dark style, a gradient, a font or widget look settings: never course names, course ids, nicknames, pictures or grades (a test checks this). Card pictures only ever come from a file you pick, never from a web address.
 

@@ -13,6 +13,7 @@ Look
 * Make your own theme from one colour: pick a mood (Light, Soft, Dark, Black) and a menu colour, and Easel builds a readable light and dark version; "Start from this" loads any theme into the maker
 * Paste colour codes to get a readable palette
 * A Customise drawer on the Canvas page (button or popup) with Easel's settings in Look, Widgets, Layout and Other tabs; it follows Canvas's dark mode, and risky settings stay in the full settings tab
+* Course colours on course pages (off by default): each course's links take the colour of its dot in the Courses widget, made readable; your school's menu and logo never change
 * Gradient headers, a background picture (blur, strength, tint, fit), or one of twelve patterns and eight soft washes drawn on your device from your theme colours, fonts from your computer or Google Fonts, text size, weight and line spacing
 
 Dark mode

@@ -113,6 +113,8 @@ Tips:
 | Look, Or pick a pattern: Dots, then a wash, then Strength Subtle and Bold | The pattern shows behind content and text stays readable (unverified: see through wrappers, as for a picture); Remove image clears it | [ ] |
 | Gallery with sixty themes, a light and dark pair on a dark device | The dark version is used when your device or schedule is dark | [ ] |
 | To do, class progress shape Rings | One ring per class around a centre number; each ring's button reads the whole sentence | [ ] |
+| Look, Course colours (Stage 14): switch on "Use each course's colour on its pages", then open two courses with different colours | Links in each course's page content take that course's colour (the dot in the Courses widget), darkened or lightened just enough to read. The main menu, its icons and badges, your school's logo and the breadcrumbs keep their colours. Buttons change too only with Keep my school's colours off (unverified: `contentLinks`, `primaryButtons` inside `#wrapper.ic-Layout-wrapper`) | [ ] |
+| Course colours on a quiz, a New Quiz and a course page with a tool, and with Canvas in dark mode | Nothing of Easel's on quiz and tool pages; in dark mode the links stay readable; the popup's health report says "Course colour used" on a course page | [ ] |
 | Look, Text size above 100% | Text grows; check that pop ups and menus still open in the right place | [ ] |
 
 ## 5. Grades

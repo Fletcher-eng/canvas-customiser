@@ -15,6 +15,7 @@ Three honest warnings first:
 * **Look:** gradients (also moving), a background picture, Google fonts (after you agree), text size.
 * **New in Stage 11:** class progress (a ring, donut, square, bar or dots per class) and an optional streak in the To do widget; hide Canvas's own To Do while an Easel To do shows; theme and look codes to share by copy and paste; your own course names ("Show as"); card pictures from a file in the Courses widget; the grade on cards always, on pointing or never; and a one screen Quick setup.
 * **New in Stage 12:** a theme gallery of thirty themes (search, tags, favourites, Surprise me with Undo, Use, Remix, Share code); concentric class rings in the To do widget; and a Customise drawer that opens Easel's settings on the Canvas page itself, in tabs, following Canvas's dark mode.
+* **New in Stage 14:** course colours on course pages, off by default: links in a course's page take that course's colour (the same as its dot in the Courses widget), made readable in light and dark; the menu and logo never change.
 * **New in Stage 13:** sixty gallery themes, most in light and dark pairs that follow the device; Make your own theme from one colour, a mood and a menu choice, readable in light and dark, with Start from this on any theme; and twelve patterns and eight soft washes for the page background, drawn on the device from the theme colours.
 * **Widgets:** clock, notes (simple markdown), countdown, course cards, to do, agenda, GPA, What if grades, grade trend, Next due, Quick links, and a cat that walks along the page. They sit on a 12 column grid at the top of the dashboard and push Canvas's own content down. Customise widgets lets you drag them by the header, resize them in whole cells, use the keyboard, add more, or start from a ready made layout. A right rail beside the dashboard holds widgets too (it stays in view as you scroll), and every widget can have sharp, soft, round or pill corners and a flat, outlined, raised, glass or gradient style. The To do widget groups items into Overdue, Today, Tomorrow, This week and Later, shows as a list, cards or chips, and gives a preview when you point at a row.
 * **Grades:** GPA with your scale, credits and Honors or AP; What if scores and a target finder; an optional daily grade history.
@@ -38,6 +39,8 @@ Three honest warnings first:
 5. For custom scripts: Chrome 135 or newer. In Chrome 138 and newer also turn on "Allow User Scripts" on Easel's Details page.
 
 ## Real numbers
+
+After Stage 14: `npm test` 698 passed, 0 failed; `npm run test:int` 378 passed, 0 failed; `node tools/audit.mjs` 0 findings; core scripts 148.3 KB of 150 KB (1.6 KB lower than Stage 13: 1821 bytes freed, 167 spent), lazy modules 419.9 KB of 420 KB (not raised), package 978.1 KB of 1 MB (6.2 KB for the stage). `KNOWN_PROBLEMS` is still empty.
 
 After Stage 13: `npm test` 683 passed, 0 failed; `npm run test:int` 361 passed, 0 failed; `node tools/audit.mjs` 0 findings; core scripts 149.9 KB of 150 KB (not grown), lazy modules 416.4 KB of 420 KB (not raised), package 971.9 KB of 1 MB (45.5 KB for the stage, including about 1 KB for the polish pass). `KNOWN_PROBLEMS` is still empty.
 
@@ -79,7 +82,8 @@ Do them in this order. For each one, if it goes wrong, send back a screenshot (w
 11. **Custom scripts** (if you want them): save `document.title = "Easel test";`, turn it on, reload. *Failure:* the title does not change, or the panel never says ready. Send the panel text and your Chrome version.
 12. **Class progress and Canvas's To Do (Stage 11).** In the To do widget's gear press "Add class progress" and compare each class's "3 of 5 done" with your planner. Then switch on Layout, "Hide Canvas's own To Do list". *Failure:* counts that do not match what you handed in, or Canvas's To Do still showing (the popup then says "Could not find Canvas's To Do"). Send the layout report and a screenshot.
 13. **The Customise drawer (Stage 12).** On the dashboard press Customise, and also try it from the popup. The settings must show in a drawer on the right within about 2 seconds, and a colour change must paint the page behind it. *Failure:* a small window opens instead (your Canvas blocked the frame; note it, the window still works), the drawer is blank, or it opens on a quiz page. Send the health report and a screenshot.
-14. **Firefox** (only if you want a Firefox version later).
+14. **Course colours (Stage 14).** In Settings, Look, switch on "Use each course's colour on its pages" and open two courses you gave different colours in Canvas. Links in the page content must take each course's colour; the main menu, its icons and badges, the logo and the breadcrumbs must not change. *Failure:* nothing changes (the content link selector missed), or something in the menu changes colour. Send a screenshot and the health report (it should say "Course colour used").
+15. **Firefox** (only if you want a Firefox version later).
 
 Everything else is in `docs/TEST_CHECKLIST.md`, section by section.
 
@@ -97,6 +101,7 @@ Everything else is in `docs/TEST_CHECKLIST.md`, section by section.
 * The `/api/v1/users/self` answer on your Canvas, which Easel now asks once per page to keep one student's cached grades away from another.
 * Closed shadow roots: the test build keeps them open so the tests can look inside, so the closed ones were only tried in one test (the search box) and in Node.
 * Stage 11: Canvas's To Do markup that "Hide Canvas's own To Do" targets; whether the planner's `submissions` carry `submitted` and `missing` on your Canvas (class progress counts from them); `CompressionStream` and `OffscreenCanvas` WebP saving in Firefox.
+* Stage 14: whether course page links and primary buttons on your Canvas match `#content a` and `.Button--primary, .btn-primary` inside `#wrapper.ic-Layout-wrapper`, and whether the Courses API's `course_color` ever differs from your own course colours.
 * Keyboard shortcuts on Windows with Alt (Alt+F can open the browser menu), on Macs, and on other keyboard layouts.
 
 ## What was left out on purpose
@@ -135,6 +140,28 @@ Everything else is in `docs/TEST_CHECKLIST.md`, section by section.
 
 ## Decisions the builder made
 
+### Stage 14: course colours on course pages, and a core diet
+
+What changed:
+
+* **Core diet (Task 1).** Core went from 153499 to 151678 bytes (1821 freed, no comments removed, nothing minified). `schema.js` got three small helpers (`notObject`, `bools`, `number`) for its repeated validation blocks and one `step` helper for migrations 1 to 10; `injector.js` loops over its root marks, reuses `routeId()` and reads settings with `CO.schema.read` directly. The full suites passed unchanged.
+* **The setting (Task 2).** `appearance.courseAccent`, default false, in the appearance switch list. No schema version bump: a missing key takes the default, as every older stage's new switches did. `wantsLookModule` also asks for the look module when it is on and the address is a course (`/courses/<digits>`). It cost 167 bytes of core.
+* **The module (Task 3).** `src/look/courseAccent.js` (2011 bytes) in the `look` group. On a course page it reads the course id (digits only), takes the colour from `CO.wutil.courseColour` with the student's custom colours from the existing `colours()` call, so it equals the widget dot, then moves it toward black or white only as far as 4.5 to 1 against the page colour Easel paints now (`--co-surface`). It adds one `<style data-co="courseAccent">` with two rules: content links, and primary buttons when Keep my school's colours is off, both scoped to `#wrapper.ic-Layout-wrapper`. Text on a course coloured button is the page colour, black or white, whichever reads first. It follows route changes, the switch, dark mode, safe mode, teardown and course profiles. The colours call is made once per page and never retried; when it fails the widgets' steady colour is used. The health report says "Course colour used" or "Course colour: using a steady colour for this course".
+* **The switch (Task 4).** Look section, settings page and drawer: "Use each course's colour on its pages", a help line and a fixed sample of three courses (no network).
+
+Deviations from the plan:
+
+* The plan said to override `--co-accent`, `--co-link` and the button variables on `:root`. On stock Canvas that changes nothing: the theme only writes paint rules for roles the student chose, so variables alone paint nothing. The module writes its own two rules instead, with checked hex values.
+* Breadcrumbs, the focus ring and menu badges are left alone (the reviewer found that breadcrumbs sit on the header colour, which can be dark, and that the focus ring rule reached the menu). So "the header accent" in the plan is not changed.
+* The help line was changed from the plan's text, which promised the accent and "needs no sign in"; it now says what happens: links, and buttons only with Keep my school's colours off.
+* The colours call goes through the existing client, which also asks `/api/v1/users/self` once per page to know who is signed in (as the widgets do).
+* The Courses API's `course_color` is not fetched on course pages (that would be a second call). `courseColour` gets the student's own colours and the course id, so a course with a `course_color` but no custom colour would show the steady colour on its page while its dot shows `course_color`. On Canvas both should come from the colour the student picks, so they should agree; this is unverified.
+* `look/boot.js` writes the health line into the stored report, because the page check writes its report first and the colours answer comes later.
+* About 0.4 KB of lazy code was trimmed first (shared date and base64 helpers in `agenda.js`, `fonts.js`, `background.js` and `courseCards.js`), to fit under 420 KB.
+* A course profile can switch course colours off for its course, live. A profile cannot switch it on when the main setting is off, unless the look module is loaded for another reason (a background picture or a Google font), because core decides from the main settings.
+
+Unverified: a real Canvas (whether `#content a` and `.Button--primary` inside `#wrapper.ic-Layout-wrapper` are what a student sees as links and buttons, and whether Canvas's own CSS beats ours anywhere) and Firefox.
+
 ### Stage 13: theme maker, patterns and sixty themes
 
 What changed:
@@ -153,8 +180,6 @@ Deviations from the plan:
 * The maker's name box is labelled "Name this new theme", so the pet's "Name" box stays unique; one older test now asks for the exact label.
 * Dark and Black moods make a theme that is dark in both modes, like the gallery's dark only themes, so the Light and Dark preview toggle hides for them.
 * On gallery cards the visible button text is now "Share" (its name is still "Share code for ..."), so four buttons fit on a card in the drawer.
-
-Skipped: **Task 5, course colour accent.** Not built. A per student switch needs a new setting, and the stage may not change `schema.js`; it would also need new lazy code on every course page (about 4 KB of lazy room is left, and the rule was 2 KB) and a course colour lookup on pages where the widgets do not run today. Design note for a later stage: a boolean `appearance.courseAccent`, off by default; on a course page (never quiz or tool pages), the lazy theme code reads the course id from the address and the colour from the course colours the Courses widget already caches in session storage, sets only `--co-accent` and `--co-link` after running it through the same settle step the gallery uses against the page colour, and writes a health line "Course colour: not known" when the cache has no colour, doing nothing else.
 
 Polish pass after review: Daylight (now a fresh green), Hearth (a browner dark page), Clear purple (a plain violet) and Reading nook (teal) were changed so no new theme looks like another in light or dark; a unit test now fails when two themes have close pages and close accents in either mode. The Accessible themes' comment no longer claims the Clear themes stay distinct for colour blind readers; danger and success are still red and green (see `docs/A11Y_FINDINGS.md`). The gallery's first screen is a fixed mix of nine themes, five of them new, and a New chip shows the thirty added in this stage. The maker's Menu colour is a pill group like Mood, and its name box ("Name this new theme") sits by its Save button, apart from My themes' "Name for the look you have now".
 
