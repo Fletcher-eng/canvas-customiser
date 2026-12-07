@@ -19,9 +19,7 @@
   function bitmapOf(id, pic) {
     const had = bitmaps.get(id);
     if (had && had.url === pic.dataUrl) return had.ready;
-    const text = atob(pic.dataUrl.slice(pic.dataUrl.indexOf(",") + 1));
-    const bytes = new Uint8Array(text.length);
-    for (let i = 0; i < text.length; i++) bytes[i] = text.charCodeAt(i);
+    const bytes = Uint8Array.from(atob(pic.dataUrl.slice(pic.dataUrl.indexOf(",") + 1)), (c) => c.charCodeAt(0));
     const ready = createImageBitmap(new Blob([bytes], { type: "image/webp" }));
     bitmaps.set(id, { url: pic.dataUrl, ready });
     return ready;

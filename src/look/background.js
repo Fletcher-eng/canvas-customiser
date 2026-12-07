@@ -77,9 +77,7 @@
   }
 
   function decode(dataUrl) {
-    const text = atob(dataUrl.slice(dataUrl.indexOf(",") + 1));
-    const bytes = new Uint8Array(text.length);
-    for (let i = 0; i < text.length; i++) bytes[i] = text.charCodeAt(i);
+    const bytes = Uint8Array.from(atob(dataUrl.slice(dataUrl.indexOf(",") + 1)), (c) => c.charCodeAt(0));
     return createImageBitmap(new Blob([bytes], { type: "image/webp" }));
   }
 

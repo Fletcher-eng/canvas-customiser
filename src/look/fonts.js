@@ -77,10 +77,7 @@
   }
 
   function toBuffer(base64) {
-    const text = atob(base64);
-    const bytes = new Uint8Array(text.length);
-    for (let i = 0; i < text.length; i++) bytes[i] = text.charCodeAt(i);
-    return bytes.buffer;
+    return Uint8Array.from(atob(base64), (c) => c.charCodeAt(0)).buffer;
   }
 
   // Adds the chosen stored font to the page, and takes it away again when

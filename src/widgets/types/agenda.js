@@ -12,11 +12,7 @@
   const HOUR = 3600000;
   const COLOURS = ["#3e7c6b", "#6b5b95", "#8a5a44", "#4f6f8f", "#8a4f6e", "#5b7d3a", "#7a6a3a", "#4a6b8a", "#b45f06", "#5e5e8a"];
 
-  function isoDay(ms) {
-    const d = new Date(ms);
-    const pad = (n) => String(n).padStart(2, "0");
-    return d.getFullYear() + "-" + pad(d.getMonth() + 1) + "-" + pad(d.getDate());
-  }
+  const isoDay = (ms) => CO.wutil.isoDate(new Date(ms));
 
   function startOfDay(ms, add = 0) {
     const d = new Date(ms);
