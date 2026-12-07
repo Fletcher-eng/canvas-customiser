@@ -64,25 +64,24 @@ test("a colour that already reads is kept as it is, and others move only a littl
   assert.equal(on, "#121212");
 });
 
-test("the style text holds only checked hex and the theme's own selectors", () => {
-  const text = A.cssText(A.readable("#e03e2d", "#ffffff"), false, S);
-  const values = text.match(/#[0-9a-zA-Z]+|var\([^)]*\)/g).filter((v) => !/^#(wrapper|content|breadcrumbs|application|header)$/.test(v));
-  for (const v of values) assert.match(v, /^(#[0-9a-f]{6}|var\(--co-[a-z-]+\))$/, v);
-  assert.ok(text.startsWith(S.elements.wrapper.css + "{--co-link:#"), text);
-  for (const role of ["--co-link", "--co-accent", "--co-on-accent", "--co-button", "--co-on-button"]) assert.ok(text.includes(role + ":#"), role);
-  assert.ok(text.includes(S.elements.contentLinks.css + "," + S.elements.crumbLinks.css + "{color:var(--co-link) !important}"));
-  assert.ok(text.includes(S.elements.primaryButtons.css + "{"));
-  // Never the menu, its badges, its text or the logo.
-  assert.ok(!text.includes(S.elements.navBadges.css));
-  for (const role of ["--co-nav", "--co-on-nav", "--co-header", "--co-surface", "--co-bg", "--co-text"]) assert.ok(!text.includes(role + ":"), role);
-  assert.ok(!/:root|ic-app-header|logo/.test(text), text);
+test("the style text holds only checked hex and paints content links and primary buttons inside the wrapper", () => {
+  const [c, on] = A.readable("#e03e2d", "#ffffff");
+  const text = A.cssText([c, on], false, S);
+  const values = text.match(/#[0-9a-zA-Z]+/g).filter((v) => !/^#(wrapper|content)$/.test(v));
+  for (const v of values) assert.match(v, /^#[0-9a-f]{6}$/, v);
+  const w = S.elements.wrapper.css;
+  assert.equal(text.split("\n")[0], w + " " + S.elements.contentLinks.css + "{color:" + c + "!important}");
+  assert.equal(text.split("\n")[1], w + " .Button--primary," + w + " .btn-primary{background-color:" + c + "!important;border-color:" + c + "!important;color:" + on + "!important}");
+  // Every selector starts at the wrapper, so nothing in the menu, the
+  // breadcrumbs on the header colour, or the focus ring is touched.
+  for (const line of text.split("\n")) for (const sel of line.split("{")[0].split(",")) assert.ok(sel.startsWith(w + " "), sel);
+  assert.ok(!/:root|--co-|breadcrumbs|focus|badge|ic-app-header|logo/.test(text), text);
 });
 
-test("keeping the school's colours leaves the button variables and button rules out", () => {
+test("keeping the school's colours leaves the button rule out", () => {
   const text = A.cssText(A.readable("#e03e2d", "#ffffff"), true, S);
-  assert.ok(text.includes("--co-link:#") && text.includes("--co-accent:#"));
-  assert.ok(!text.includes("--co-button") && !text.includes("--co-on-button"));
-  assert.ok(!text.includes(S.elements.primaryButtons.css));
+  assert.equal(text.split("\n").length, 1);
+  assert.ok(!/Button|btn/.test(text.replace(/:not\([^)]*\)/g, "")), text);
 });
 
 test("anything that is not a plain hex colour writes nothing at all", () => {
@@ -118,12 +117,12 @@ test("apply is idempotent, follows the colours call and cleans up", () => {
   assert.equal(styles.length, 1);
   assert.equal(styles[0].dataset.co, "courseAccent");
   const used = A.readable("#e03e2d", "#ffffff")[0];
-  assert.ok(styles[0].textContent.includes("--co-link:" + used));
+  assert.ok(styles[0].textContent.includes("{color:" + used + "!important}"));
   // A failed or empty colours answer falls back to the widgets' steady colour.
   A.apply(doc, win, settings, "101", null);
   assert.equal(styles.length, 1);
   const steady = A.readable(CO.wutil.courseColour({ id: "101" }, null), "#ffffff")[0];
-  assert.ok(styles[0].textContent.includes("--co-link:" + steady));
+  assert.ok(styles[0].textContent.includes("{color:" + steady + "!important}"));
   // No course: the tag goes.
   A.apply(doc, win, settings, null, null);
   assert.equal(styles.length, 0);
@@ -132,12 +131,12 @@ test("apply is idempotent, follows the colours call and cleans up", () => {
 test("apply reads the page colour Easel paints, so dark mode stays readable", () => {
   const { doc, win, styles } = fakePage("#121212");
   A.apply(doc, win, CO.schema.defaults(), "103", { course_103: "#127A1B" });
-  const link = /--co-link:(#[0-9a-f]{6})/.exec(styles[0].textContent)[1];
+  const link = /{color:(#[0-9a-f]{6})/.exec(styles[0].textContent)[1];
   assert.ok(CO.colour.contrast(link, "#121212") >= 4.5);
   // A page colour that cannot be read counts as white.
   const odd = fakePage("var(--x)");
   A.apply(odd.doc, odd.win, CO.schema.defaults(), "103", { course_103: "#127A1B" });
-  assert.ok(CO.colour.contrast(/--co-link:(#[0-9a-f]{6})/.exec(odd.styles[0].textContent)[1], "#ffffff") >= 4.5);
+  assert.ok(CO.colour.contrast(/{color:(#[0-9a-f]{6})/.exec(odd.styles[0].textContent)[1], "#ffffff") >= 4.5);
 });
 
 test("the page colour equals the widget dot colour before any readability step", () => {

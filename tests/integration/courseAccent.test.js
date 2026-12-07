@@ -7,6 +7,7 @@ const assert = require("node:assert/strict");
 const { startServers } = require("../helpers/server.js");
 const { launch, setSettings, setLocal, getLocal, clearLocal, waitFor } = require("../helpers/harness.js");
 const { loadCO } = require("../helpers/load.js");
+const { item, openPage, until } = require("../helpers/widgets.js");
 
 const CO = loadCO(["core/ns.js", "core/colour.js", "config/selectors.js", "core/tokens.js", "core/darkPresets.js", "core/gradient.js",
   "core/keys.js", "config/schema.js", "core/themes.js", "widgets/util.js", "look/background.js", "look/courseAccent.js"]);
@@ -55,7 +56,7 @@ function look(page) {
       logo: q(".ic-app-header__logomark-container") ? cs(".ic-app-header__logomark-container").backgroundColor : null,
       navText: q("#navText") ? cs("#navText").color : null,
       badge: q("#badge") ? cs("#badge").backgroundColor : null,
-      navAccent: q("#header") ? cs("#header").getPropertyValue("--co-accent").trim() : null,
+      menuButton: q("#menuButton") ? cs("#menuButton").backgroundColor : null,
     };
   });
 }
@@ -89,7 +90,8 @@ test("a course page takes its own colour for links, and the menu, logo and butto
   assert.equal(await waitFor(() => tags(page), 1, 4000), 1);
   const l = await look(page);
   assert.equal(l.link, toRgb(BIOLOGY[0]));
-  assert.equal(l.crumb, toRgb(BIOLOGY[0]));
+  // Breadcrumbs sit on the header colour, which can be dark, so they keep theirs.
+  assert.equal(l.crumb, "rgb(45, 59, 69)");
   assert.ok(CO.colour.contrast(toHex(l.link), "#ffffff") >= 4.5);
   // Keep my school's colours is on by default, so buttons stay the school's.
   assert.equal(l.button, SCHOOL);
@@ -128,6 +130,8 @@ test("with the school's colours not kept, buttons take the course colour too, wi
   const l = await look(page);
   assert.equal(l.button, toRgb(BIOLOGY[0]));
   assert.ok(CO.colour.contrast(toHex(l.buttonText), toHex(l.button)) >= 4.5);
+  // A primary button in the menu is the menu's, so it keeps the school colour.
+  assert.equal(l.menuButton, SCHOOL);
   assert.equal(l.nav, SCHOOL);
   assert.equal(l.logo, "rgb(90, 15, 15)");
   await page.close();
@@ -159,6 +163,45 @@ test("a quiz page has nothing of ours", async () => {
   }));
   assert.deepEqual(marks, { tags: 0, state: null, link: "rgb(3, 116, 181)" });
   await page.close();
+});
+
+test("a course page holding a tool launch frame gets nothing, and no colours call", async () => {
+  await setSettings(env.sw, { appearance: { courseAccent: true } });
+  const page = await env.ctx.newPage();
+  await page.goto(base + "/courses/1/assignments/2?fixture=toolLaunch&now=1");
+  await page.waitForTimeout(1500);
+  assert.equal(await tags(page), 0);
+  const log = await servers.log();
+  assert.ok(!log.requests.some((r) => r.path.endsWith("/colors")), "no colours call");
+  await page.close();
+});
+
+test("a tool frame added later removes it, and removing the frame brings it back", async () => {
+  await setSettings(env.sw, { appearance: { courseAccent: true } });
+  const page = await open("/courses/1/assignments/2?fixture=toolLaunch");
+  assert.equal(await waitFor(() => tags(page), 1, 4000), 1);
+  await page.evaluate(() => window.insertTool("blank"));
+  assert.equal(await waitFor(() => tags(page), 0, 2000), 0);
+  await page.evaluate(() => window.removeTool());
+  assert.equal(await waitFor(() => tags(page), 1, 2000), 1);
+  await page.close();
+});
+
+test("a course mapped to a profile follows that profile's switch, live", async () => {
+  await setSettings(env.sw, { appearance: { courseAccent: true }, profile: { activeId: null, courseMap: { 101: "plain001" } } });
+  await setLocal(env.sw, { profiles: { plain001: { name: "Plain", settings: { appearance: { courseAccent: false } } } } });
+  const page = await open("/courses/101?fixture=coursePage");
+  await page.waitForTimeout(800);
+  assert.equal(await tags(page), 0);
+  // The other course keeps the main setting.
+  const his = await open("/courses/103?fixture=coursePage");
+  assert.equal(await waitFor(() => tags(his), 1, 4000), 1);
+  // A profile that keeps the school's colours off paints the buttons too.
+  await setLocal(env.sw, { profiles: { plain001: { name: "Plain", settings: { appearance: { courseAccent: true, keepSchoolColours: false } } } } });
+  assert.equal(await waitFor(async () => (await look(page)).button, toRgb(BIOLOGY[0]), 3000), toRgb(BIOLOGY[0]));
+  assert.equal((await look(his)).button, SCHOOL);
+  await page.close();
+  await his.close();
 });
 
 test("switching it off and on again on an open page removes and brings it back", async () => {
@@ -242,5 +285,77 @@ test("when the colours call fails, a steady colour is used, the report says so, 
   assert.equal(await waitFor(async () => (await look(page)).link, toRgb(other), 3000), toRgb(other));
   const log = await servers.log();
   assert.equal(log.requests.filter((r) => r.path.endsWith("/colors")).length, 1);
+  await page.close();
+});
+
+const SWITCH = "Use each course's colour on its pages";
+
+test("the switch in the Look section: off at first, labelled, described, keyboard operable, with a sample", async () => {
+  await setSettings(env.sw, {});
+  const page = await env.ctx.newPage();
+  await page.goto("chrome-extension://" + env.extId + "/options/options.html");
+  const sw = page.getByRole("switch", { name: SWITCH });
+  await sw.waitFor();
+  assert.equal(await sw.isChecked(), false);
+  assert.match(await sw.getAttribute("aria-describedby"), /courseAccentHelp/);
+  assert.match(await page.locator("#courseAccentHelp").textContent(), /Your menu and school logo are left alone/);
+  // It sits in the Look section, before the gradient header.
+  assert.equal(await page.evaluate(() => {
+    const h = [...document.querySelectorAll("#lookSection h3")].map((x) => x.textContent);
+    return h.indexOf("Course colours") === 0 && h.indexOf("Gradient header") === 1;
+  }), true);
+  // Three fixed sample courses, each with a readable link and pill.
+  const readSample = () => page.evaluate(() => [...document.querySelectorAll(".courseSample > span")].map((s) => ({
+    name: s.querySelector(".link").textContent, link: getComputedStyle(s.querySelector(".link")).color,
+    pill: getComputedStyle(s.querySelector(".pill")).borderTopColor, pillText: getComputedStyle(s.querySelector(".pill")).color,
+    bg: getComputedStyle(document.body).backgroundColor,
+  })));
+  const checkSample = (sample) => {
+    assert.deepEqual(sample.map((x) => x.name), ["Biology", "History", "Homeroom"]);
+    for (const x of sample) {
+      assert.ok(CO.colour.contrast(toHex(x.link), toHex(x.bg)) >= 4.5, x.name + " on " + x.bg);
+      assert.equal(x.pill, x.link, x.name);
+      assert.equal(x.pillText, x.link, x.name);
+    }
+  };
+  checkSample(await readSample());
+  // The same at once in dark, with no wait for a redraw.
+  await page.emulateMedia({ colorScheme: "dark" });
+  const dark = await readSample();
+  assert.equal(dark[0].bg, "rgb(31, 36, 40)");
+  checkSample(dark);
+  await page.emulateMedia({ colorScheme: "light" });
+  await sw.focus();
+  await page.keyboard.press("Space");
+  assert.equal(await waitFor(async () => (await getLocal(env.sw, "settings")).appearance.courseAccent, true), true);
+  await page.keyboard.press("Space");
+  assert.equal(await waitFor(async () => (await getLocal(env.sw, "settings")).appearance.courseAccent, false), false);
+  // No network for the sample.
+  const log = await servers.log();
+  assert.equal(log.requests.length, 0);
+  await page.close();
+});
+
+test("the switch works in the Customise drawer at 420 px and paints the course page behind it", async () => {
+  await setSettings(env.sw, { widgets: { items: [item({ type: "clock", showOn: "everywhere" })] } });
+  const { page } = await openPage(env, base + "/courses/101?fixture=coursePage");
+  await page.locator("[data-co=customise]").click();
+  const frame = await until(() => page.frames().find((f) => /options\/embed\.html\?nonce=/.test(f.url())), 5000);
+  const sw = frame.getByRole("switch", { name: SWITCH });
+  await sw.waitFor();
+  const box = await sw.boundingBox();
+  const width = await frame.evaluate(() => document.documentElement.clientWidth);
+  assert.ok(width <= 420, "drawer width " + width);
+  assert.ok(box && box.width > 0, "the switch shows in the drawer");
+  const right = await frame.evaluate(() => {
+    const els = [document.getElementById("courseAccentHelp"), document.querySelector(".courseSample")];
+    return Math.max(...els.map((e) => e.getBoundingClientRect().right));
+  });
+  assert.ok(right <= width, "nothing runs past the drawer edge");
+  await sw.click();
+  assert.equal(await waitFor(() => tags(page), 1, 5000), 1);
+  assert.equal((await look(page)).link, toRgb(BIOLOGY[0]));
+  await sw.click();
+  assert.equal(await waitFor(() => tags(page), 0, 5000), 0);
   await page.close();
 });

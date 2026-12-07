@@ -162,6 +162,17 @@ test("the whole product tour: every feature, no error after any step, and a rese
   assert.equal(await until(() => page.evaluate(() => Boolean(document.getElementById("coBackdropHost"))), 6000), true);
   await step("a gradient and a background picture");
 
+  // 7b. Course colours on a course page.
+  await options.locator("#courseAccent").check();
+  assert.equal(await waitFor(async () => (await getLocal(env.sw, "settings")).appearance.courseAccent, true, 3000), true);
+  const accentPage = await env.ctx.newPage();
+  await watch(accentPage, problems, "course colours");
+  await accentPage.goto(base + "/courses/101?fixture=coursePage");
+  assert.equal(await until(() => accentPage.evaluate(() => document.querySelectorAll('style[data-co="courseAccent"]').length === 1), 6000), true);
+  await accentPage.close();
+  await page.bringToFront();
+  await step("course colours on a course page");
+
   // 8. A calendar feed, seen in a new Agenda widget.
   if (servers.httpsPort) {
     await options.locator("#feedName").fill("Biology class");

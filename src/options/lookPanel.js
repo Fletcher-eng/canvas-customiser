@@ -130,6 +130,57 @@
     renderNote();
   }
 
+  // Course colours. Built here rather than in options.html, because the page
+  // ships twice (options.html and its embed.html copy). The sample uses
+  // three fixed colours, so it needs no Canvas and no network.
+  const SAMPLE = [["Biology", "#e03e2d"], ["History", "#127a1b"], ["Homeroom", "#000000"]];
+  const ca = {};
+  function buildCourseAccent() {
+    const make = (tag, props) => Object.assign(document.createElement(tag), props);
+    const heading = $("lookSection").querySelector("h3");
+    const row = make("div", { className: "row" });
+    ca.input = make("input", { type: "checkbox", id: "courseAccent" });
+    ca.input.setAttribute("role", "switch");
+    ca.input.setAttribute("aria-describedby", "courseAccentHelp");
+    row.append(make("label", { htmlFor: "courseAccent", textContent: "Use each course's colour on its pages" }), ca.input);
+    const help = make("p", {
+      className: "help", id: "courseAccentHelp",
+      textContent: "On a course page, links and the accent take that course's colour. Your menu and school logo are left alone. Needs no sign in; uses the colour you chose for the course in Canvas.",
+    });
+    ca.sample = make("div", { className: "courseSample" });
+    ca.sample.setAttribute("aria-hidden", "true");
+    heading.before(make("h3", { textContent: "Course colours" }), row, help, ca.sample);
+    ca.input.addEventListener("change", () => {
+      const on = ca.input.checked;
+      update((s) => { s.appearance.courseAccent = on; });
+      say(on ? "Course pages use each course's colour." : "Course pages use your theme's colours again.");
+    });
+  }
+
+  // Both readable versions are set and the stylesheet picks one, so the
+  // sample is right the moment the page turns light or dark. These are this
+  // page's own --bg values in options.css.
+  const PAGE = ["#ffffff", "#1f2428"];
+  function renderCourseAccent() {
+    ca.input.checked = settings.appearance.courseAccent === true;
+    ca.sample.replaceChildren(...SAMPLE.map(([name, colour]) => {
+      const item = document.createElement("span");
+      PAGE.forEach((bg, i) => item.style.setProperty(i ? "--cd" : "--cl", CO.look.courseAccent.readable(colour, bg)[0]));
+      const dot = document.createElement("span");
+      dot.className = "dot";
+      dot.style.background = colour;
+      const link = document.createElement("span");
+      link.className = "link";
+      link.textContent = name;
+      const pill = document.createElement("span");
+      pill.className = "pill";
+      // Outlined, as a quiet stand in for a button in the course colour.
+      pill.textContent = "Open";
+      item.append(dot, link, pill);
+      return item;
+    }));
+  }
+
   function setIfIdle(input, value) {
     if (document.activeElement !== input) input.value = String(value);
   }
@@ -147,6 +198,7 @@
     renderStops();
     renderBackground();
     renderFont();
+    renderCourseAccent();
   }
 
   g.enabled.addEventListener("change", () => {
@@ -357,6 +409,8 @@
   });
 
   CO.lookPanel = { update, say, storedBytes, getSettings: () => settings };
+
+  buildCourseAccent();
 
   store.load().then((r) => {
     settings = r.settings;

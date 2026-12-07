@@ -1019,3 +1019,51 @@ h3 {
 #patternNote:empty {
   margin: 0;
 }
+
+/* Course colours: a still sample of three courses, drawn from fixed colours. */
+.courseSample {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 20px;
+  margin: 4px 0 12px;
+  font-size: 13px;
+}
+
+.courseSample > span {
+  --c: var(--cl);
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--c);
+}
+
+/* Each course carries a light and a dark readable colour; this picks the
+   one for the page colour now, the same way the page tokens are picked. */
+@media (prefers-color-scheme: dark) {
+  .courseSample > span { --c: var(--cd); }
+}
+:root[data-scheme="light"] .courseSample > span { --c: var(--cl); }
+:root[data-scheme="dark"] .courseSample > span { --c: var(--cd); }
+
+/* The dot is the raw course colour, as in the widgets; a faint ring keeps a
+   black or near white one visible on either page colour. */
+.courseSample .dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  flex: none;
+  box-shadow: 0 0 0 1px var(--line);
+}
+
+.courseSample .link {
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.courseSample .pill {
+  padding: 0 8px;
+  border: 1px solid var(--c);
+  border-radius: 999px;
+  font-size: 12px;
+  line-height: 18px;
+}

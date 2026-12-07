@@ -16,14 +16,14 @@
     return [c, [to === "#000000" ? "#ffffff" : surface, "#000000", "#ffffff"].find((x) => C.contrast(x, c) >= 4.5)];
   }
 
-  // Set on the wrapper, which holds all but the menu, so the menu keeps the
-  // theme's own; its paint rules are reused, minus the menu badges.
+  // Content links and, unless the school's colours are kept, primary
+  // buttons, each scoped to the wrapper, so the menu is never touched.
   function cssText([c, on], keepButtons, S) {
-    const pairs = [["link", c], ["accent", c], ["onAccent", on], ["button", c], ["onButton", on]].slice(0, keepButtons ? 3 : 5);
-    if (!pairs.every(([, x]) => /^#[0-9a-f]{6}$/.test(x))) return "";
-    const out = CO.themes.buildCss({ colours: Object.fromEntries(pairs) }, S).split("\n");
-    out[0] = S.elements.wrapper.css + "{" + pairs.map(([r, x]) => CO.tokens.cssVar(r) + ":" + x).join(";") + "}";
-    return out.filter((l) => !l.startsWith(S.elements.navBadges.css)).join("\n");
+    if (![c, on].every((x) => /^#[0-9a-f]{6}$/.test(x))) return "";
+    const rule = (k, d) => S.elements[k].css.split(",").map((x) => S.elements.wrapper.css + " " + x.trim()).join(",") + "{" + d + "}";
+    const out = [rule("contentLinks", "color:" + c + "!important")];
+    if (!keepButtons) out.push(rule("primaryButtons", "background-color:" + c + "!important;border-color:" + c + "!important;color:" + on + "!important"));
+    return out.join("\n");
   }
 
   function apply(doc, win, settings, id, map) {

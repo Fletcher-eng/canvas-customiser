@@ -42,6 +42,7 @@
     "makerPanel.js",
     "../look/background.js",
     "../look/fonts.js",
+    "../look/courseAccent.js",
     "fontsFetch.js",
     "lookPanel.js",
     "patterns.js",

@@ -18,10 +18,11 @@
     const ext = CO.ext;
     const K = CO.KEYS;
     const root = doc.documentElement;
-    const got = (await ext.storage.local.get([K.settings, K.backgroundImage, K.fonts])) || {};
+    const got = (await ext.storage.local.get([K.settings, K.backgroundImage, K.fonts, K.profiles])) || {};
     let settings = readSettings(got[K.settings]);
     let image = got[K.backgroundImage];
     let fonts = got[K.fonts];
+    let profiles = got[K.profiles];
     let paused = false;
     let backdrop = null;
     const fontLoader = CO.fonts.createFontLoader({ doc });
@@ -54,13 +55,16 @@
 
     async function syncAccent(ok) {
       const mine = ++token;
-      const id = ok && settings.appearance.courseAccent ? accent.courseId(win.location.pathname) : null;
+      // A course mapped to a profile follows that profile's switches.
+      const cid = ok ? accent.courseId(win.location.pathname) : null;
+      const s = cid ? CO.profiles.effective(settings, profiles, cid) : settings;
+      const id = s.appearance.courseAccent ? cid : null;
       // One colours call per page, never repeated, even after a failure.
       if (id) custom = custom || CO.api.colours().catch(() => null);
       const map = id && (await custom);
       // A newer sync (a route change, a switch flipped) wins over this one.
       if (mine !== token) return;
-      accent.apply(doc, win, settings, id, map);
+      accent.apply(doc, win, s, id, map);
       health = !id ? null : map && CO.colour.normalise(map["course_" + id]) ? "used" : "steady";
       await mergeHealth();
     }
@@ -93,6 +97,10 @@
       }
       if (changes[K.fonts]) {
         fonts = changes[K.fonts].newValue;
+        relevant = true;
+      }
+      if (changes[K.profiles]) {
+        profiles = changes[K.profiles].newValue;
         relevant = true;
       }
       // The page check writes its report late, so the course colour line is added again.
