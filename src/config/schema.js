@@ -151,6 +151,30 @@
     return Math.min(max, Math.max(min, n));
   }
 
+  // The checks nearly every section repeats: a section must be an object,
+  // and a field must be a boolean, or a number that is then clamped. A bad
+  // value is reported under its path and the default stays.
+  function notObject(raw, where, errors) {
+    if (isPlainObject(raw)) return false;
+    errors.push(where);
+    return true;
+  }
+
+  function bools(raw, value, keys, where, errors) {
+    for (const key of keys) {
+      if (!own(raw, key)) continue;
+      if (typeof raw[key] === "boolean") value[key] = raw[key];
+      else errors.push(where + "." + key);
+    }
+  }
+
+  // step 1 keeps whole numbers and 100 keeps hundredths; no step keeps the value.
+  function number(raw, value, key, [min, max], where, errors, step) {
+    if (!own(raw, key)) return;
+    if (!isNumber(raw[key])) errors.push(where + "." + key);
+    else value[key] = step ? Math.round(clamp(raw[key], min, max) * step) / step : clamp(raw[key], min, max);
+  }
+
   // Like clone, but drops prototype keys at every depth, because widget
   // config and data are later spread into fresh objects by feature code.
   function cleanClone(v, depth = 0) {
@@ -206,10 +230,7 @@
   }
 
   function validateWidgets(raw, value, errors) {
-    if (!isPlainObject(raw)) {
-      errors.push("widgets");
-      return;
-    }
+    if (notObject(raw, "widgets", errors)) return;
     // look is only size capped and cleaned here; the widgets module's
     // looks.js knows its fields, so core stays small.
     for (const [key, ok] of [["enabled"], ["pushPage"], ["railSticky"], ["density", DENSITIES], ["motion", MOTIONS], ["radius", RADII], ["style", STYLES], ["railWidth", 1], ["look", 2]]) {
@@ -243,27 +264,16 @@
   }
 
   function validatePet(raw, value, errors) {
-    if (!isPlainObject(raw)) {
-      errors.push("pet");
-      return;
-    }
-    for (const key of ["enabled", "followCursor"]) {
-      if (!own(raw, key)) continue;
-      if (typeof raw[key] === "boolean") value[key] = raw[key];
-      else errors.push("pet." + key);
-    }
+    if (notObject(raw, "pet", errors)) return;
+    bools(raw, value, ["enabled", "followCursor"], "pet", errors);
     if (own(raw, "kind") && raw.kind !== "cat") errors.push("pet.kind");
     if (own(raw, "name")) {
       const name = typeof raw.name === "string" ? raw.name.trim().slice(0, 24).trim() : "";
       if (name) value.name = name;
       else errors.push("pet.name");
     }
-    const numbers = { size: [32, 160], speed: [0.5, 2] };
-    for (const [key, [min, max]] of Object.entries(numbers)) {
-      if (!own(raw, key)) continue;
-      if (isNumber(raw[key])) value[key] = clamp(raw[key], min, max);
-      else errors.push("pet." + key);
-    }
+    number(raw, value, "size", [32, 160], "pet", errors);
+    number(raw, value, "speed", [0.5, 2], "pet", errors);
     if (own(raw, "showOn")) {
       if (SHOW_ON.includes(raw.showOn)) value.showOn = raw.showOn;
       else errors.push("pet.showOn");
@@ -276,10 +286,7 @@
   }
 
   function validateColours(raw, out, where, errors) {
-    if (!isPlainObject(raw)) {
-      errors.push(where);
-      return;
-    }
+    if (notObject(raw, where, errors)) return;
     for (const role of CO.tokens.ROLES) {
       if (!own(raw, role) || raw[role] === null) continue;
       const c = CO.colour.normalise(raw[role]);
@@ -295,23 +302,13 @@
   }
 
   function validateAppearance(raw, value, errors) {
-    if (!isPlainObject(raw)) {
-      errors.push("appearance");
-      return;
-    }
+    if (notObject(raw, "appearance", errors)) return;
     pick(raw, value, "mode", MODES, "appearance", errors);
     pick(raw, value, "preset", PRESETS, "appearance", errors);
-    for (const key of ["remap", "darkenTools", "keepSchoolColours"]) {
-      if (!own(raw, key)) continue;
-      if (typeof raw[key] === "boolean") value[key] = raw[key];
-      else errors.push("appearance." + key);
-    }
+    bools(raw, value, ["remap", "darkenTools", "keepSchoolColours"], "appearance", errors);
     if (!own(raw, "schedule")) return;
     const sch = raw.schedule;
-    if (!isPlainObject(sch)) {
-      errors.push("appearance.schedule");
-      return;
-    }
+    if (notObject(sch, "appearance.schedule", errors)) return;
     const out = value.schedule;
     pick(sch, out, "kind", KINDS, "appearance.schedule", errors);
     for (const key of ["from", "to"]) {
@@ -343,10 +340,7 @@
       else errors.push(where + ".family");
     }
     pick(raw, value, "source", SOURCES, where, errors);
-    if (own(raw, "size")) {
-      if (isNumber(raw.size)) value.size = Math.round(clamp(raw.size, 80, 140));
-      else errors.push(where + ".size");
-    }
+    number(raw, value, "size", [80, 140], where, errors, 1);
     if (own(raw, "weight")) {
       // 0 means the page's own weight; anything else snaps to a real step.
       if (!isNumber(raw.weight)) errors.push(where + ".weight");
@@ -361,20 +355,9 @@
 
   function validateBackground(raw, value, errors) {
     const where = "look.background";
-    if (!isPlainObject(raw)) {
-      errors.push(where);
-      return;
-    }
-    if (own(raw, "enabled")) {
-      if (typeof raw.enabled === "boolean") value.enabled = raw.enabled;
-      else errors.push(where + ".enabled");
-    }
-    const numbers = { blur: [0, 30], opacity: [0.1, 1], overlayOpacity: [0, 0.9] };
-    for (const [key, [min, max]] of Object.entries(numbers)) {
-      if (!own(raw, key)) continue;
-      if (isNumber(raw[key])) value[key] = Math.round(clamp(raw[key], min, max) * 100) / 100;
-      else errors.push(where + "." + key);
-    }
+    if (notObject(raw, where, errors)) return;
+    bools(raw, value, ["enabled"], where, errors);
+    for (const [key, range] of [["blur", [0, 30]], ["opacity", [0.1, 1]], ["overlayOpacity", [0, 0.9]]]) number(raw, value, key, range, where, errors, 100);
     if (own(raw, "overlayColour")) {
       const c = CO.colour.normalise(raw.overlayColour);
       if (c) value.overlayColour = c;
@@ -384,10 +367,7 @@
   }
 
   function validateLook(raw, value, errors) {
-    if (!isPlainObject(raw)) {
-      errors.push("look");
-      return;
-    }
+    if (notObject(raw, "look", errors)) return;
     if (own(raw, "gradient")) {
       const g = CO.gradient.validate(raw.gradient, "look.gradient");
       errors.push(...g.errors);
@@ -409,10 +389,7 @@
   }
 
   function validateGrades(raw, value, errors) {
-    if (!isPlainObject(raw)) {
-      errors.push("grades");
-      return;
-    }
+    if (notObject(raw, "grades", errors)) return;
     pick(raw, value, "scale", SCALES, "grades", errors);
     if (own(raw, "cutoffs")) {
       if (validCutoffs(raw.cutoffs)) {
@@ -421,23 +398,12 @@
         errors.push("grades.cutoffs");
       }
     }
-    if (own(raw, "customPoints")) {
-      const cp = raw.customPoints;
-      if (!isPlainObject(cp)) {
-        errors.push("grades.customPoints");
-      } else {
-        for (const letter of LETTERS) {
-          if (!own(cp, letter)) continue;
-          if (isNumber(cp[letter])) value.customPoints[letter] = Math.round(clamp(cp[letter], 0, 10) * 100) / 100;
-          else errors.push("grades.customPoints." + letter);
-        }
-      }
+    if (own(raw, "customPoints") && !notObject(raw.customPoints, "grades.customPoints", errors)) {
+      for (const letter of LETTERS) number(raw.customPoints, value.customPoints, letter, [0, 10], "grades.customPoints", errors, 100);
     }
     if (own(raw, "courseOverrides")) {
       const co = raw.courseOverrides;
-      if (!isPlainObject(co)) {
-        errors.push("grades.courseOverrides");
-      } else {
+      if (!notObject(co, "grades.courseOverrides", errors)) {
         for (const id of Object.keys(co)) {
           if (BLOCKED.has(id)) continue;
           if (Object.keys(value.courseOverrides).length >= MAX_OVERRIDES) {
@@ -451,19 +417,13 @@
             continue;
           }
           const out = { credits: 1, kind: "regular" };
-          if (own(o, "credits")) {
-            if (isNumber(o.credits)) out.credits = Math.round(clamp(o.credits, 0.5, 10) * 100) / 100;
-            else errors.push(where + ".credits");
-          }
+          number(o, out, "credits", [0.5, 10], where, errors, 100);
           pick(o, out, "kind", COURSE_KINDS, where, errors);
           value.courseOverrides[id] = out;
         }
       }
     }
-    if (own(raw, "recordHistory")) {
-      if (typeof raw.recordHistory === "boolean") value.recordHistory = raw.recordHistory;
-      else errors.push("grades.recordHistory");
-    }
+    bools(raw, value, ["recordHistory"], "grades", errors);
   }
 
   // A feed entry holds a name only. Its link is a secret kept in
@@ -500,38 +460,21 @@
   }
 
   function validateBooleans(raw, value, where, keys, errors) {
-    if (!isPlainObject(raw)) {
-      errors.push(where);
-      return;
-    }
-    for (const key of keys) {
-      if (!own(raw, key)) continue;
-      if (typeof raw[key] === "boolean") value[key] = raw[key];
-      else errors.push(where + "." + key);
-    }
+    if (!notObject(raw, where, errors)) bools(raw, value, keys, where, errors);
   }
 
   function validatePrivacy(raw, value, errors) {
     validateBooleans(raw, value, "privacy", ["enabled", "blurNames", "blurGrades"], errors);
-    if (!isPlainObject(raw) || !own(raw, "blurAmount")) return;
-    if (isNumber(raw.blurAmount)) value.blurAmount = Math.round(clamp(raw.blurAmount, 2, 14));
-    else errors.push("privacy.blurAmount");
+    if (isPlainObject(raw)) number(raw, value, "blurAmount", [2, 14], "privacy", errors, 1);
   }
 
   function validateProfile(raw, value, errors) {
-    if (!isPlainObject(raw)) {
-      errors.push("profile");
-      return;
-    }
+    if (notObject(raw, "profile", errors)) return;
     if (own(raw, "activeId") && raw.activeId !== null) {
       if (typeof raw.activeId === "string" && PROFILE_ID_RE.test(raw.activeId)) value.activeId = raw.activeId;
       else errors.push("profile.activeId");
     }
-    if (!own(raw, "courseMap")) return;
-    if (!isPlainObject(raw.courseMap)) {
-      errors.push("profile.courseMap");
-      return;
-    }
+    if (!own(raw, "courseMap") || notObject(raw.courseMap, "profile.courseMap", errors)) return;
     for (const key of Object.keys(raw.courseMap)) {
       if (BLOCKED.has(key)) continue;
       const id = raw.courseMap[key];
@@ -548,10 +491,7 @@
   // An empty combo switches one action off; anything unreadable goes back
   // to the default so a broken file can never leave search unreachable.
   function validateShortcuts(raw, value, errors) {
-    if (!isPlainObject(raw)) {
-      errors.push("shortcuts");
-      return;
-    }
+    if (notObject(raw, "shortcuts", errors)) return;
     for (const key of Object.keys(raw)) {
       if (BLOCKED.has(key)) continue;
       if (!own(SHORTCUT_DEFAULTS, key)) {
@@ -679,13 +619,8 @@
 
     if (own(raw, "theme")) {
       const theme = raw.theme;
-      if (!isPlainObject(theme)) {
-        errors.push("theme");
-      } else {
-        if (own(theme, "useBrandSeed")) {
-          if (typeof theme.useBrandSeed === "boolean") value.theme.useBrandSeed = theme.useBrandSeed;
-          else errors.push("theme.useBrandSeed");
-        }
+      if (!notObject(theme, "theme", errors)) {
+        bools(theme, value.theme, ["useBrandSeed"], "theme", errors);
         if (own(theme, "colours")) validateColours(theme.colours, value.theme.colours, "theme.colours", errors);
         if (own(theme, "darkColours")) validateColours(theme.darkColours, value.theme.darkColours, "theme.darkColours", errors);
       }
@@ -745,51 +680,51 @@
     return out;
   }
 
+  // Every step fills in the fields that version added from the defaults and
+  // keeps every older field; fix then changes what that step must change.
+  const step = (v, fix) => (raw) => {
+    const out = { ...mergeOver(defaults(), raw), schemaVersion: v };
+    if (fix) fix(out);
+    return out;
+  };
+
   const MIGRATIONS = Object.freeze({
-    1: (raw) => ({ ...mergeOver(defaults(), raw), schemaVersion: 1 }),
-    2: (raw) => ({ ...mergeOver(defaults(), raw), schemaVersion: 2 }),
-    3: (raw) => ({ ...mergeOver(defaults(), raw), schemaVersion: 3 }),
-    // Adds activeThemeId and the look block; every older field is kept.
-    4: (raw) => ({ ...mergeOver(defaults(), raw), schemaVersion: 4 }),
+    1: step(1),
+    2: step(2),
+    3: step(3),
+    // Adds activeThemeId and the look block.
+    4: step(4),
     // Adds grades and feeds. A stored feeds list is only kept if it is a
     // list, because mergeOver would otherwise copy any odd value across.
-    5: (raw) => {
-      const out = { ...mergeOver(defaults(), raw), schemaVersion: 5 };
+    5: step(5, (out) => {
       if (!Array.isArray(out.feeds)) out.feeds = [];
-      return out;
-    },
+    }),
     // Adds layout, privacy, shortcuts and bookmarks; the same list rule.
-    6: (raw) => {
-      const out = { ...mergeOver(defaults(), raw), schemaVersion: 6 };
+    6: step(6, (out) => {
       if (!Array.isArray(out.bookmarks)) out.bookmarks = [];
-      return out;
-    },
+    }),
     // Adds custom (code switches) and profile. Custom code and profiles
     // themselves live in their own storage keys.
-    7: (raw) => ({ ...mergeOver(defaults(), raw), schemaVersion: 7 }),
+    7: step(7),
     // Adds appearance.keepSchoolColours. It is on for everyone who had dark
     // mode before, because that is the fix for the menu no longer matching
     // the school's logo.
-    8: (raw) => {
-      const out = { ...mergeOver(defaults(), raw), schemaVersion: 8 };
+    8: step(8, (out) => {
       if (isPlainObject(out.appearance)) out.appearance.keepSchoolColours = true;
-      return out;
-    },
+    }),
     // Widgets move from window pixels to grid cells of a 1280 by 800
     // window. Validation drops x, y, w and h; the widgets module fixes overlaps.
-    9: (raw) => {
-      const out = { ...mergeOver(defaults(), raw), schemaVersion: 9 };
+    9: step(9, (out) => {
       const w = out.widgets;
-      if (!isPlainObject(w)) return out;
+      if (!isPlainObject(w)) return;
       w.density = DENSITIES[[4, 8, 16].indexOf(w.grid)] || w.density;
       delete w.grid;
       const c = (n, d, hi) => clamp(Math.round(n / d) || 0, 0, hi);
       const u = 1280 / 12;
       if (Array.isArray(w.items)) w.items = w.items.map((i) => (isPlainObject(i) ? { ...i, col: c(i.x * 1280, u, 11), row: c(i.y * 800, 80, 999), cols: c(i.w, u, 12), rows: c(i.h, 80, 24) } : i));
-      return out;
-    },
+    }),
     // Adds the right rail and widget shapes; items get rail false.
-    10: (raw) => ({ ...mergeOver(defaults(), raw), schemaVersion: 10 }),
+    10: step(10),
   });
 
   function migrate(raw, migrations = MIGRATIONS, target = VERSION) {

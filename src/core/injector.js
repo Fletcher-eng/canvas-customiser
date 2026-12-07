@@ -168,22 +168,14 @@
     }
   }
 
-  const loadSettings = (raw) => CO.schema.read(raw);
-
   // Every mark Easel leaves on Canvas elements. A quiz reached in page must
   // carry none of them, so teardown strips the lot in one pass.
   const MARK_ATTRS = ["data-co-s", "data-co-t", "data-co-b", "data-co-tool"];
+  const ROOT_MARKS = ["dark", "remap", "remap-done", "look", "layout", "privacy"];
 
   function stripMarks(doc) {
     const root = doc.documentElement;
-    if (root && root.removeAttribute) {
-      root.removeAttribute("data-co-dark");
-      root.removeAttribute("data-co-remap");
-      root.removeAttribute("data-co-remap-done");
-      root.removeAttribute("data-co-look");
-      root.removeAttribute("data-co-layout");
-      root.removeAttribute("data-co-privacy");
-    }
+    if (root && root.removeAttribute) for (const m of ROOT_MARKS) root.removeAttribute("data-co-" + m);
     if (typeof doc.querySelectorAll !== "function") return;
     const sel = MARK_ATTRS.map((a) => "[" + a + "]").join(",");
     for (const el of doc.querySelectorAll(sel)) for (const a of MARK_ATTRS) el.removeAttribute(a);
@@ -357,8 +349,7 @@
     }
 
     function pageState() {
-      const id = CO.route.detect(loc.pathname, CO.selectors.routes).id;
-      return CO.integrity.pageState(doc, id, CO.selectors);
+      return CO.integrity.pageState(doc, routeId(), CO.selectors);
     }
 
     function refresh() {
@@ -372,7 +363,7 @@
         setState("neverTouch");
         return;
       }
-      const base = loadSettings(rawSettings);
+      const base = CO.schema.read(rawSettings);
       const mirror = { v: CO.themes.BUILD_VERSION, css: "", safe, ok: hostAllowed(loc.hostname, base.domains) };
       if (safe) {
         clear();
@@ -470,8 +461,7 @@
     function watchFrames() {
       const Observer = win && win.MutationObserver;
       if (typeof Observer !== "function" || !doc.documentElement) return;
-      const id = CO.route.detect(loc.pathname, CO.selectors.routes).id;
-      const want = CO.integrity.isCoursePage(doc, id, CO.selectors);
+      const want = CO.integrity.isCoursePage(doc, routeId(), CO.selectors);
       if (want && !frameWatch) {
         frameWatch = new Observer(CO.guard(onFrames, "frameWatch"));
         frameWatch.observe(doc.documentElement, { childList: true, subtree: true, attributes: true, attributeFilter: ["src"] });
