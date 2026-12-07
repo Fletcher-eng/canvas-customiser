@@ -4,7 +4,7 @@ Easel (working name) is a free extension that changes how Canvas LMS looks in yo
 
 ## What Easel stores
 
-Everything is saved on your device in the browser's local extension storage: your settings, saved themes and widget layout; what your widgets hold (note text, ticked tasks, What if scores); a daily grade history, only if you switch it on; the calendar feed links you paste; a background picture and Google fonts, if you choose them; and a short Network log. Profiles, custom CSS and custom scripts are stored the same way, and so are the names you give your courses ("Show as"), the pictures you choose for course cards (made small on your device first, 400 KB in all at most), a To do streak if you switch it on, whether you finished Quick setup, and the gallery themes you star as favourites (Reset everything deletes them too). The theme gallery is packaged with Easel and downloads nothing. Themes you make in the theme maker are ordinary saved themes, and patterns and washes are drawn on your device from your theme colours and kept in the same place as a background picture; neither downloads or sends anything. The Customise drawer on a Canvas page shows Easel's own settings page from inside the extension, so it sends nothing anywhere either; for the few seconds between opening and loading, a single use code for that tab sits in the browser's session storage. Easel never uses sync storage, so it copies nothing to your other devices.
+Everything is saved on your device in the browser's local extension storage: your settings, saved themes and widget layout; what your widgets hold (note text, ticked tasks, What if scores, and for the Focus timer only its phase, its end time and how many sessions you finished today); a daily grade history, only if you switch it on; the calendar feed links you paste; a background picture and Google fonts, if you choose them; and a short Network log. Profiles, custom CSS and custom scripts are stored the same way, and so are the names you give your courses ("Show as"), the pictures you choose for course cards (made small on your device first, 400 KB in all at most), a To do streak if you switch it on, whether you finished Quick setup, and the gallery themes you star as favourites (Reset everything deletes them too). The theme gallery is packaged with Easel and downloads nothing. Themes you make in the theme maker are ordinary saved themes, and patterns and washes are drawn on your device from your theme colours and kept in the same place as a background picture; neither downloads or sends anything. The Customise drawer on a Canvas page shows Easel's own settings page from inside the extension, so it sends nothing anywhere either; for the few seconds between opening and loading, a single use code for that tab sits in the browser's session storage. Easel never uses sync storage, so it copies nothing to your other devices.
 
 Two smaller copies also stay on the device:
 
@@ -36,6 +36,8 @@ Easel's own panels on Canvas pages (widgets, search, buttons) are closed to the 
 
 
 No accounts, analytics, tracking, ads or selling of data, and no code downloaded from anywhere. Everything Easel runs is inside the extension.
+
+The Focus timer shows no notifications and never changes the page title. Its chime, if you switch it on, is a tone made on your device after you press Start; no sound file is downloaded.
 
 ## How to delete everything
 

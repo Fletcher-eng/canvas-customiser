@@ -16,8 +16,9 @@ Three honest warnings first:
 * **New in Stage 11:** class progress (a ring, donut, square, bar or dots per class) and an optional streak in the To do widget; hide Canvas's own To Do while an Easel To do shows; theme and look codes to share by copy and paste; your own course names ("Show as"); card pictures from a file in the Courses widget; the grade on cards always, on pointing or never; and a one screen Quick setup.
 * **New in Stage 12:** a theme gallery of thirty themes (search, tags, favourites, Surprise me with Undo, Use, Remix, Share code); concentric class rings in the To do widget; and a Customise drawer that opens Easel's settings on the Canvas page itself, in tabs, following Canvas's dark mode.
 * **New in Stage 14:** course colours on course pages, off by default: links in a course's page take that course's colour (the same as its dot in the Courses widget), made readable in light and dark; the menu and logo never change.
+* **New in Stage 15:** a Focus timer widget (focus, short and long breaks, one dot per session today, an optional chime, no notifications), and a size trim of the lazy code and the package with no change to what you see.
 * **New in Stage 13:** sixty gallery themes, most in light and dark pairs that follow the device; Make your own theme from one colour, a mood and a menu choice, readable in light and dark, with Start from this on any theme; and twelve patterns and eight soft washes for the page background, drawn on the device from the theme colours.
-* **Widgets:** clock, notes (simple markdown), countdown, course cards, to do, agenda, GPA, What if grades, grade trend, Next due, Quick links, and a cat that walks along the page. They sit on a 12 column grid at the top of the dashboard and push Canvas's own content down. Customise widgets lets you drag them by the header, resize them in whole cells, use the keyboard, add more, or start from a ready made layout. A right rail beside the dashboard holds widgets too (it stays in view as you scroll), and every widget can have sharp, soft, round or pill corners and a flat, outlined, raised, glass or gradient style. The To do widget groups items into Overdue, Today, Tomorrow, This week and Later, shows as a list, cards or chips, and gives a preview when you point at a row.
+* **Widgets:** clock, notes (simple markdown), countdown, course cards, to do, agenda, GPA, What if grades, grade trend, Next due, Quick links, a Focus timer, and a cat that walks along the page. They sit on a 12 column grid at the top of the dashboard and push Canvas's own content down. Customise widgets lets you drag them by the header, resize them in whole cells, use the keyboard, add more, or start from a ready made layout. A right rail beside the dashboard holds widgets too (it stays in view as you scroll), and every widget can have sharp, soft, round or pill corners and a flat, outlined, raised, glass or gradient style. The To do widget groups items into Overdue, Today, Tomorrow, This week and Later, shows as a list, cards or chips, and gives a preview when you point at a row.
 * **Grades:** GPA with your scale, credits and Honors or AP; What if scores and a target finder; an optional daily grade history.
 * **Calendar feeds:** any iCal link (for example Google Classroom) in the Agenda and To do widgets.
 * **Layout:** slim main menu, hide the logo, Help, right side panel or breadcrumbs; focus mode with an exit button and Escape; compact mode; back to top.
@@ -39,6 +40,8 @@ Three honest warnings first:
 5. For custom scripts: Chrome 135 or newer. In Chrome 138 and newer also turn on "Allow User Scripts" on Easel's Details page.
 
 ## Real numbers
+
+After Stage 15: `npm test` 711 passed, 0 failed; `npm run test:int` 397 passed, 0 failed; `node tools/audit.mjs` 0 findings; core scripts 148.3 KB of 150 KB (not grown, no core file touched); lazy modules 415.7 KB of 420 KB (12.3 KB freed by the trim, 8.0 KB spent on the Focus timer, 4.3 KB free); package 969.95 KB, under the stage's 970 KB limit (15.1 KB freed by the trim, then 1.2 KB more from the settings page and the popup to make room for the timer). The zipped Chrome package did not get smaller from the trim (it grew by 62 bytes), because zip already squeezed the repeated code. `KNOWN_PROBLEMS` is still empty.
 
 After Stage 14: `npm test` 698 passed, 0 failed; `npm run test:int` 378 passed, 0 failed; `node tools/audit.mjs` 0 findings; core scripts 148.3 KB of 150 KB (1.6 KB lower than Stage 13: 1821 bytes freed, 167 spent), lazy modules 419.9 KB of 420 KB (not raised), package 978.1 KB of 1 MB (6.2 KB for the stage). `KNOWN_PROBLEMS` is still empty.
 
@@ -139,6 +142,69 @@ Everything else is in `docs/TEST_CHECKLIST.md`, section by section.
 5. Upload `dist/easelChrome.zip`.
 
 ## Decisions the builder made
+
+### Stage 15: a size trim, and a Focus timer
+
+What changed:
+
+* **The trim (Task 1, commit 1cbe753).** Lazy code went from 430025 to 417453 bytes (12572 freed) and the package from 1001664 to 986234 bytes (15430 freed), with no minifying and no comments stripped. Most of it is repeated code moved into small shared helpers, and code the settings page alone needs moved out of the lazy files. Bytes freed per file (a minus is a file that grew because it took on shared code):
+
+  | File | Freed |
+  | --- | --- |
+  | `widgets/looks.js` | 3079 (look export, import and apply moved to `options/lookFiles.js`, which only the settings pages load) |
+  | `widgets/styles.js` | 1889 |
+  | `look/fonts.js` | 1681 (font CSS parsing moved to `options/fontCss.js`) |
+  | `search/ui.js` | 1021 |
+  | `widgets/editMode.js` | 988 |
+  | `widgets/overlay.js` | 985 |
+  | `customise/panel.js` | 880 |
+  | `widgets/types/todo.js` | 765 |
+  | `widgets/types/whatIf.js` | 600 |
+  | `options/courseMapPanel.js` | 536 |
+  | `options/options.js` | 467 |
+  | `layout/backToTop.js` | 429 |
+  | `widgets/types/courseCards.js` | 383 |
+  | `widgets/types/bookmarks.js` | 349 |
+  | `options/layoutPanel.js` | 342 |
+  | `widgets/types/gradeTrend.js` | 236 |
+  | `options/gradesPanel.js` | 210 |
+  | `widgets/types/notes.js` | 178 |
+  | `api/canvasApi.js` | 149 |
+  | `widgets/types/nextDue.js` | 135 |
+  | `widgets/types/clock.js` | 126 |
+  | `options/themesPanel.js` | 111 |
+  | `options/lookPanel.js` | 108 |
+  | `widgets/types/agenda.js` | 101 |
+  | `widgets/types/countdown.js` | 57 |
+  | `widgets/progress.js` | 53 |
+  | `background/lazy.js` | -57 |
+  | `options/embed.js` | -167 |
+  | `options/start.js` | -347 |
+  | `widgets/util.js` | -1512 (shared helpers, now in more lazy groups but counted once) |
+  | `options/fontCss.js` (new) | -2236 |
+  | `options/lookFiles.js` (new) | -3879 |
+  | built `options/embed.html` | 7770 (the build now leaves out the sections marked full page only) |
+
+  Proof: differential harnesses in node:vm (the CSS text of every changed style file is byte identical; the moved look and font functions gave the same answers on fuzzed input), the unit and integration suites unchanged apart from loader lists, and 92 plus 36 screenshots pixel identical between the old and new trees. The reviewer repeated the CSS and fuzz checks and compared a serialised shadow DOM of all 11 widget types.
+* **Room for the timer (Task 2).** The package then had about 1.2 KB too little room, so the settings page and popup, which are not lazy code, got a small element helper and one id lookup helper: `popup.js` 527, `options.js` 398, `feedsPanel.js` 143, `netlogPanel.js` 137 and `profilesPanel.js` 68 bytes freed. The full suites passed unchanged.
+* **The Focus timer (Task 2).** `src/widgets/types/focusTimer.js` (7.0 KB) in the widgets group, the label "Focus timer", a stopwatch icon and its styles. It shows a ring with the time, the phase (Focus, Short break, Long break, Ready, or "Focus done" after a phase ends), Start or Pause, Reset and Skip, and one dot per focus session done today. Settings: Label, Focus minutes (25, 1 to 180), Short break minutes (5, 1 to 60), Long break minutes (15, 1 to 60), Rounds before a long break (4, 2 to 8), Chime when a phase ends (off) and Start the next phase by itself (off). The time is the saved end time minus `Date.now()`, checked by the shared ticker once a second (which sleeps in hidden tabs), so it stays right after a reload or a sleeping tab. All saved values are clamped and an end time is accepted only as a whole number within 24 hours of now; anything odd reads as Ready. When a phase ends it shows as done (a focus phase counts one session) and the next phase waits for Start, or starts by itself. On a page load, a phase that ended 10 minutes ago or more, or a finished phase still waiting 10 minutes after it finished, quietly resets to Ready and counts nothing. Coming back to a tab that stayed open always counts, however long it slept. The count starts again on a new local day; a session seen just after midnight counts toward the new day. The chime is a short Web Audio tone; an audio context is made only on Start with the chime on, and closed when the chime is switched off. Because the ticker sleeps in a hidden tab, a phase that ends while you are in another tab finishes, and chimes, when you come back to the tab. No notifications, no page title changes, no network.
+* Size: the timer's file, styles and icon cost 8166 bytes of lazy code (8192 allowed); with the `announce` hook in `overlay.js` and its line in `lazy.js` the stage spent 8246 bytes on it. Lazy ends at 425699 bytes, 4381 under 420 KB. The package ends at 993237 bytes (969.95 KB).
+
+Deviations from the plan:
+
+* **Playwright's fake clock does not reach content scripts.** `page.clock` changes the page's own `Date`, but Easel runs in its own world with its own `Date` (checked: with the clock set to 2020 the Clock widget still showed the real time). So the browser tests move time through the saved end time instead (a few seconds ahead, 5 minutes ago, 30 minutes ago, yesterday's date) and wait for the real clock. The phase maths is also tested in Node with chosen times, plus a 2000 case fuzz of junk saved values.
+* **`widgets/util.js` now keeps its first copy** (`if (CO.wutil) return;`). The trim commit said "no behaviour change", but this is one: before, each lazy module that brought `util.js` replaced `CO.wutil` and reset privacy mode's screen reader state, so a grade marked after a second load (What if, GPA) was not hidden from screen readers while privacy mode was on. Now the state holds. It is a fix, found by the reviewer, and a unit test loads `util.js` twice to prove it.
+* `overlay.js` (lazy, not core) gives each widget an `announce` function, the same polite live region edit mode already used, so the timer needs no live region of its own.
+* In a widget box under 150 pixels wide (2 by 2 on a dashboard with Canvas's side column) only Start or Pause shows; Reset and Skip come back when the box is wider. In a short box the ring is hidden. Without this the buttons wrapped and the box scrolled.
+* A widget's settings change does not reach it while the keyboard focus is inside it (existing behaviour that keeps typing safe), so a test moves the focus out before changing the chime setting.
+* Skip does nothing in Ready, and never counts a session.
+* The 10 minute rule applies on a page load only (the reviewer's finding): applied on every tick, it reset a session that ended while the student studied in another tab, because the ticker sleeps there. No second timer was added, as the plan asks for the shared ticker only, so the chime waits until the tab is shown again.
+* A finished phase saves when it finished (`at`), so a reload hours later no longer shows "Focus done".
+* The timer compares the state it read with the saved one field by field. Comparing JSON text made each real write cause one or two writes of the same value (storage hands keys back in its own order), and a change from another tab could lose that race.
+* The Clock widget, at 2 by 2 on the dashboard with Canvas's side column, scrolls; this is older than this stage and was left alone.
+* Tests changed only because names moved: loader lists gained `options/lookFiles.js` and `options/fontCss.js`, the lazy group count is 30, and the Customise drawer tests check that the full page only sections are absent from `embed.html`.
+
+Unverified: a real Canvas, Firefox, a real screen reader, and a real 25 minute session (the longest real wait in the tests is a few seconds).
 
 ### Stage 14: course colours on course pages, and a core diet
 

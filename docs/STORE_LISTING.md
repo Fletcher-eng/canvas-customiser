@@ -41,6 +41,7 @@ Easel lets you make Canvas LMS look and work the way you like, in your own brows
 
 **Dashboard widgets**
 * Clock, Notes (with simple Markdown), Countdown, Courses, To do, Agenda, GPA, What if and Grade trend
+* A Focus timer with focus phases, short and long breaks and one dot per session done today. It keeps time through a reload, and can chime softly when a phase ends (off by default)
 * Move and resize them in edit mode, with the mouse or the keyboard
 * An optional cat that walks along the bottom of the page
 

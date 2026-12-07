@@ -25,6 +25,7 @@ Dark mode
 Dashboard widgets
 
 * Clock, Notes (simple Markdown), Countdown, Courses, To do, Agenda, GPA, What if, Grade trend
+* A Focus timer: focus for 25 minutes, then a short break, and a long break after four rounds (all of it can be changed), with one dot per session done today. The time comes from a saved end time, so it stays right after a reload or a sleeping tab. An optional chime, made on the device, which sounds when you are on the tab; no notifications
 * Class progress in the To do widget, including concentric rings (one ring per class, up to six)
 * Edit mode to add, move and resize widgets with the mouse or keyboard
 * A right rail beside the dashboard that stays in view while you scroll

@@ -74,6 +74,15 @@ Tips:
 | The cat: Settings, Widgets and pet, Show the cat | It walks, sits and sleeps; never on a quiz page | [ ] |
 | Move to another page inside Canvas without reloading (new dashboard) | Widgets come back within about a second | [ ] |
 | Next due and Quick links widgets | Next due shows countdowns; Quick links opens your links | [ ] |
+| Focus timer: Add widget, Focus timer, then Start | 25:00 counts down in the ring; the phase says Focus; Start becomes Pause | [ ] |
+| Focus timer: Pause, wait a minute, Start | The time held still while paused and carries on from there | [ ] |
+| Focus timer: start a focus phase, reload the page, then close the tab and come back a few minutes later | The time is still right each time (it comes from the saved end time) | [ ] |
+| Focus timer gear: Focus minutes 1, Start, wait | After a minute it says Focus done, Short break is next, and a dot appears | [ ] |
+| Focus timer gear: Chime when a phase ends, Start the next phase by itself, Focus minutes 1 | A soft tone when the minute ends, and the break starts by itself | [ ] |
+| Focus timer: start a 1 minute focus, switch to another tab for 5 minutes, come back | It says Focus done, a dot appears and the chime (if on) sounds when you come back | [ ] |
+| Focus timer: start a 1 minute focus, close the tab, open the dashboard again 15 minutes later | It is back at Ready and counted nothing; within 10 minutes it shows Focus done | [ ] |
+| Focus timer: one real 25 minute session (unverified by the builder) | It ends on time; the dot count starts again the next day | [ ] |
+| Focus timer: make it 2 by 2 in edit mode | The time, the phase and Start or Pause still show without a scroll bar | [ ] |
 | If you use a screen reader: Next due, two Notes widgets, the dock | Next due says "Due in 2 days 4 hours"; the Notes widgets are called Notes and Notes 2; the dock is a group (no real screen reader was run) | [ ] |
 
 ## 3. Dark mode
