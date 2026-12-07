@@ -4,16 +4,18 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Privacy policy: Easel</title>
-  <meta name="description" content="What Easel stores, what it reads and what leaves your device.">
+  <meta name="description" content="What Easel stores, what it reads, what leaves your device and which permissions it asks for.">
+  <meta name="color-scheme" content="light dark">
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
-  <!-- Made from docs/PRIVACY.md. Keep the two in step: change both together. -->
+  <!-- Made from docs/PRIVACY.md (the policy) and docs/PERMISSIONS.md (the
+       permissions section). Keep them in step: change all of them together. -->
   <a class="skip" href="#main">Skip to the main content</a>
 
   <header class="siteHeader">
     <div class="wrap">
-      <a class="brand" href="index.html">Easel</a>
+      <a class="brand" href="index.html"><span class="mark" aria-hidden="true"></span>Easel</a>
       <nav class="siteNav" aria-label="Main">
         <ul>
           <li><a href="index.html#features">Features</a></li>
@@ -28,9 +30,13 @@
     <article class="wrap policy">
       <h1>Easel privacy policy</h1>
       <p>Easel (working name) is a free extension that changes how Canvas LMS looks in your own browser. It is not affiliated with Instructure.</p>
+      <p class="summary">In short: no account, nothing is sent to the developer or to any company, and the few things that can leave your device only do so when you use them. The details follow.</p>
 
       <h2>What Easel stores</h2>
-      <p>Everything is saved on your device in the browser's local extension storage: your settings, saved themes and widget layout; what your widgets hold (note text, ticked tasks, What if scores); a daily grade history, only if you switch it on; the calendar feed links you paste; a background picture and Google fonts, if you choose them; and a short Network log. Profiles, custom CSS and custom scripts are stored the same way, and so are the names you give your courses ("Show as"), the pictures you choose for course cards (made small on your device first, 400 KB in all at most), a To do streak if you switch it on, and whether you finished Quick setup. Easel never uses sync storage, so it copies nothing to your other devices.</p>
+      <p>Everything is saved on your device in the browser's local extension storage: your settings, saved themes and widget layout; what your widgets hold (note text, ticked tasks, What if scores); a daily grade history, only if you switch it on; the calendar feed links you paste; a background picture and Google fonts, if you choose them; and a short Network log. Profiles, custom CSS and custom scripts are stored the same way, and so are the names you give your courses ("Show as"), the pictures you choose for course cards (made small on your device first, 400 KB in all at most), a To do streak if you switch it on, whether you finished Quick setup, and the gallery themes you star as favourites (Reset everything deletes them too).</p>
+      <p>The theme gallery is packaged with Easel and downloads nothing. Themes you make in the theme maker are ordinary saved themes, and patterns and washes are drawn on your device from your theme colours and kept in the same place as a background picture; neither downloads or sends anything.</p>
+      <p>The Customise drawer on a Canvas page shows Easel's own settings page from inside the extension, so it sends nothing anywhere either; for the few seconds between opening and loading, a single use code for that tab sits in the browser's session storage.</p>
+      <p>Easel never uses sync storage, so it copies nothing to your other devices.</p>
       <p>Two smaller copies also stay on the device:</p>
       <ul class="plain">
         <li>The Canvas page's own storage holds Easel's current page styles and a yes or no for whether Easel may paint that one site, so the theme shows at once. Canvas can read it. It holds no school addresses, grades, names or notes.</li>
@@ -54,6 +60,28 @@
       <h2>What Easel never does</h2>
       <p>Easel's own panels on Canvas pages (widgets, search, buttons) are closed to the page's own scripts, so a script on the Canvas site cannot read your notes, grades or calendar events out of them.</p>
       <p>No accounts, analytics, tracking, ads or selling of data, and no code downloaded from anywhere. Everything Easel runs is inside the extension.</p>
+
+      <h2>Permissions Easel asks for</h2>
+      <p>These are the permissions in Easel's manifest and what each one is used for.</p>
+
+      <h3>Asked for at install</h3>
+      <ul class="plain">
+        <li><strong><code>storage</code></strong>: saves your settings, themes, widget contents, downloaded fonts, background picture, calendar feed links and the Network log on your device. A short lived cache of Canvas course data uses the browser's session storage. Nothing is stored on any server.</li>
+        <li><strong><code>scripting</code></strong>: only on Canvas sites you allow. When you add your own school address (one that does not end in instructure.com), Easel registers its own scripts for that one site. Larger features (widgets, dark mode, look, search and back to top) load only on pages that need them, from files packaged in Easel. No code is ever downloaded.</li>
+        <li><strong>Sites at <code>https://*.instructure.com/*</code></strong>: most schools host Canvas at an address ending in instructure.com. Easel needs this to restyle those pages and to read your own courses, colours, planner and assignment groups, and to search the open course's assignments and pages, through the login you already have. These reads are GET requests to <code>/api/v1/</code> on the same site only. Easel never writes to Canvas.</li>
+        <li><strong>Content scripts</strong>: two scripts run on instructure.com Canvas pages, one that applies the theme before the page draws and one that checks page health and loads features. Both are left out of classic quiz taking pages. New Quizzes run inside a tool frame, so the scripts also check every course page for a tool or quiz frame and switch everything off when they find one. That frame check was only tested on copies of Canvas pages.</li>
+        <li><strong>One web accessible page, <code>options/embed.html</code></strong>: not a permission, and Chrome shows no warning for it. The Customise drawer shows Easel's own settings page in a frame on a Canvas page, so this one file (a copy of the settings page) can be opened by instructure.com Canvas pages only. It stays blank unless it is inside a frame and carries a single use code made for that tab in the last 60 seconds, and the risky sections (custom code, school domains, calendar feeds, backup, reset, the Network log, Google fonts) are hidden in it. The full settings page is not web accessible.</li>
+        <li><strong>One keyboard command</strong>: Alt+Shift+S turns safe mode on or off, so you can always switch Easel off if a page looks broken. Chrome shows no warning for it.</li>
+      </ul>
+
+      <h3>Asked for only after you click (optional)</h3>
+      <ul class="plain">
+        <li><strong>One exact site, from <code>https://*/*</code></strong>: nothing is granted at install. Chrome asks you for one site at the moment you click a button, in three cases only: adding a school address that is not on instructure.com (to theme that Canvas site), adding a calendar feed (to download that one calendar from its own site), and picking a Google font (fonts.googleapis.com and fonts.gstatic.com, to download the font files once). Removing a school address or a feed gives the permission back when nothing else uses that site. Each download is written to the Network log.</li>
+        <li><strong><code>userScripts</code></strong>: for the custom JavaScript editor. Off by default and asked for only when you click "Allow custom scripts". Scripts are your own code; Easel ships none. They are sent only to a page where Easel may run (not a quiz, no tool frame, not safe mode). This needs Chrome 135 or newer, and it was never run in a real browser during testing.</li>
+      </ul>
+
+      <h3>Never asked for</h3>
+      <p>Easel does not ask for tabs, activeTab, all sites at install, cookies, webRequest, declarativeNetRequest, history, bookmarks, topSites, downloads, identity, notifications, alarms, clipboardRead or unlimitedStorage, and it does not use sync storage.</p>
 
       <h2>How to delete everything</h2>
       <ul class="plain">

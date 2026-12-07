@@ -8,30 +8,32 @@
   --surface: #ffffff;
   --text: #1d2125;
   --muted: #4d555d;
-  --line: #dcdad3;
+  --line: #e2e0d9;
   --accent: #2c5d78;
   --accentHover: #224b62;
   --onAccent: #ffffff;
   --focus: #2c5d78;
-  --soft: #eef3f5;
-  --radius: 12px;
+  --soft: #f1f0eb;
+  --shadow: 0 1px 2px rgba(29, 33, 37, 0.04), 0 8px 24px rgba(29, 33, 37, 0.06);
+  --radius: 14px;
   --wide: 68rem;
-  --narrow: 42rem;
+  --narrow: 40rem;
   color-scheme: light dark;
 }
 
 @media (prefers-color-scheme: dark) {
   :root {
-    --page: #16191c;
-    --surface: #1e2226;
+    --page: #15181b;
+    --surface: #1d2125;
     --text: #e8eaec;
     --muted: #aab2ba;
-    --line: #353b41;
+    --line: #30363c;
     --accent: #8cc3e0;
     --accentHover: #a9d3ea;
     --onAccent: #10181d;
     --focus: #8cc3e0;
-    --soft: #1f2a31;
+    --soft: #1c2227;
+    --shadow: 0 1px 2px rgba(0, 0, 0, 0.3), 0 8px 24px rgba(0, 0, 0, 0.25);
   }
 }
 
@@ -43,6 +45,7 @@
 
 html {
   -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
 }
 
 body {
@@ -56,6 +59,10 @@ body {
 img {
   max-width: 100%;
   height: auto;
+  display: block;
+}
+
+picture {
   display: block;
 }
 
@@ -73,6 +80,11 @@ a:hover {
   outline: 3px solid var(--focus);
   outline-offset: 3px;
   border-radius: 4px;
+}
+
+/* The main element only takes focus from the skip link; no ring there. */
+main:focus {
+  outline: none;
 }
 
 .skip {
@@ -113,10 +125,25 @@ a:hover {
 }
 
 .brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.55rem;
   font-weight: 650;
   font-size: 1.15rem;
   color: var(--text);
   text-decoration: none;
+}
+
+.brand:hover {
+  color: var(--text);
+}
+
+/* A small mark in the accent colour, made in CSS so it costs no file. */
+.mark {
+  width: 1.05rem;
+  height: 1.05rem;
+  border-radius: 50%;
+  background: conic-gradient(var(--accent) 0 70%, var(--line) 70% 100%);
 }
 
 .siteNav ul {
@@ -129,6 +156,8 @@ a:hover {
 }
 
 .siteNav a {
+  display: inline-block;
+  padding: 0.25rem 0;
   color: var(--muted);
   text-decoration: none;
 }
@@ -144,7 +173,7 @@ main {
 }
 
 section {
-  padding: 3.5rem 0;
+  padding: 4rem 0;
 }
 
 section + section {
@@ -160,17 +189,20 @@ h3 {
 }
 
 h1 {
-  font-size: clamp(1.9rem, 1.2rem + 3vw, 2.75rem);
-  letter-spacing: -0.01em;
-  max-width: 20ch;
+  font-size: clamp(2rem, 1.3rem + 3vw, 3rem);
+  letter-spacing: -0.015em;
+  line-height: 1.15;
+  max-width: 18ch;
+  text-wrap: balance;
 }
 
 h2 {
-  font-size: 1.6rem;
+  font-size: clamp(1.45rem, 1.2rem + 1vw, 1.75rem);
+  letter-spacing: -0.01em;
 }
 
 h3 {
-  font-size: 1.1rem;
+  font-size: 1.15rem;
 }
 
 p {
@@ -178,21 +210,64 @@ p {
   max-width: var(--narrow);
 }
 
+code {
+  font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+  font-size: 0.9em;
+  padding: 0.05em 0.35em;
+  border-radius: 5px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  overflow-wrap: anywhere;
+}
+
 .lead {
   font-size: 1.2rem;
   color: var(--muted);
+  max-width: 36rem;
 }
 
 .hero {
-  padding-top: 4rem;
+  padding-top: 4.5rem;
+}
+
+/* The three short promises, as quiet chips with a check mark. */
+.facts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin: 1.5rem 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.facts li {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  padding: 0.35rem 0.8rem;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--surface);
+  font-size: 0.95rem;
+}
+
+.facts li::before {
+  content: "";
+  flex: none;
+  width: 0.65rem;
+  height: 0.35rem;
+  margin-top: -0.2rem;
+  border-left: 2px solid var(--accent);
+  border-bottom: 2px solid var(--accent);
+  transform: rotate(-45deg);
 }
 
 .actions {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 0.75rem 1.25rem;
-  margin: 1.75rem 0 0;
+  gap: 0.75rem 1.5rem;
+  margin: 2rem 0 0;
 }
 
 .button {
@@ -210,9 +285,48 @@ p {
   color: var(--onAccent);
 }
 
-.note {
-  font-size: 0.95rem;
+.quiet {
+  font-weight: 500;
+}
+
+/* Screenshots sit in a soft frame so light pictures do not melt into a
+   light page and dark ones keep an edge on a dark page. */
+.shot {
+  margin: 0;
+}
+
+.shot picture,
+.shot > img {
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  overflow: hidden;
+  box-shadow: var(--shadow);
+  background: var(--surface);
+}
+
+.shot figcaption {
+  margin-top: 0.75rem;
   color: var(--muted);
+  font-size: 0.95rem;
+}
+
+.heroShot {
+  margin-top: 3rem;
+}
+
+/* The tall To do picture sits centred on a soft panel instead of being
+   stretched to the full column. */
+.shot.tall {
+  display: flex;
+  justify-content: center;
+  padding: 1.5rem;
+  border-radius: var(--radius);
+  background: var(--soft);
+}
+
+.shot.tall picture {
+  width: 100%;
+  max-width: 16rem;
 }
 
 /* Before and after. Without the script the two pictures simply stack with
@@ -242,6 +356,7 @@ p {
   border: 1px solid var(--line);
   border-radius: var(--radius);
   overflow: hidden;
+  box-shadow: var(--shadow);
   cursor: ew-resize;
   /* Sideways drags move the divider; up and down still scroll the page. */
   touch-action: pan-y;
@@ -279,8 +394,35 @@ p {
   width: 2px;
   margin-left: -1px;
   background: #ffffff;
-  box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.25);
+  box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.2);
   pointer-events: none;
+}
+
+/* A round grip on the divider, so it reads as something to drag. */
+.compare.ready .divider::after {
+  content: "";
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 2.25rem;
+  height: 2.25rem;
+  margin: -1.125rem 0 0 -1.125rem;
+  border-radius: 50%;
+  background: #ffffff;
+  box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.2), 0 2px 8px rgba(0, 0, 0, 0.2);
+}
+
+.compare.ready .divider::before {
+  content: "";
+  position: absolute;
+  z-index: 1;
+  top: 50%;
+  left: 50%;
+  width: 0.9rem;
+  height: 0.5rem;
+  margin: -0.25rem 0 0 -0.45rem;
+  border-left: 2px solid #4d555d;
+  border-right: 2px solid #4d555d;
 }
 
 .compare .labels {
@@ -290,7 +432,7 @@ p {
 .compare.ready .labels {
   display: flex;
   justify-content: space-between;
-  margin-top: 0.75rem;
+  margin-top: 0.5rem;
   color: var(--muted);
   font-size: 0.95rem;
 }
@@ -298,28 +440,78 @@ p {
 .compare .range {
   display: block;
   width: 100%;
-  margin: 0.75rem 0 0;
+  margin: 1rem 0 0;
   accent-color: var(--accent);
+  cursor: pointer;
 }
 
-.features {
+/* Feature rows: picture and words side by side on wide screens, the
+   picture first on a phone. */
+.feature {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr));
+  gap: 1.5rem;
+  margin-top: 3.5rem;
+}
+
+.feature .text p {
+  color: var(--muted);
+}
+
+.feature h3 {
+  font-size: 1.3rem;
+}
+
+@media (min-width: 52rem) {
+  .feature {
+    grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
+    gap: 3rem;
+    align-items: center;
+    margin-top: 5rem;
+  }
+
+  /* The words come first in the page, so on a phone each heading sits
+     above its own picture; on a wide screen the picture swaps sides. */
+  .feature:not(.flip) .shot {
+    order: -1;
+  }
+
+  .feature.flip {
+    grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+  }
+}
+
+/* The first row needs less air: the section heading already opens it. */
+#features p + .feature {
+  margin-top: 2.5rem;
+}
+
+.moreTitle {
+  margin-top: 5rem;
+  font-size: 1.3rem;
+}
+
+.more {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 18rem), 1fr));
   gap: 1rem;
-  margin: 1.5rem 0 0;
+  margin: 1.25rem 0 0;
   padding: 0;
   list-style: none;
 }
 
-.features li {
-  padding: 1.25rem 1.25rem 0.5rem;
+.more li {
+  padding: 1.1rem 1.25rem;
   background: var(--surface);
   border: 1px solid var(--line);
   border-radius: var(--radius);
+  color: var(--muted);
 }
 
-.features p {
-  color: var(--muted);
+.more strong {
+  display: block;
+  margin-bottom: 0.25rem;
+  color: var(--text);
+  font-weight: 650;
 }
 
 .plain {
@@ -328,18 +520,32 @@ p {
 }
 
 .plain li {
-  margin-bottom: 0.5rem;
-}
-
-.panel + h3 {
-  margin-top: 2rem;
+  margin-bottom: 0.6rem;
 }
 
 .panel {
-  padding: 1.5rem 1.5rem 0.5rem;
+  padding: 1.5rem 1.5rem 0.75rem;
   background: var(--soft);
+  border: 1px solid var(--line);
   border-radius: var(--radius);
   max-width: var(--narrow);
+}
+
+.panel + h3 {
+  margin-top: 2.5rem;
+}
+
+.steps {
+  margin: 0 0 1rem;
+  padding-left: 1.25rem;
+}
+
+.steps li {
+  margin-bottom: 0.5rem;
+}
+
+#install h3 + p + h3 {
+  margin-top: 2rem;
 }
 
 .siteFooter {
@@ -360,22 +566,35 @@ p {
 
 /* The privacy policy is a long read, so it gets a narrower column. */
 .policy {
-  max-width: var(--narrow);
-  padding-top: 3rem;
-  padding-bottom: 3rem;
+  max-width: calc(var(--narrow) + 2.5rem);
+  padding-top: 3.5rem;
+  padding-bottom: 3.5rem;
+}
+
+.policy h1 {
+  max-width: none;
 }
 
 .policy h2 {
-  margin-top: 2.25rem;
+  margin-top: 2.5rem;
   font-size: 1.35rem;
 }
 
-.policy code {
-  font-size: 0.95em;
-  overflow-wrap: anywhere;
+.policy h3 {
+  margin-top: 1.5rem;
+  font-size: 1.05rem;
+}
+
+.policy .summary {
+  color: var(--muted);
+  font-size: 0.95rem;
 }
 
 @media (prefers-reduced-motion: no-preference) {
+  html {
+    scroll-behavior: smooth;
+  }
+
   .button,
   a {
     transition: background-color 120ms ease, color 120ms ease;
@@ -384,14 +603,53 @@ p {
 
 @media (max-width: 30rem) {
   section {
-    padding: 2.5rem 0;
+    padding: 3rem 0;
   }
 
   .hero {
-    padding-top: 2.5rem;
+    padding-top: 2.75rem;
   }
 
   .lead {
     font-size: 1.1rem;
+  }
+
+  .heroShot {
+    margin-top: 2.25rem;
+  }
+
+  /* On a phone the promises read better as a short list than as chips
+     that wrap onto two lines. */
+  .facts {
+    flex-direction: column;
+    gap: 0.4rem;
+  }
+
+  .facts li {
+    align-items: flex-start;
+    padding: 0;
+    border: 0;
+    background: none;
+  }
+
+  /* Keeps the check on the first line when a promise wraps. */
+  .facts li::before {
+    margin-top: 0.5em;
+  }
+
+  .shot.tall {
+    padding: 1rem;
+  }
+
+  .shot.tall picture {
+    max-width: 14rem;
+  }
+
+  .feature {
+    margin-top: 2.75rem;
+  }
+
+  .moreTitle {
+    margin-top: 3.5rem;
   }
 }
